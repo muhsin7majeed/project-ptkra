@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://msorponsp75w"]
 
 [ext_resource type="PackedScene" uid="uid://f6nll22fyfnk" path="res://src/vehicle/common/vehicle_base.tscn" id="1_tlkxh"]
+[ext_resource type="Script" uid="uid://coeibv8dmk3y8" path="res://src/environment/camera_pivot.gd" id="2_5l3fl"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_5l3fl"]
 
@@ -31,5 +32,12 @@ material = SubResource("StandardMaterial3D_tlkxh")
 [node name="VehicleBase" parent="." unique_id=1982251543 instance=ExtResource("1_tlkxh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5522857, 0)
 
-[node name="Camera3D" type="Camera3D" parent="VehicleBase" unique_id=926778512]
-transform = Transform3D(1, 0, 0, 0, 0.92352515, 0.38353786, 0, -0.38353786, 0.92352515, 0, 1.7798514, 11.076647)
+[node name="CameraPivot" type="Node3D" parent="VehicleBase" unique_id=985008857]
+script = ExtResource("2_5l3fl")
+
+[node name="SpringArm3D" type="SpringArm3D" parent="VehicleBase/CameraPivot" unique_id=1010277018]
+transform = Transform3D(1, 0, 0, 0, 0.9659258, -0.25881904, 0, 0.25881904, 0.9659258, 0, 2.4997506, -0.31345737)
+spring_length = 4.5
+
+[node name="Camera3D" type="Camera3D" parent="VehicleBase/CameraPivot/SpringArm3D" unique_id=926778512]
+transform = Transform3D(0.9998005, 0.0015318566, 0.019918296, -0.015097594, 0.71087813, 0.7031534, -0.013082352, -0.7033138, 0.7107593, 0.033101797, 1.7140293, 2.4317746)

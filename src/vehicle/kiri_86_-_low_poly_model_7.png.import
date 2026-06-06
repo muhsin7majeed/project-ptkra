@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2vd41r1qpyg2"
-path.s3tc="res://.godot/imported/mazda_rx_seven_Palette.png-27a099fd6375373c0c3a692fa7ec17d7.s3tc.ctex"
+uid="uid://bh15y14cdhf8f"
+path.s3tc="res://.godot/imported/kiri_86_-_low_poly_model_7.png-bddfc5d986f03c3cb8a3fa5750a8c900.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "507b00d35d0f3012a9e79196c4d862cf"
+"md5": "b5dec627af1fbd4fba36c095b641f7c6"
 }
 
 [deps]
 
-source_file="res://src/vehicle/mazda_rx_seven_Palette.png"
-dest_files=["res://.godot/imported/mazda_rx_seven_Palette.png-27a099fd6375373c0c3a692fa7ec17d7.s3tc.ctex"]
+source_file="res://src/vehicle/kiri_86_-_low_poly_model_7.png"
+dest_files=["res://.godot/imported/kiri_86_-_low_poly_model_7.png-bddfc5d986f03c3cb8a3fa5750a8c900.s3tc.ctex"]
 
 [params]
 

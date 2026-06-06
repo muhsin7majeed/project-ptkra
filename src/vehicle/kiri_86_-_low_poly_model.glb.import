@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://v0vdllniw0pl"
-path="res://.godot/imported/mazda_rx_seven.glb-cbe0316e75b3ab6e9585eaf97377abee.scn"
+uid="uid://b42gd4dnun14y"
+path="res://.godot/imported/kiri_86_-_low_poly_model.glb-69b8d175ab20642386e2e5efa6a30dec.scn"
 
 [deps]
 
-source_file="res://src/vehicle/mazda_rx_seven.glb"
-dest_files=["res://.godot/imported/mazda_rx_seven.glb-cbe0316e75b3ab6e9585eaf97377abee.scn"]
+source_file="res://src/vehicle/kiri_86_-_low_poly_model.glb"
+dest_files=["res://.godot/imported/kiri_86_-_low_poly_model.glb-69b8d175ab20642386e2e5efa6a30dec.scn"]
 
 [params]
 
