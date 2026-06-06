@@ -1,0 +1,46 @@
+[gd_scene format=3 uid="uid://f6nll22fyfnk"]
+
+[ext_resource type="PackedScene" uid="uid://bet61ehqen81e" path="res://src/vehicle/common/wheel_raycast.tscn" id="1_oq5cl"]
+[ext_resource type="Script" uid="uid://bop1w12feemce" path="res://src/vehicle/common/vehicle_base.gd" id="1_tje2t"]
+[ext_resource type="Resource" uid="uid://chtj7jhtulc6x" path="res://src/vehicle/presets/sedan/sedan_data.tres" id="2_ugmbu"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ugmbu"]
+albedo_color = Color(1, 0.10980392, 0.14509805, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ugmbu"]
+size = Vector3(2, 1, 4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ugmbu"]
+size = Vector3(2, 1, 4)
+
+[node name="VehicleBase" type="RigidBody3D" unique_id=1982251543]
+collision_mask = 3
+script = ExtResource("1_tje2t")
+vehicle_data = ExtResource("2_ugmbu")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="." unique_id=1866502434]
+transform = Transform3D(2, 0, 0, 0, 1, 0, 0, 0, 4, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_ugmbu")
+mesh = SubResource("BoxMesh_ugmbu")
+
+[node name="CollisionShape" type="CollisionShape3D" parent="." unique_id=573761361]
+transform = Transform3D(2, 0, 0, 0, 1, 0, 0, 0, 4, 0, 0, 0)
+shape = SubResource("BoxShape3D_ugmbu")
+
+[node name="Wheels" type="Node3D" parent="." unique_id=1614733072]
+
+[node name="FL" parent="Wheels" unique_id=1122431066 instance=ExtResource("1_oq5cl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, -0.2, -1.5)
+is_steering_wheel = true
+
+[node name="FR" parent="Wheels" unique_id=136209305 instance=ExtResource("1_oq5cl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, -0.2, -1.5)
+is_steering_wheel = true
+
+[node name="RL" parent="Wheels" unique_id=642766882 instance=ExtResource("1_oq5cl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, -0.2, 1.5)
+is_driven_wheel = true
+
+[node name="RR" parent="Wheels" unique_id=1982812295 instance=ExtResource("1_oq5cl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, -0.2, 1.5)
+is_driven_wheel = true

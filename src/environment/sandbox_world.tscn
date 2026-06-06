@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://msorponsp75w"]
+
+[ext_resource type="PackedScene" uid="uid://f6nll22fyfnk" path="res://src/vehicle/common/vehicle_base.tscn" id="1_tlkxh"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_5l3fl"]
+
+[sub_resource type="Sky" id="Sky_scntr"]
+sky_material = SubResource("ProceduralSkyMaterial_5l3fl")
+
+[sub_resource type="Environment" id="Environment_ftt7e"]
+background_mode = 2
+sky = SubResource("Sky_scntr")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tlkxh"]
+albedo_color = Color(0.13725491, 0.58431375, 0, 1)
+
+[node name="SandboxWorld" type="Node3D" unique_id=1304733502]
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=2005691573]
+transform = Transform3D(0.7071068, -0.5, 0.5, 0, 0.7071068, 0.70710677, -0.7071068, -0.5, 0.5, 6.2217464, 12.253641, 0)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1628191405]
+environment = SubResource("Environment_ftt7e")
+
+[node name="Ground" type="CSGBox3D" parent="." unique_id=782234439]
+use_collision = true
+collision_layer = 3
+size = Vector3(200, 1, 200)
+material = SubResource("StandardMaterial3D_tlkxh")
+
+[node name="VehicleBase" parent="." unique_id=1982251543 instance=ExtResource("1_tlkxh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7.5522857, 0)
+
+[node name="Camera3D" type="Camera3D" parent="VehicleBase" unique_id=926778512]
+transform = Transform3D(1, 0, 0, 0, 0.92352515, 0.38353786, 0, -0.38353786, 0.92352515, 0, 1.7798514, 11.076647)

@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="VehicleData" format=3 uid="uid://chtj7jhtulc6x"]
+
+[ext_resource type="Script" uid="uid://b5b1hr12u4m17" path="res://src/vehicle/common/vehicle_data.gd" id="1_j8xgq"]
+
+[resource]
+script = ExtResource("1_j8xgq")
+metadata/_custom_type_script = "uid://b5b1hr12u4m17"

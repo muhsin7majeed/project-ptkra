@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://bet61ehqen81e"]
+
+[ext_resource type="Script" uid="uid://bkaxhlueoo0yx" path="res://src/vehicle/common/wheel_raycast.gd" id="1_pxrjt"]
+
+[node name="WheelRaycast" type="RayCast3D" unique_id=1122431066]
+collision_mask = 2
+script = ExtResource("1_pxrjt")
