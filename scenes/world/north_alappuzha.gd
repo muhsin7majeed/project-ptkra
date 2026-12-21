@@ -1,0 +1,362 @@
+extends Node3D
+
+const Layout := preload("res://scenes/world/north_layout.gd")
+const WATER := preload("res://scenes/world/north_water.gdshader")
+const GRAIN := preload("res://scenes/world/coast_grain.gdshader")
+const LAND_Y := -0.18
+const WATER_Y := -0.07
+
+var layout := Layout.new()
+var box := BoxMesh.new()
+var random := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	random.seed = 447
+	layout.load_network()
+	build_terrain()
+	build_network()
+	build_bridge_edges()
+	build_scenery()
+	place_car()
+
+
+func _physics_process(_delta: float) -> void:
+	var point: Vector3 = $Car.position
+	if point.y < -1.2 or (point.y < 0.015 and (point.x < shoreline(point.z) or Geometry2D.is_point_in_polygon(Vector2(point.x, point.z), layout.river))):
+		$Car.reset_pending = true
+
+
+func shoreline(z: float) -> float:
+	return layout.shore_x(z)
+
+
+func place_car() -> void:
+	var i: int = layout.junctions[0] + 19
+	var forward := (layout.ring[i + 1] - layout.ring[i]).slide(Vector3.UP).normalized()
+	var centre: Vector3 = layout.ring[i] + layout.lateral(layout.ring, i, true) * 1.35
+	var pose := Transform3D(Basis(Vector3.UP, atan2(forward.x, forward.z)), centre + Vector3.UP * 0.07)
+	$Car.transform = pose
+	$Car.spawn = pose
+	$Car.reset_physics_interpolation()
+
+
+func build_terrain() -> void:
+	var floor_plane := PlaneMesh.new()
+	floor_plane.size = Vector2(4800, 5800)
+	var ground := MeshInstance3D.new()
+	ground.name = "Ground"
+	ground.mesh = floor_plane
+	ground.material_override = paint(Color("667a52"))
+	ground.position = Vector3(850.0, LAND_Y, 290.0)
+	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ground)
+	var floor := StaticBody3D.new()
+	var plane_shape := CollisionShape3D.new()
+	plane_shape.shape = WorldBoundaryShape3D.new()
+	floor.add_child(plane_shape)
+	ground.add_child(floor)
+	ground.set_meta(&"grip", 0.56)
+
+	var deep := ShaderMaterial.new()
+	deep.shader = WATER
+	deep.set_shader_parameter("water_color", Color("477884"))
+	var river_paint := ShaderMaterial.new()
+	river_paint.shader = WATER
+	river_paint.set_shader_parameter("water_color", Color("597c72"))
+
+	var ocean := layout.shore.duplicate() as PackedVector2Array
+	ocean.insert(0, Vector2(ocean[0].x, -2800.0))
+	var south_end := maxf(3300.0, ocean[-1].y + 280.0)
+	ocean.append(Vector2(ocean[-1].x, south_end))
+	ocean.append(Vector2(-1850.0, south_end))
+	ocean.append(Vector2(-1850.0, -2800.0))
+	water_polygon(ocean, "ArabianSea", deep, WATER_Y)
+	water_polygon(layout.river, "Pallanayaar", river_paint, WATER_Y - 0.006)
+
+	var sand := surface(paint(Color("b7a37b")))
+	for i in range(layout.shore.size() - 1):
+		var a: Vector2 = layout.shore[i]
+		var b: Vector2 = layout.shore[i + 1]
+		var east := 8.0 + 3.5 * sin(a.y * 0.045)
+		quad(sand, Vector3(a.x, LAND_Y + 0.013, a.y), Vector3(a.x + east, LAND_Y + 0.013, a.y),
+			Vector3(b.x + east, LAND_Y + 0.013, b.y), Vector3(b.x, LAND_Y + 0.013, b.y))
+	finish(sand, "BeachSand")
+
+
+func water_polygon(outline: PackedVector2Array, part_name: String, color: Material, y: float) -> void:
+	var mesh := surface(color)
+	for index in Geometry2D.triangulate_polygon(outline):
+		var point := outline[index]
+		mesh.add_vertex(Vector3(point.x, y, point.y))
+	finish(mesh, part_name)
+
+
+func build_network() -> void:
+	var road_paint := ShaderMaterial.new()
+	road_paint.shader = GRAIN
+	road_paint.set_shader_parameter("surface_color", Color("5d625e"))
+	road_paint.set_shader_parameter("grain_strength", 0.16)
+	var asphalt := surface(road_paint)
+	var shoulders := surface(paint(Color("968669")))
+	var markings := surface(paint(Color("e8dcbf"), true))
+	add_road_strip(layout.ring, true, asphalt, shoulders, markings)
+	add_road_strip(layout.connector, false, asphalt, shoulders, markings)
+	finish(asphalt, "NetworkRoad", 1.0)
+	finish(shoulders, "Verge", 0.64)
+	finish(markings, "RoadMarkings")
+
+
+func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTool, shoulders: SurfaceTool, markings: SurfaceTool) -> void:
+	for i in range(points.size() - (0 if closed else 1)):
+		var j := (i + 1) % points.size()
+		var a := points[i]
+		var b := points[j]
+		var ai := layout.lateral(points, i, closed)
+		var bi := layout.lateral(points, j, closed)
+		var wi: float = layout.widths[i] if closed else 2.35
+		var wj: float = layout.widths[j] if closed else 2.35
+		var junction := near_intersection(i) if closed else (i < 4 or i > points.size() - 5)
+		var roadside_tint := Color.WHITE
+		if closed and not junction:
+			roadside_tint = Color("e4e0cf") if layout.kind[i] == 1 else Color.WHITE
+		asphalt.set_color(roadside_tint)
+		quad(asphalt, a - ai * wi, a + ai * wi, b + bi * wj, b - bi * wj)
+		if not junction and maxf(a.y, b.y) < 0.25:
+			var drop := Vector3.UP * 0.24
+			quad(shoulders, a - ai * (wi + 0.9) - drop, a - ai * wi, b - bi * wj, b - bi * (wj + 0.9) - drop)
+			quad(shoulders, a + ai * wi, a + ai * (wi + 0.9) - drop, b + bi * (wj + 0.9) - drop, b + bi * wj)
+		if closed and not junction and (layout.kind[i] != 1 or a.y > 0.8) and i % 5 == 2:
+			var rise := Vector3.UP * 0.013
+			quad(markings, a - ai * 0.06 + rise, a + ai * 0.06 + rise, b + bi * 0.06 + rise, b - bi * 0.06 + rise)
+
+
+func near_intersection(index: int) -> bool:
+	for i: int in layout.connector_junctions:
+		if layout.wrapped_distance(i, index) < 11.0:
+			return true
+	for i: int in layout.junctions:
+		if layout.wrapped_distance(i, index) < 9.0:
+			return true
+	return false
+
+
+func build_bridge_edges() -> void:
+	var rail_paint := paint(Color("c0b59e"))
+	var metal := paint(Color("7e8279"))
+	var rails := surface(rail_paint)
+	var posts: Array[Transform3D] = []
+	for bridge: Dictionary in layout.bridges:
+		var index: int = bridge.index
+		var span := ceili((float(bridge.half_span) + 12.0) / layout.spacing)
+		for i in range(index - span, index + span):
+			var j := (i + 1) % layout.ring.size()
+			var side_i := layout.lateral(layout.ring, i, true)
+			var side_j := layout.lateral(layout.ring, j, true)
+			for side: float in [-1.0, 1.0]:
+				var a: Vector3 = layout.ring[i] + side * side_i * (layout.widths[i] - 0.10)
+				var b: Vector3 = layout.ring[j] + side * side_j * (layout.widths[j] - 0.10)
+				quad(rails, a + Vector3.UP * 0.56, b + Vector3.UP * 0.56, b + Vector3.UP * 0.78, a + Vector3.UP * 0.78)
+				if i % 2 == 0:
+					posts.append(Transform3D(Basis.from_scale(Vector3(0.14, 0.79, 0.16)), a + Vector3.UP * 0.37))
+		var centre: Vector3 = layout.ring[index]
+		var support_width: float = layout.widths[index] * 1.65
+		var pier := box_at(Vector3(centre.x, centre.y * 0.40 - 0.3, centre.z), Vector3(support_width, centre.y * 1.04, 1.4), rail_paint)
+		pier.rotation.y = yaw_at(index)
+	finish(rails, "BridgeRails", 0.64)
+	batch(box, metal, posts)
+
+
+func build_scenery() -> void:
+	var green := paint(Color("416548"))
+	var wood := paint(Color("785d45"))
+	var leaves := PlaneMesh.new()
+	var trunks: Array[Transform3D] = []
+	var fronds: Array[Transform3D] = []
+	var hedges: Array[Transform3D] = []
+	var shrub := SphereMesh.new()
+	shrub.radial_segments = 8
+	shrub.rings = 4
+	for i in range(10, layout.ring.size(), 8):
+		if near_intersection(i) or layout.ring[i].y > 0.3:
+			continue
+		var point: Vector3 = layout.ring[i]
+		var side := -1.0 if random.randf() < 0.47 else 1.0
+		var offset := layout.lateral(layout.ring, i, true) * side
+		var base := point + offset * (layout.widths[i] + random.randf_range(3.5, 10.0))
+		if base.x < shoreline(base.z) + 1.0 or Geometry2D.is_point_in_polygon(Vector2(base.x, base.z), layout.river):
+			continue
+		var height := random.randf_range(4.8, 8.1)
+		var tilt := Basis(Vector3.FORWARD, random.randf_range(-0.12, 0.12))
+		base.y = LAND_Y
+		trunks.append(Transform3D(tilt.scaled_local(Vector3(0.24, height, 0.22)), base + tilt.y * height * 0.5))
+		for j in 6:
+			var swing := Basis(Vector3.UP, TAU * j / 6.0 + height)
+			var blade := swing * Basis(Vector3.RIGHT, 0.25 + 0.1 * (j % 2))
+			fronds.append(Transform3D(blade.scaled_local(Vector3(0.56, 1.0, 2.5)), base + tilt.y * height + swing.z * 0.91))
+		var scale := random.randf_range(0.55, 1.2)
+		hedges.append(Transform3D(Basis.from_scale(Vector3(1.7, 0.83, 1.1) * scale), base + offset * 1.4 + Vector3.UP * 0.2))
+	batch(box, wood, trunks)
+	batch(leaves, green, fronds)
+	batch(shrub, green, hedges)
+
+	for i in range(32, layout.ring.size() - 20, 32):
+		if near_intersection(i) or layout.ring[i].y > 0.3 or (layout.kind[i] == 1 and i % 3 != 0):
+			continue
+		var verge := layout.lateral(layout.ring, i, true)
+		var site: Vector3 = layout.ring[i] + verge * (13.0 if i % 3 == 0 else -13.0)
+		if site.x < shoreline(site.z) + 4.0 or Geometry2D.is_point_in_polygon(Vector2(site.x, site.z), layout.river):
+			continue
+		build_house(site, yaw_at(i) + PI * 0.5, i)
+
+	build_field_banks()
+	for junction: int in [layout.junctions[1], layout.junctions[2]]:
+		for offset: int in [-31, -20, -9, 9, 20, 31]:
+			var i := posmod(junction + offset, layout.ring.size())
+			var across := layout.lateral(layout.ring, i, true)
+			var site: Vector3 = layout.ring[i] + across * (8.7 if offset % 2 == 0 else -9.8)
+			if site.x < shoreline(site.z) + 4.0 or Geometry2D.is_point_in_polygon(Vector2(site.x, site.z), layout.river):
+				continue
+			var closest: Vector3 = layout.ring[layout.nearest_index(site)]
+			if site.distance_to(closest) > 7.6:
+				build_house(site, yaw_at(i) + PI * 0.5, i)
+
+	add_sign(layout.junctions[0] + 30, "THOTTAPPALLY\nCoastal road")
+	add_sign(layout.junctions[1] - 12, "PALLANA / KUMARAKODI\nBridge ahead")
+	add_sign(layout.bridges[0].index - 12, "KUMARAKODI BRIDGE")
+	add_sign(layout.junctions[2] - 12, "KARUVATTA\nNH66 return")
+	for i: int in layout.connector_junctions:
+		add_sign(i - 9, "KANAKAALIPALAM\nLocal connector")
+
+
+func build_field_banks() -> void:
+	var paddies: Array[Transform3D] = []
+	var plots: Array[Transform3D] = []
+	for z in range(145, 615, 44):
+		for x in range(600, 1430, 78):
+			var site := Vector3(x + 0.13 * z, LAND_Y + 0.006, z)
+			if Geometry2D.is_point_in_polygon(Vector2(site.x, site.z), layout.river):
+				continue
+			var closest: Vector3 = layout.ring[layout.nearest_index(site)]
+			if site.distance_to(closest) < 48.0:
+				continue
+			var width := random.randf_range(58.0, 72.0)
+			var transform_at := Transform3D(Basis(Vector3.UP, -0.13).scaled_local(Vector3(width, 0.012, 40.0)), site)
+			if (x + z) % 3 == 0:
+				paddies.append(transform_at)
+			else:
+				plots.append(transform_at)
+	batch(box, paint(Color("718858")), paddies)
+	batch(box, paint(Color("7a804e")), plots)
+
+
+func build_house(site: Vector3, yaw: float, index: int) -> void:
+	var house := Node3D.new()
+	house.position = Vector3(site.x, LAND_Y, site.z)
+	house.rotation.y = yaw
+	add_child(house)
+	var wall := paint([Color("d2b887"), Color("a3aea0"), Color("bf986b")][index % 3])
+	var roof := PrismMesh.new()
+	var plaster := local_box(house, Vector3(0, 1.15, 0), Vector3(5.4, 2.3, 4.0), wall)
+	var top := MeshInstance3D.new()
+	top.mesh = roof
+	top.material_override = paint(Color("965f4b"))
+	top.position = Vector3(0, 2.82, 0)
+	top.scale = Vector3(5.9, 1.3, 4.6)
+	house.add_child(top)
+	var trim := paint(Color("3b5350"))
+	local_box(house, Vector3(-1.28, 1.38, 2.015), Vector3(0.95, 0.68, 0.05), trim)
+	local_box(house, Vector3(1.38, 0.92, 2.015), Vector3(0.87, 1.8, 0.05), trim)
+	var base := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var bounds := BoxShape3D.new()
+	bounds.size = plaster.scale
+	shape.shape = bounds
+	shape.position = plaster.position
+	base.add_child(shape)
+	house.add_child(base)
+
+
+func add_sign(index: int, text: String) -> void:
+	var marker := Node3D.new()
+	var across := layout.lateral(layout.ring, index, true)
+	marker.position = layout.ring[index] + across * (layout.widths[index] + 1.4)
+	marker.rotation.y = yaw_at(index) + PI
+	add_child(marker)
+	var green := paint(Color("294f49"), true)
+	local_box(marker, Vector3(0.0, 0.97, 0.0), Vector3(0.1, 2.1, 0.1), paint(Color("6e7062")))
+	local_box(marker, Vector3(0.0, 2.28, 0.0), Vector3(4.15, 0.98, 0.08), green)
+	var label := Label3D.new()
+	label.text = text
+	label.position = Vector3(0.0, 2.31, 0.049)
+	label.font_size = 74
+	label.outline_size = 0
+	label.pixel_size = 0.0055
+	label.modulate = Color("ffefd7")
+	marker.add_child(label)
+
+
+func yaw_at(i: int) -> float:
+	var forward: Vector3 = layout.ring[(i + 1) % layout.ring.size()] - layout.ring[i]
+	return atan2(forward.x, forward.z)
+
+
+func surface(material: Material) -> SurfaceTool:
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	mesh.set_material(material)
+	return mesh
+
+
+func quad(mesh: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	for p in [a, b, c, a, c, d]:
+		mesh.add_vertex(p)
+
+
+func finish(mesh: SurfaceTool, part_name: String, grip: float = -1.0) -> void:
+	mesh.generate_normals()
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	part.mesh = mesh.commit()
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(part)
+	if grip >= 0.0:
+		part.set_meta(&"grip", grip)
+		part.create_trimesh_collision()
+
+
+func paint(color: Color, unshaded: bool = false) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.93
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if unshaded:
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return material
+
+
+func batch(mesh: Mesh, color: Material, transforms: Array[Transform3D]) -> void:
+	var parts := MultiMesh.new()
+	parts.transform_format = MultiMesh.TRANSFORM_3D
+	parts.mesh = mesh
+	parts.instance_count = transforms.size()
+	for i in transforms.size():
+		parts.set_instance_transform(i, transforms[i])
+	var group := MultiMeshInstance3D.new()
+	group.multimesh = parts
+	group.material_override = color
+	add_child(group)
+
+
+func box_at(point: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
+	return local_box(self, point, size, material)
+
+
+func local_box(parent: Node3D, point: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = box
+	mesh.position = point
+	mesh.scale = size
+	mesh.material_override = material
+	parent.add_child(mesh)
+	return mesh

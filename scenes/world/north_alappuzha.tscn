@@ -1,0 +1,100 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/north_alappuzha.gd" id="1_world"]
+[ext_resource type="PackedScene" path="res://scenes/vehicle/quickstep.tscn" id="2_car"]
+[ext_resource type="Script" path="res://scenes/vehicle/chase_camera.gd" id="3_camera"]
+[ext_resource type="Script" path="res://scenes/world/coast_audio.gd" id="4_audio"]
+[ext_resource type="AudioStream" path="res://assets/audio/coast/engine.ogg" id="5_engine"]
+[ext_resource type="AudioStream" path="res://assets/audio/coast/tire.ogg" id="6_tire"]
+[ext_resource type="AudioStream" path="res://assets/audio/coast/gravel.ogg" id="7_gravel"]
+[ext_resource type="AudioStream" path="res://assets/audio/coast/surf.ogg" id="8_surf"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+sky_top_color = Color(0.30, 0.48, 0.63, 1)
+sky_horizon_color = Color(0.92, 0.71, 0.50, 1)
+sky_curve = 0.27
+ground_bottom_color = Color(0.28, 0.40, 0.39, 1)
+ground_horizon_color = Color(0.92, 0.71, 0.50, 1)
+ground_curve = 0.17
+sun_angle_max = 24.0
+sun_curve = 0.18
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.70, 0.83, 0.97, 1)
+ambient_light_energy = 0.66
+reflected_light_source = 2
+fog_enabled = true
+fog_light_color = Color(0.78, 0.69, 0.58, 1)
+fog_density = 0.00135
+fog_sky_affect = 0.06
+
+[sub_resource type="LabelSettings" id="LabelSettings"]
+font_size = 18
+font_color = Color(1, 0.95, 0.84, 1)
+outline_size = 6
+outline_color = Color(0.1, 0.14, 0.15, 0.96)
+
+[node name="NorthAlappuzha" type="Node3D"]
+script = ExtResource("1_world")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-13, -66, 0)
+light_color = Color(1, 0.82, 0.60, 1)
+light_energy = 1.24
+shadow_enabled = true
+directional_shadow_max_distance = 95.0
+
+[node name="Car" parent="." instance=ExtResource("2_car")]
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0, 2.75, -5.94)
+current = true
+fov = 62.0
+far = 1200.0
+script = ExtResource("3_camera")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Status" type="Label" parent="HUD"]
+offset_left = 26.0
+offset_top = 22.0
+text = "NORTH ALAPPUZHA / FREE DRIVE"
+label_settings = SubResource("LabelSettings")
+
+[node name="Attribution" type="Label" parent="HUD"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 26.0
+offset_top = -39.0
+offset_bottom = -12.0
+text = "Road data © OpenStreetMap contributors · ODbL"
+label_settings = SubResource("LabelSettings")
+
+[node name="Audio" type="Node" parent="."]
+script = ExtResource("4_audio")
+
+[node name="Engine" type="AudioStreamPlayer" parent="Audio"]
+stream = ExtResource("5_engine")
+volume_db = -18.0
+pitch_scale = 0.6
+
+[node name="Tire" type="AudioStreamPlayer" parent="Audio"]
+stream = ExtResource("6_tire")
+volume_db = -60.0
+
+[node name="Gravel" type="AudioStreamPlayer" parent="Audio"]
+stream = ExtResource("7_gravel")
+volume_db = -60.0
+
+[node name="Surf" type="AudioStreamPlayer" parent="Audio"]
+stream = ExtResource("8_surf")
+volume_db = -32.0
