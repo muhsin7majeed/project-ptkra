@@ -1,0 +1,120 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/coast_road.gd" id="1_coast"]
+[ext_resource type="PackedScene" path="res://scenes/vehicle/quickstep.tscn" id="2_car"]
+[ext_resource type="Script" path="res://scenes/vehicle/chase_camera.gd" id="3_camera"]
+[ext_resource type="Shader" path="res://scenes/world/coast_water.gdshader" id="4_water"]
+[ext_resource type="Script" path="res://scenes/world/coast_audio.gd" id="5_audio"]
+[ext_resource type="AudioStream" path="res://assets/audio/coast/engine.ogg" id="6_engine"]
+[ext_resource type="AudioStream" path="res://assets/audio/coast/tire.ogg" id="7_tire"]
+[ext_resource type="AudioStream" path="res://assets/audio/coast/gravel.ogg" id="8_gravel"]
+[ext_resource type="AudioStream" path="res://assets/audio/coast/surf.ogg" id="9_surf"]
+[ext_resource type="Script" path="res://scenes/world/coast_fare.gd" id="10_fare"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+sky_top_color = Color(0.31, 0.42, 0.55, 1)
+sky_horizon_color = Color(0.9, 0.62, 0.42, 1)
+sky_curve = 0.17
+ground_bottom_color = Color(0.31, 0.44, 0.48, 1)
+ground_horizon_color = Color(0.9, 0.62, 0.42, 1)
+ground_curve = 0.13
+sun_angle_max = 29.0
+sun_curve = 0.17
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.72, 0.82, 0.98, 1)
+ambient_light_energy = 0.63
+reflected_light_source = 2
+fog_enabled = true
+fog_light_color = Color(0.75, 0.61, 0.51, 1)
+fog_density = 0.00165
+fog_sky_affect = 0.08
+
+[sub_resource type="ShaderMaterial" id="WaterMaterial"]
+shader = ExtResource("4_water")
+
+[sub_resource type="PlaneMesh" id="WaterMesh"]
+material = SubResource("WaterMaterial")
+size = Vector2(3500, 3600)
+
+[sub_resource type="LabelSettings" id="LabelSettings"]
+font_size = 19
+font_color = Color(1, 0.95, 0.84, 1)
+outline_size = 6
+outline_color = Color(0.1, 0.14, 0.15, 0.96)
+
+[node name="CoastRoad" type="Node3D"]
+script = ExtResource("1_coast")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-8, -48, 0)
+light_color = Color(1, 0.74, 0.51, 1)
+light_energy = 1.35
+shadow_enabled = true
+directional_shadow_max_distance = 105.0
+sky_mode = 0
+
+[node name="Sea" type="MeshInstance3D" parent="."]
+position = Vector3(-1755, -0.52, 140)
+mesh = SubResource("WaterMesh")
+cast_shadow = 0
+
+[node name="Car" parent="." instance=ExtResource("2_car")]
+position = Vector3(0, 0.12, 0)
+rotation_degrees = Vector3(0, -11.5, 0)
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0.82, 2.75, -5.94)
+current = true
+fov = 62.0
+far = 1150.0
+script = ExtResource("3_camera")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Status" type="Label" parent="HUD"]
+offset_left = 26.0
+offset_top = 22.0
+text = "COAST ROAD / EVENING DRIVE"
+label_settings = SubResource("LabelSettings")
+
+[node name="TripStatus" type="Label" parent="HUD"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 26.0
+offset_top = -75.0
+offset_bottom = -22.0
+text = "ROADSIDE FARE"
+label_settings = SubResource("LabelSettings")
+
+[node name="TaxiJob" type="Node3D" parent="."]
+script = ExtResource("10_fare")
+
+[node name="Audio" type="Node" parent="."]
+script = ExtResource("5_audio")
+
+[node name="Engine" type="AudioStreamPlayer" parent="Audio"]
+stream = ExtResource("6_engine")
+volume_db = -18.0
+pitch_scale = 0.6
+
+[node name="Tire" type="AudioStreamPlayer" parent="Audio"]
+stream = ExtResource("7_tire")
+volume_db = -60.0
+
+[node name="Gravel" type="AudioStreamPlayer" parent="Audio"]
+stream = ExtResource("8_gravel")
+volume_db = -60.0
+
+[node name="Surf" type="AudioStreamPlayer" parent="Audio"]
+stream = ExtResource("9_surf")
+volume_db = -32.0
