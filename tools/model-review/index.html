@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Interactive review of candidate car models for the Kerala coastal taxi game." />
+    <title>Vehicle Field Test — Kerala Taxi</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="masthead">
+        <div>
+          <p class="eyebrow">PROJECT PTKR / VEHICLE STUDY 01</p>
+          <h1>Choose the machine.<br /><em>The world follows.</em></h1>
+        </div>
+        <div class="brief">
+          <span class="brief-number">06</span>
+          <p>CC0 candidates inspected for movable wheels, useful scale, and real-time performance.</p>
+        </div>
+      </header>
+
+      <main>
+        <section class="viewer-panel" aria-label="3D model viewer">
+          <div id="viewer" class="viewer" tabindex="0" role="region" aria-label="Interactive 3D car viewer. Use A and D to orbit, W and S to tilt, plus and minus to zoom.">
+            <div class="viewer-status" id="viewer-status">Loading workshop…</div>
+            <div class="viewer-badge"><span id="active-index">01</span> / 06</div>
+            <div class="viewer-hint">DRAG TO ORBIT · SCROLL TO ZOOM · A/D ORBIT · W/S TILT · +/− ZOOM</div>
+          </div>
+
+          <div class="viewer-controls" aria-label="Viewer controls">
+            <button id="toggle-rotate" class="control active" type="button" aria-pressed="true">Turntable</button>
+            <button id="toggle-wireframe" class="control" type="button" aria-pressed="false">Wireframe</button>
+            <button id="toggle-wheels" class="control" type="button" aria-pressed="false">Show wheels</button>
+            <button id="reset-view" class="control" type="button">Reset view</button>
+          </div>
+        </section>
+
+        <aside class="inspection-panel" aria-live="polite">
+          <div class="title-row">
+            <div>
+              <p class="category" id="model-category"></p>
+              <h2 id="model-name"></h2>
+            </div>
+            <span class="verdict" id="technical-verdict"></span>
+          </div>
+
+          <p class="model-summary" id="model-summary"></p>
+
+          <dl class="metrics">
+            <div><dt>Triangles</dt><dd id="metric-triangles">—</dd></div>
+            <div><dt>Materials</dt><dd id="metric-materials">—</dd></div>
+            <div><dt>Meshes</dt><dd id="metric-meshes">—</dd></div>
+            <div><dt>Wheel nodes</dt><dd id="metric-wheels">—</dd></div>
+            <div><dt>Dimensions</dt><dd id="metric-dimensions">—</dd></div>
+            <div><dt>File size</dt><dd id="metric-size">—</dd></div>
+          </dl>
+
+          <section class="field-note">
+            <h3>Workshop note</h3>
+            <p id="model-note"></p>
+          </section>
+
+          <div class="source-row">
+            <span><strong>License</strong> <a id="license-link" href="#" target="_blank" rel="noreferrer">CC0 1.0</a></span>
+            <a id="source-link" href="#" target="_blank" rel="noreferrer">View original source ↗</a>
+          </div>
+
+          <div class="decision" role="group" aria-label="Model decision">
+            <button class="decision-button reject" id="reject-model" type="button">Reject</button>
+            <button class="decision-button shortlist" id="shortlist-model" type="button">Keep in shortlist</button>
+            <button class="decision-button approve" id="approve-model" type="button">Choose this car</button>
+          </div>
+          <p class="saved-state" id="saved-state">Your decisions stay in this browser.</p>
+        </aside>
+      </main>
+
+      <section class="candidate-section" aria-labelledby="candidate-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">THE SHORTLIST</p>
+            <h2 id="candidate-heading">Six silhouettes, two directions</h2>
+          </div>
+          <p>Low-poly models leave more room for a dense, stylized world. Detailed models shift the project toward cleaner roads, stronger materials, and fewer but richer objects.</p>
+        </div>
+        <div id="candidate-grid" class="candidate-grid"></div>
+      </section>
+
+      <footer>
+        <p>All models are stored locally. No model data leaves this machine.</p>
+        <button id="export-decisions" type="button">Copy review summary</button>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
