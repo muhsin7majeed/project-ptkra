@@ -50,8 +50,18 @@ def surf():
         yield low * (.54 + 2.5 * swell) + high * (.09 + 1.55 * foam)
 
 
+def door():
+    for i, (low, high) in enumerate(noise_pair(1, 92)[: RATE // 4]):
+        t = i / RATE
+        slam = (math.sin(math.tau * 79 * t) * .5 + low + .5 * high) * math.exp(-42 * t)
+        click_time = t - .028
+        latch = .48 * high * math.exp(-125 * click_time) if click_time > 0 else 0.0
+        yield (slam + latch) * min(1.0, t * 1200.0)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
+    encode("door", door())
     encode("engine", engine())
     encode("surf", surf())
     encode("tire", (1.7 * low + 1.2 * high for low, high in noise_pair(6, 43)))

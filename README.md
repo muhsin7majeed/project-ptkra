@@ -11,7 +11,7 @@ godot --path .
 
 Steer with **A/D**, the **arrow keys**, or the **left stick**. Accelerate with **W / Up / right trigger**, and brake with **S / Down / left trigger**. Once stopped, release and press the brake again for reverse. Press **R** or the gamepad's **top face button (Y / Triangle)** to reset.
 
-For the fare, pull into the marked bay by the houses and stop briefly. Follow the road to the marked beach bay, stop to earn ₹120, then keep driving. Restart the scene to try the fare again; earnings are not saved yet.
+For the fare, pull into the marked bay by Coast Road Tea and stay stopped while the passenger walks up. If you pull away early, they wait for you to try again. Follow the road to Tide Point and stop in the marked beach bay to earn ₹120. Restart the scene to try the fare again; earnings are not saved yet.
 
 The original test road is still available with `godot --path . res://scenes/test/vehicle_lab.tscn`.
 

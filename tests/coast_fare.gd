@@ -20,6 +20,8 @@ func run() -> void:
 	await physics_frame
 	var pickup: Transform3D = job.pickup_bay
 	var destination: Transform3D = job.dropoff_bay
+	check(job.animation.has_animation(&"Idle") and job.animation.has_animation(&"Walk"), "The passenger must import with idle and walk clips.")
+	var waiting_position: Vector3 = job.passenger.position
 
 	for bay: Transform3D in [pickup, destination]:
 		check_pad(coast, bay)
@@ -35,7 +37,15 @@ func run() -> void:
 	job.advance(pickup.origin, 0.0, 0.25)
 	check(job.stage == 0, "Pickup accepted an interrupted stop.")
 	job.advance(pickup.origin, 0.0, 0.5)
-	check(job.stage == 1 and job.balance == 0, "A continuous stop should pick up, without payment yet.")
+	check(job.stage == 0 and job.balance == 0, "Stopping should start boarding instead of instantly picking up.")
+	job.advance(pickup.origin, 0.0, 0.2)
+	check(job.passenger.position.distance_to(waiting_position) > 0.2 and job.animation.current_animation == &"Walk", "Boarding should move and animate the passenger before hiding them.")
+	job.advance(pickup.origin, 3.0, 2.0)
+	check(job.stage == 0 and job.balance == 0 and job.pickup_marker.visible, "Leaving early should keep the passenger available.")
+	check(job.passenger.position.is_equal_approx(waiting_position), "After an interrupted pickup, the passenger should return to their waiting spot.")
+	job.advance(pickup.origin, 0.0, 0.75)
+	job.advance(pickup.origin, 0.0, 5.0)
+	check(job.stage == 1 and job.balance == 0, "A passenger who reaches the stopped car should board without payment yet.")
 	check(not job.pickup_marker.visible and job.dropoff_marker.visible, "Pickup should switch guidance to the beach.")
 	job.advance(pickup.origin, 0.0, 2.0)
 	job.advance(destination.origin, 4.0, 2.0)
@@ -44,12 +54,15 @@ func run() -> void:
 	job.advance(destination.origin, 0.0, 0.75)
 	check(job.stage == 2 and job.balance == 120, "Drop-off should complete and pay the flat fare.")
 	check(not job.dropoff_marker.visible and "Free drive" in job.status.text, "Completion should clear the marker and announce free driving.")
+	var exit_position: Vector3 = job.passenger.position
+	job.advance(destination.origin, 0.0, 0.2)
+	check(job.passenger.visible and job.passenger.position.distance_to(exit_position) > 0.2, "The passenger should walk away after the fare pays.")
 	job.advance(destination.origin, 0.0, 5.0)
 	job.advance(pickup.origin, 0.0, 5.0)
 	check(job.stage == 2 and job.balance == 120, "Completed trip paid again or restarted unexpectedly.")
 
 	if not failed:
-		print("Coast fare check passed (bay collision, stopping, pickup, flat fare, no duplicate payment).")
+		print("Coast fare check passed (bay collision, boarding and abort, walk-away, no duplicate payment).")
 	quit(int(failed))
 
 
