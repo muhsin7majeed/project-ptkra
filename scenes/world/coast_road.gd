@@ -1,5 +1,8 @@
 extends Node3D
 
+const TaxiStops := preload("res://scenes/world/taxi_stops.gd")
+const ROAD_SURFACE := preload("res://scenes/world/coast_grain.gdshader")
+
 const ROUTE: Array[Vector2] = [
 	Vector2(0, 0), Vector2(-4, 37), Vector2(-12, 79), Vector2(-5, 126), Vector2(-11, 180), Vector2(4, 240),
 	Vector2(62, 278), Vector2(135, 255), Vector2(153, 168), Vector2(146, 68),
@@ -29,7 +32,13 @@ func _ready() -> void:
 	build_road()
 	build_pull_offs()
 	build_wayside()
-	$TaxiJob.configure(bay_transform(PICKUP_INDEX, 1.0), bay_transform(DROPOFF_INDEX, -1.0))
+	var pickup := bay_transform(PICKUP_INDEX, 1.0)
+	var dropoff := bay_transform(DROPOFF_INDEX, -1.0)
+	var stops := TaxiStops.new()
+	stops.name = "TaxiStops"
+	add_child(stops)
+	stops.build(pickup, dropoff)
+	$TaxiJob.configure(pickup, dropoff)
 
 
 func _physics_process(_delta: float) -> void:
@@ -113,7 +122,7 @@ func build_road() -> void:
 			var centre := side * 1.25
 			quad(patches, edge(i, centre - 0.58, -0.013), edge(i, centre + 0.5, -0.013),
 				edge(j, centre + 0.42, -0.013), edge(j, centre - 0.49, -0.013))
-	commit_surface(asphalt, "Asphalt", 1.0)
+	commit_surface(asphalt, "Asphalt", 1.0).material_override = grain_material(ASPHALT, 0.15)
 	commit_surface(shoulder, "Shoulders", 0.62)
 	commit_surface(markings, "CentreMarkings")
 	commit_surface(patches, "Repairs")
@@ -128,7 +137,7 @@ func build_pull_offs() -> void:
 	var pad := surface_tool(Color("a29b82"))
 	add_pull_off(pad, PICKUP_INDEX, 1.0)
 	add_pull_off(pad, DROPOFF_INDEX, -1.0)
-	commit_surface(pad, "TaxiPullOffs", 0.82)
+	commit_surface(pad, "TaxiPullOffs", 0.82).material_override = grain_material(Color("a59c85"), 0.23)
 
 
 func add_pull_off(pad: SurfaceTool, index: int, side: float) -> void:
@@ -190,7 +199,6 @@ func build_wayside() -> void:
 		mesh_at(scenery, box, dark, point + Vector3.UP * 0.46, Vector3(0.137, 0.12, 0.137))
 	for i in [9, 27, 43, 57]:
 		place_palm(scenery, trunk, leaf, bark, lime, edge(i, -7.2))
-	place_house(scenery, box, roof_mesh, plaster[1], tile, dark, edge(44, 12.0), -roadside(44))
 	add_wayside_scrub(scenery)
 	var hill := SphereMesh.new()
 	hill.radial_segments = 10
@@ -320,7 +328,15 @@ func quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) 
 		surface.add_vertex(point)
 
 
-func commit_surface(surface: SurfaceTool, surface_name: String, grip: float = -1.0) -> void:
+func grain_material(color: Color, strength: float) -> ShaderMaterial:
+	var paint := ShaderMaterial.new()
+	paint.shader = ROAD_SURFACE
+	paint.set_shader_parameter("surface_color", color)
+	paint.set_shader_parameter("grain_strength", strength)
+	return paint
+
+
+func commit_surface(surface: SurfaceTool, surface_name: String, grip: float = -1.0) -> MeshInstance3D:
 	surface.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = surface.commit()
@@ -330,3 +346,4 @@ func commit_surface(surface: SurfaceTool, surface_name: String, grip: float = -1
 	if grip >= 0.0:
 		mesh.set_meta(&"grip", grip)
 		mesh.create_trimesh_collision()
+	return mesh
