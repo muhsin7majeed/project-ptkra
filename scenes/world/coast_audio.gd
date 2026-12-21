@@ -33,9 +33,9 @@ func _process(delta: float) -> void:
 	var contact := float(car.grounded_wheels) * 0.25
 	engine.pitch_scale = lerpf(engine.pitch_scale, clampf(car.engine_rpm / 1500.0, 0.6, 4.25), blend)
 	var shift_dip: float = (1.0 - car.shift_engagement) * 5.0
-	engine.volume_db = lerpf(engine.volume_db, -18.0 + car.throttle * 4.5 - shift_dip, blend)
-	tire.volume_db = mix_gain(tire.volume_db, road_gain * contact * (1.0 - loose) * 0.19, blend)
-	gravel.volume_db = mix_gain(gravel.volume_db, road_gain * loose * 0.32, blend)
+	engine.volume_db = lerpf(engine.volume_db, -17.0 + car.throttle * 8.0 - shift_dip, blend)
+	tire.volume_db = mix_gain(tire.volume_db, road_gain * contact * (1.0 - loose) * 0.095, blend)
+	gravel.volume_db = mix_gain(gravel.volume_db, road_gain * loose * 0.15, blend)
 	if surf != null:
 		var distance_from_surf: float = car.position.x - road.shoreline(car.position.z)
 		var wave_gain := 1.0 - smoothstep(11.0, 56.0, distance_from_surf)
