@@ -1,0 +1,110 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://scenes/test/quickstep_speed_strip.gd" id="1_strip"]
+[ext_resource type="PackedScene" path="res://scenes/vehicle/quickstep.tscn" id="2_car"]
+[ext_resource type="Script" path="res://scenes/vehicle/chase_camera.gd" id="3_camera"]
+[ext_resource type="Script" path="res://scenes/world/coast_audio.gd" id="4_audio"]
+[ext_resource type="AudioStream" path="res://assets/audio/coast/engine.ogg" id="5_engine"]
+[ext_resource type="AudioStream" path="res://assets/audio/coast/tire.ogg" id="6_tire"]
+[ext_resource type="AudioStream" path="res://assets/audio/coast/gravel.ogg" id="7_gravel"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyPaint"]
+sky_top_color = Color(0.26, 0.43, 0.52, 1)
+sky_horizon_color = Color(0.75, 0.77, 0.68, 1)
+ground_horizon_color = Color(0.75, 0.77, 0.68, 1)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyPaint")
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.77, 0.85, 0.94, 1)
+ambient_light_energy = 0.65
+fog_enabled = true
+fog_light_color = Color(0.75, 0.77, 0.68, 1)
+fog_density = 0.0022
+fog_sky_affect = 0.08
+
+[sub_resource type="StandardMaterial3D" id="GroundPaint"]
+albedo_color = Color(0.3, 0.38, 0.27, 1)
+
+[sub_resource type="PlaneMesh" id="Ground"]
+material = SubResource("GroundPaint")
+size = Vector2(2100, 6900)
+
+[sub_resource type="StandardMaterial3D" id="AsphaltPaint"]
+albedo_color = Color(0.28, 0.30, 0.29, 1)
+
+[sub_resource type="BoxMesh" id="AsphaltMesh"]
+material = SubResource("AsphaltPaint")
+size = Vector3(14, 2, 6500)
+
+[sub_resource type="BoxShape3D" id="AsphaltShape"]
+size = Vector3(14, 2, 6500)
+
+[sub_resource type="LabelSettings" id="Label"]
+font_size = 20
+outline_size = 5
+outline_color = Color(0.09, 0.12, 0.12, 1)
+
+[node name="QuickstepSpeedStrip" type="Node3D"]
+script = ExtResource("1_strip")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-46, -30, 0)
+light_color = Color(1, 0.89, 0.75, 1)
+light_energy = 1.2
+shadow_enabled = true
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.24, 3000)
+mesh = SubResource("Ground")
+
+[node name="Asphalt" type="MeshInstance3D" parent="."]
+position = Vector3(0, -1, 3000)
+mesh = SubResource("AsphaltMesh")
+metadata/grip = 1.0
+
+[node name="Body" type="StaticBody3D" parent="Asphalt"]
+
+[node name="Shape" type="CollisionShape3D" parent="Asphalt/Body"]
+shape = SubResource("AsphaltShape")
+
+[node name="Car" parent="." instance=ExtResource("2_car")]
+position = Vector3(0, 0.06, 0)
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0, 2.7, -6.0)
+current = true
+fov = 62.0
+far = 1050.0
+script = ExtResource("3_camera")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Status" type="Label" parent="HUD"]
+offset_left = 24.0
+offset_top = 20.0
+text = "QUICKSTEP / SPEED STRIP"
+label_settings = SubResource("Label")
+
+[node name="Audio" type="Node" parent="."]
+script = ExtResource("4_audio")
+
+[node name="Engine" type="AudioStreamPlayer" parent="Audio"]
+stream = ExtResource("5_engine")
+volume_db = -18.0
+pitch_scale = 0.6
+
+[node name="Tire" type="AudioStreamPlayer" parent="Audio"]
+stream = ExtResource("6_tire")
+volume_db = -60.0
+
+[node name="Gravel" type="AudioStreamPlayer" parent="Audio"]
+stream = ExtResource("7_gravel")
+volume_db = -60.0

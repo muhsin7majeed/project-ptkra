@@ -9,12 +9,20 @@ const DAMPING := 3850.0
 const TIRE_CORNERING := 5200.0
 const BRAKE_FORCE := 4150.0
 const FINAL_DRIVE := 3.9
-const GEARS: Array[float] = [3.60, 2.05, 1.38, 1.00, 0.78]
+const GEARS: Array[float] = [3.45, 2.06, 1.46, 1.12, 0.86]
+const WIND_DRAG := 0.54
+const ROLLING_FORCE := 39.0
+const SHIFT_SECONDS := 0.30
 
 var grounded_wheels := 0
 var loose_wheels := 0
 var engine_rpm := 900.0
 var gear := 1
+var shift_engagement := 1.0
+
+var target_gear := 1
+var shift_elapsed := SHIFT_SECONDS
+var shift_delay := 0.0
 
 var wheels: Array[Node3D] = []
 var wheel_positions: Array[Vector3] = []
@@ -52,6 +60,11 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		steering = 0.0
 		throttle = 0.0
 		gear = 1
+		target_gear = 1
+		engine_rpm = 900.0
+		shift_elapsed = SHIFT_SECONDS
+		shift_delay = 0.0
+		shift_engagement = 1.0
 		brake_was_down = false
 		reversing = false
 		reset_pending = false
@@ -75,7 +88,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var max_angle := deg_to_rad(lerpf(32.0, 7.0, smoothstep(3.0, 28.0, absf(speed))))
 	steering = move_toward(steering, steering_input * max_angle, step * 2.4)
 
-	var drive_force := drivetrain_force(speed, throttle)
+	var ground_velocity := state.linear_velocity.slide(Vector3.UP)
+	state.apply_central_force(-WIND_DRAG * ground_velocity.length() * ground_velocity)
+
+	var drive_force := drivetrain_force(speed, throttle, step)
 	if reversing:
 		drive_force = -3900.0 * brake * (1.0 - smoothstep(3.0, 7.0, -speed))
 		brake = 0.0
@@ -107,7 +123,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			var sideways := normal.cross(wheel_forward)
 			var rolling_speed := velocity.dot(wheel_forward)
 			var brake_force := clampf(-rolling_speed * mass / (4.0 * step), -brake * BRAKE_FORCE, brake * BRAKE_FORCE)
-			var rolling_drag := clampf(rolling_speed * 65.0, -420.0, 420.0)
+			var rolling_drag := clampf(rolling_speed * 65.0, -ROLLING_FORCE, ROLLING_FORCE)
 			var push := drive_force * 0.5 if front else 0.0
 			var tire := wheel_forward * (push + brake_force - rolling_drag) - sideways * velocity.dot(sideways) * TIRE_CORNERING
 			var grip: float = contact.collider.get_parent().get_meta(&"grip", 0.62)
@@ -120,14 +136,35 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		wheels[index].transform = Transform3D(visual_basis, wheel_position + visual_offset)
 
 
-func drivetrain_force(speed: float, pedal: float) -> float:
+func drivetrain_force(speed: float, pedal: float, step: float) -> float:
 	var wheel_rpm := absf(speed) * 60.0 / (TAU * wheel_positions[0].y)
-	var rpm := wheel_rpm * GEARS[gear - 1] * FINAL_DRIVE
-	if rpm > 5500.0 and gear < GEARS.size():
-		gear += 1
-	elif rpm < 2350.0 and gear > 1:
-		gear -= 1
+	update_gearbox(wheel_rpm, pedal, step)
 	var ratio := GEARS[gear - 1] * FINAL_DRIVE
-	engine_rpm = maxf(900.0 + 1000.0 * pedal, wheel_rpm * ratio)
-	var torque := (155.0 + 45.0 * smoothstep(1000.0, 3400.0, engine_rpm)) * (1.0 - smoothstep(5500.0, 6800.0, engine_rpm))
-	return (pedal * torque - (1.0 - pedal) * clampf(speed * 2.0, 0.0, 27.0)) * ratio * 0.9 / wheel_positions[0].y
+	var target_rpm := maxf(900.0 + 1100.0 * pedal, wheel_rpm * ratio)
+	engine_rpm = lerpf(engine_rpm, target_rpm, 1.0 - exp(-18.0 * step))
+	var torque := lerpf(102.0, 129.0, smoothstep(950.0, 2500.0, engine_rpm))
+	torque *= 1.0 - 0.33 * smoothstep(3300.0, 5700.0, engine_rpm)
+	torque *= 1.0 - smoothstep(5700.0, 6350.0, engine_rpm)
+	var engine_brake := (1.0 - pedal) * clampf(speed * 1.0, 0.0, 21.0)
+	return shift_engagement * (pedal * torque - engine_brake) * ratio * 0.90 / wheel_positions[0].y
+
+
+func update_gearbox(wheel_rpm: float, pedal: float, step: float) -> void:
+	if shift_elapsed >= SHIFT_SECONDS:
+		shift_delay = maxf(0.0, shift_delay - step)
+		var rpm := wheel_rpm * GEARS[gear - 1] * FINAL_DRIVE
+		if shift_delay == 0.0 and not reversing:
+			if pedal > 0.04 and rpm > lerpf(2750.0, 5050.0, pedal) and gear < GEARS.size():
+				target_gear = gear + 1
+				shift_elapsed = 0.0
+			elif rpm < lerpf(1350.0, 2620.0, pedal) and gear > 1:
+				target_gear = gear - 1
+				shift_elapsed = 0.0
+	if shift_elapsed < SHIFT_SECONDS:
+		shift_elapsed = minf(SHIFT_SECONDS, shift_elapsed + step)
+		var progress := shift_elapsed / SHIFT_SECONDS
+		if progress >= 0.43:
+			gear = target_gear
+		shift_engagement = 1.0 - 0.79 * smoothstep(0.0, 0.35, progress) + 0.79 * smoothstep(0.48, 1.0, progress)
+		if shift_elapsed >= SHIFT_SECONDS:
+			shift_delay = 0.28

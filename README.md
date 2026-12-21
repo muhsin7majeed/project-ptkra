@@ -15,13 +15,14 @@ The northern loop starts on the Thottappally coast. Follow the road toward Palla
 
 Start the original fare scene with `godot --path . res://scenes/world/coast_road.tscn`. Pull into the marked bay by Coast Road Tea and stay stopped while the passenger walks up. If you pull away early, they wait for you to try again. Follow the road to Tide Point and stop in the marked beach bay to earn ₹120. Restart the scene to try the fare again; earnings are not saved yet.
 
-The original test road is still available with `godot --path . res://scenes/test/vehicle_lab.tscn`.
+To feel the shifts and test top speed, run `godot --path . res://scenes/test/quickstep_speed_strip.tscn` and hold **W** (or the right trigger). The straight is flat and long enough to reach fifth gear and settle near 150 km/h. The original handling lab is still available with `godot --path . res://scenes/test/vehicle_lab.tscn`.
 
 After importing, run the checks for the scenes and the driving behavior:
 
 ```sh
 godot --headless --path . --script tests/vehicle_lab_smoke.gd
 godot --headless --path . --script tests/quickstep_drive.gd
+godot --headless --path . --fixed-fps 60 --frame-delay 1 --script tests/quickstep_performance.gd
 godot --headless --path . --script tests/coast_route_smoke.gd
 godot --headless --path . --script tests/coast_fare.gd
 godot --headless --path . --script tests/north_loop_smoke.gd

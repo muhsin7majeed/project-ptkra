@@ -8,6 +8,7 @@ size = Vector3(1.73, 0.68, 3.8)
 
 [node name="Car" type="RigidBody3D"]
 mass = 1340.0
+linear_damp_mode = 1
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, 0.59, 0)
 can_sleep = false
