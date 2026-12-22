@@ -1,0 +1,7 @@
+# Working on PTKR
+
+PTKR is a Godot 4.7.2 / GDScript desktop taxi game. Use the Compatibility renderer and keep the game playable offline. Read the [roadmap and V1 acceptance criteria](docs/roadmap.md) and [Alappuzha world guide](docs/alappuzha-world.md) before changing scope, art, or the map.
+
+The [README](README.md) covers how to run the career, free drive, and existing checks. Use a focused regression test for changes to driving, fare payment, or saves, and say which keyboard, gamepad, and rendering checks were actually run.
+
+Keep map provenance and asset attribution with the files they cover. `.scratch/` holds local comparisons, research and plans. Do not commit third-party street imagery, temporary research media, or assets that are licensed for game use but not public source redistribution. Preserve the original road data and keep deliberate design changes distinct from facts about real roads.

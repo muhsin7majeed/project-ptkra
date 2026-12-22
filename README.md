@@ -2,6 +2,8 @@
 
 A desktop taxi-driving prototype. Take repeatable roadside fares or free drive on a 4.9 km loop based on real roads in northern Alappuzha. The original fictional Coast Road remains playable separately.
 
+Project direction: [roadmap and V1 criteria](docs/roadmap.md) · [Alappuzha world guide](docs/alappuzha-world.md).
+
 Use Godot 4.7.2. Open `project.godot` and press **F5** for the taxi career, or run these commands from the project root:
 
 ```sh
