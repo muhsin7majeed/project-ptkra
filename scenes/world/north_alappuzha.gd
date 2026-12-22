@@ -1,17 +1,34 @@
 extends Node3D
 
+signal registration_requested
+signal fare_paid(amount: int)
+
 const Layout := preload("res://scenes/world/north_layout.gd")
 const Fares := preload("res://scenes/world/north_fares.gd")
+const Fare := preload("res://scenes/world/coast_fare.gd")
 # Road samples for the pickup and drop-off of each fare, in travel order.
 const FARE_STOPS := [35, 383, 742, 1919]
+const CAREER_PICKUP := 78
 const WATER := preload("res://scenes/world/north_water.gdshader")
 const GRAIN := preload("res://scenes/world/coast_grain.gdshader")
 const LAND_Y := -0.18
 const WATER_Y := -0.07
 
+var vehicle_scene := preload("res://scenes/vehicle/quickstep.tscn")
+var career_mode := false
+var needs_registration := false
+var registration_bay: Transform3D
+var registration_marker: Node3D
+var registration_stop_time := 0.0
 var layout := Layout.new()
 var box := BoxMesh.new()
 var random := RandomNumberGenerator.new()
+
+
+func _enter_tree() -> void:
+	var car := vehicle_scene.instantiate()
+	car.name = "Car"
+	add_child(car)
 
 
 func _ready() -> void:
@@ -22,19 +39,54 @@ func _ready() -> void:
 	build_bridge_edges()
 	build_scenery()
 	place_car()
+	if needs_registration:
+		registration_bay = bay_at(FARE_STOPS[0])
+		registration_marker = Fare.make_marker(self, registration_bay, "REGISTRATION", Color("ffe09b"), -1.0)
+	else:
+		enable_fares()
+
+
+func bay_at(stop: int) -> Transform3D:
+	var across := layout.lateral(layout.ring, stop, true)
+	var point := layout.ring[stop] - across * (layout.widths[stop] + 1.9)
+	return Transform3D(Basis(across, Vector3.UP, across.cross(Vector3.UP)), point)
+
+
+func enable_fares() -> void:
+	needs_registration = false
+	if is_instance_valid(registration_marker):
+		registration_marker.queue_free()
 	var bays: Array[Transform3D] = []
-	for stop: int in FARE_STOPS:
-		var across := layout.lateral(layout.ring, stop, true)
-		var point := layout.ring[stop] - across * (layout.widths[stop] + 1.9)
-		bays.append(Transform3D(Basis(across, Vector3.UP, across.cross(Vector3.UP)), point))
+	var stops := FARE_STOPS.duplicate()
+	if career_mode:
+		stops[0] = CAREER_PICKUP
+	for stop: int in stops:
+		bays.append(bay_at(stop))
 	var fares := Fares.new()
 	fares.name = "TaxiFares"
+	fares.fare_paid.connect(fare_paid.emit)
 	add_child(fares)
 	fares.setup(bays, layout.ring, layout.connector)
 
 
-func _physics_process(_delta: float) -> void:
+func advance_registration(point: Vector3, speed: float, delta: float) -> void:
+	if not needs_registration:
+		return
+	var local := registration_bay.affine_inverse() * point
+	var metres := roundi(Vector2(local.x, local.z).length())
+	var instruction := "Follow the coastal road" if metres > 25 else "Pull into the marked bay and stop"
+	$HUD/TripStatus.text = "REGISTER YOUR TAXI  ·  %d m\n%s\nPaid fares unlock after registration" % [metres, instruction]
+	var stopped_in_bay := absf(local.x) < Fare.BAY_HALF_WIDTH and absf(local.z) < Fare.BAY_HALF_LENGTH and absf(local.y) < 0.5 and speed <= Fare.STOP_SPEED
+	registration_stop_time = registration_stop_time + delta if stopped_in_bay else 0.0
+	if registration_stop_time >= Fare.STOP_SECONDS:
+		registration_stop_time = 0.0
+		registration_requested.emit()
+
+
+func _physics_process(delta: float) -> void:
 	var point: Vector3 = $Car.position
+	if needs_registration:
+		advance_registration(point, $Car.linear_velocity.length(), delta)
 	if point.y < -1.2 or (point.y < 0.015 and (point.x < shoreline(point.z) or Geometry2D.is_point_in_polygon(Vector2(point.x, point.z), layout.river))):
 		$Car.reset_pending = true
 
@@ -148,6 +200,9 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 
 
 func fare_extension(index: int) -> float:
+	var career_distance := layout.wrapped_distance(CAREER_PICKUP, index)
+	if career_mode and career_distance < 16.0:
+		return 5.9 * (1.0 - smoothstep(5.0, 16.0, career_distance))
 	for stop: int in FARE_STOPS:
 		var distance := layout.wrapped_distance(stop, index)
 		if distance < 16.0:
@@ -156,6 +211,8 @@ func fare_extension(index: int) -> float:
 
 
 func near_fare_stop(index: int) -> bool:
+	if career_mode and layout.wrapped_distance(CAREER_PICKUP, index) < 19.0:
+		return true
 	for stop: int in FARE_STOPS:
 		if layout.wrapped_distance(stop, index) < 19.0:
 			return true

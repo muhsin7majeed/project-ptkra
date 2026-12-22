@@ -1,0 +1,90 @@
+extends SceneTree
+
+const PATH := "user://ptkr-career-check.cfg"
+var failed := false
+
+
+func _initialize() -> void:
+	call_deferred("run")
+
+
+func run() -> void:
+	if not ResourceLoader.exists("res://scenes/career/career.tscn"):
+		printerr("There is no playable career opening.")
+		quit(1)
+		return
+	if FileAccess.file_exists(PATH):
+		printerr("The isolated test save already exists; refusing to overwrite it.")
+		quit(1)
+		return
+	var scene := load("res://scenes/career/career.tscn") as PackedScene
+	var opening := scene.instantiate()
+	opening.save_path = PATH
+	root.add_child(opening)
+	opening.get_node("Menu/Options/Buy").pressed.emit()
+	check(opening.world != null, "Buying Kiri must start the drive.")
+	await physics_frame
+	check(FileAccess.file_exists(PATH) and opening.save.debt == 600 and opening.save.balance == 0, "Purchase must save Kiri and the loan before driving.")
+	check(not opening.world.has_node("TaxiFares"), "Unregistered cars cannot take fares.")
+	opening.queue_free()
+	await process_frame
+	opening = scene.instantiate()
+	opening.save_path = PATH
+	root.add_child(opening)
+	opening.get_node("Menu/Options/Continue").pressed.emit()
+	var world = opening.world
+	check(world.get_node("Car/Kiri86") != null and not world.has_node("TaxiFares"), "Continuing before registration must restore Kiri and the registration drive.")
+	var bay: Transform3D = world.registration_bay
+	world.advance_registration(bay.origin, 5.0, 1.0)
+	check(not world.has_node("TaxiFares"), "Passing registration at speed must not unlock fares.")
+	world.advance_registration(bay.origin, 0.0, 1.0)
+	var fares = world.get_node_or_null("TaxiFares")
+	check(fares != null and opening.save.registered, "Stopping in the registration bay must unlock paid jobs.")
+	world.advance_registration(bay.origin, 0.0, 1.0)
+	check(opening.save.debt == 600 and opening.save.balance == 0, "Revisiting registration must not change the loan or balance.")
+	var pay := InputEventKey.new()
+	pay.physical_keycode = KEY_P
+	pay.pressed = true
+	root.push_input(pay)
+	check(opening.save.debt == 600, "Repayment without earnings must not change the loan.")
+	complete(fares)
+	fares.advance(fares.trip.dropoff_bay.origin, 0.0, 1.0)
+	check(opening.save.balance == 100, "A completed trip must be saved and paid only once.")
+	root.push_input(pay)
+	check(opening.save.debt == 500 and opening.save.balance == 0, "Repayment uses only available earnings.")
+	fares.switch_offer()
+	board(fares)
+	check(fares.trip.stage == 1, "Start another trip before simulating quit.")
+	opening.queue_free()
+	await process_frame
+	opening = scene.instantiate()
+	opening.save_path = PATH
+	root.add_child(opening)
+	opening.get_node("Menu/Options/Continue").pressed.emit()
+	fares = opening.world.get_node("TaxiFares")
+	check(fares.trip.stage == 0 and opening.save.balance == 0 and opening.save.debt == 500, "Continuing abandons the unfinished fare and restores the loan and balance.")
+	for i in 4:
+		complete(fares)
+		fares.switch_offer()
+	root.push_input(pay)
+	check(opening.save.debt == 0 and opening.save.balance == 60, "Repayment must stop at the outstanding debt and leave earnings intact.")
+	DirAccess.remove_absolute(PATH)
+	if not failed:
+		print("Career check passed (purchase, registration gate, save and continue, payment once, abandoned fare, capped repayment).")
+	quit(int(failed))
+
+
+func board(fares: Node) -> void:
+	fares.advance(fares.trip.pickup_bay.origin, 0.0, 0.75)
+	fares.advance(fares.trip.pickup_bay.origin, 0.0, 5.0)
+
+
+func complete(fares: Node) -> void:
+	board(fares)
+	fares.advance(fares.trip.dropoff_bay.origin, 0.0, 1.0)
+
+
+func check(condition: bool, message: String) -> void:
+	if not condition:
+		failed = true
+		printerr(message)

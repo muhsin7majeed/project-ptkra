@@ -1,7 +1,6 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scenes/world/north_alappuzha.gd" id="1_world"]
-[ext_resource type="PackedScene" path="res://scenes/vehicle/quickstep.tscn" id="2_car"]
 [ext_resource type="Script" path="res://scenes/vehicle/chase_camera.gd" id="3_camera"]
 [ext_resource type="Script" path="res://scenes/world/coast_audio.gd" id="4_audio"]
 [ext_resource type="AudioStream" path="res://assets/audio/coast/engine.ogg" id="5_engine"]
@@ -52,8 +51,6 @@ light_color = Color(1, 0.82, 0.60, 1)
 light_energy = 1.24
 shadow_enabled = true
 directional_shadow_max_distance = 95.0
-
-[node name="Car" parent="." instance=ExtResource("2_car")]
 
 [node name="Camera" type="Camera3D" parent="."]
 position = Vector3(0, 2.75, -5.94)

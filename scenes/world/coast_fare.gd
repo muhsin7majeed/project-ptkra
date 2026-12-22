@@ -36,8 +36,8 @@ var board_at: Vector3
 func configure(pickup: Transform3D, dropoff: Transform3D) -> void:
 	pickup_bay = pickup
 	dropoff_bay = dropoff
-	pickup_marker = make_marker(pickup, "PICKUP", Color("ffe09b"), pickup_side)
-	dropoff_marker = make_marker(dropoff, dropoff_title, Color("a8f0dd"), -1.0)
+	pickup_marker = make_marker(self, pickup, "PICKUP", Color("ffe09b"), pickup_side)
+	dropoff_marker = make_marker(self, dropoff, dropoff_title, Color("a8f0dd"), -1.0)
 	dropoff_marker.hide()
 	waiting_at = pickup * Vector3(2.55 * pickup_side, -0.045, -1.1)
 	exit_at = dropoff * Vector3(-3.7, -0.015, -2.4)
@@ -135,10 +135,10 @@ func play_door(point: Vector3) -> void:
 		door.play()
 
 
-func make_marker(bay: Transform3D, title: String, color: Color, outside: float) -> Node3D:
+static func make_marker(parent: Node3D, bay: Transform3D, title: String, color: Color, outside: float) -> Node3D:
 	var marker := Node3D.new()
 	marker.transform = bay
-	add_child(marker)
+	parent.add_child(marker)
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = color
 	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -162,7 +162,7 @@ func make_marker(bay: Transform3D, title: String, color: Color, outside: float) 
 	return marker
 
 
-func piece(parent: Node3D, mesh: Mesh, paint: Material, point: Vector3, size: Vector3) -> void:
+static func piece(parent: Node3D, mesh: Mesh, paint: Material, point: Vector3, size: Vector3) -> void:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = paint

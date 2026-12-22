@@ -1,5 +1,7 @@
 extends Node3D
 
+signal fare_paid(amount: int)
+
 const Fare := preload("res://scenes/world/coast_fare.gd")
 const FareMap := preload("res://scenes/world/north_fare_map.gd")
 const STOP_NAMES := ["Thottappally Coast", "Kumarakodi West", "Pallana East", "Thottappally NH66"]
@@ -47,6 +49,7 @@ func advance(where: Vector3, speed: float, delta: float) -> void:
 	if trip.stage == Fare.Stage.COMPLETE:
 		if previous != Fare.Stage.COMPLETE:
 			balance += trip.balance
+			fare_paid.emit(trip.balance)
 			completion_time = 0.0
 		else:
 			completion_time += delta
