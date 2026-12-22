@@ -1,7 +1,5 @@
 extends RigidBody3D
 
-const WHEEL_NAMES: Array[String] = ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]
-const CENTRE_OF_MASS := Vector3(0.0, 0.59, 0.0)
 const SUSPENSION_REST := 0.28
 const ANCHOR_LIFT := 0.17
 const SPRING_RATE := 30_000.0
@@ -13,6 +11,9 @@ const GEARS: Array[float] = [3.45, 2.06, 1.46, 1.12, 0.86]
 const WIND_DRAG := 0.54
 const ROLLING_FORCE := 39.0
 const SHIFT_SECONDS := 0.30
+
+@export var wheel_names: Array[String] = ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]
+@export var torque_scale := 1.0
 
 var grounded_wheels := 0
 var loose_wheels := 0
@@ -27,22 +28,27 @@ var shift_delay := 0.0
 var wheels: Array[Node3D] = []
 var wheel_positions: Array[Vector3] = []
 var wheel_bases: Array[Basis] = []
+var wheel_parent_inverses: Array[Transform3D] = []
 var wheel_spin := [0.0, 0.0, 0.0, 0.0]
 var spawn: Transform3D
 var steering := 0.0
 var throttle := 0.0
 var brake_was_down := false
+var brake_applied := false
 var reversing := false
 var reset_pending := false
 
 
 func _ready() -> void:
 	spawn = global_transform
-	for wheel_name in WHEEL_NAMES:
-		var wheel := $Quickstep.find_child(wheel_name, true, false) as Node3D
+	var to_car := global_transform.affine_inverse()
+	for wheel_name in wheel_names:
+		var wheel := find_child(wheel_name, true, false) as Node3D
+		var rest_pose := to_car * wheel.global_transform
 		wheels.append(wheel)
-		wheel_positions.append(to_local(wheel.global_position))
-		wheel_bases.append(wheel.basis)
+		wheel_positions.append(rest_pose.origin)
+		wheel_bases.append(rest_pose.basis)
+		wheel_parent_inverses.append((to_car * wheel.get_parent_node_3d().global_transform).affine_inverse())
 
 
 func _physics_process(_delta: float) -> void:
@@ -66,6 +72,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		shift_delay = 0.0
 		shift_engagement = 1.0
 		brake_was_down = false
+		brake_applied = false
 		reversing = false
 		reset_pending = false
 		return
@@ -100,6 +107,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	elif speed < -0.4 and throttle_input > 0.0:
 		brake = throttle_input
 		drive_force = 0.0
+	brake_applied = brake > 0.0
 
 	grounded_wheels = 0
 	loose_wheels = 0
@@ -116,7 +124,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			grounded_wheels += 1
 			travel = maxf(0.0, anchor.distance_to(contact.position) - radius)
 			var offset: Vector3 = contact.position - state.transform.origin
-			var velocity := state.linear_velocity + state.angular_velocity.cross(offset - state.transform.basis * CENTRE_OF_MASS)
+			var velocity := state.linear_velocity + state.angular_velocity.cross(offset - state.transform.basis * center_of_mass)
 			var normal: Vector3 = contact.normal
 			var normal_load := clampf((SUSPENSION_REST - travel) * SPRING_RATE - velocity.dot(up) * DAMPING, 0.0, 12_000.0)
 			var wheel_forward := forward.rotated(up, yaw).slide(normal).normalized()
@@ -132,8 +140,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			state.apply_force(normal * normal_load + tire.limit_length(grip * normal_load), offset)
 			wheel_spin[index] = fposmod(wheel_spin[index] + rolling_speed / radius * step, TAU)
 		var visual_offset := Vector3.UP * (ANCHOR_LIFT - travel)
-		var visual_basis := Basis(Vector3.UP, yaw) * wheel_bases[index] * Basis(Vector3.RIGHT, wheel_spin[index])
-		wheels[index].transform = Transform3D(visual_basis, wheel_position + visual_offset)
+		var visual_basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, wheel_spin[index]) * wheel_bases[index]
+		wheels[index].transform = wheel_parent_inverses[index] * Transform3D(visual_basis, wheel_position + visual_offset)
 
 
 func drivetrain_force(speed: float, pedal: float, step: float) -> float:
@@ -146,7 +154,7 @@ func drivetrain_force(speed: float, pedal: float, step: float) -> float:
 	torque *= 1.0 - 0.33 * smoothstep(3300.0, 5700.0, engine_rpm)
 	torque *= 1.0 - smoothstep(5700.0, 6350.0, engine_rpm)
 	var engine_brake := (1.0 - pedal) * clampf(speed * 1.0, 0.0, 21.0)
-	return shift_engagement * (pedal * torque - engine_brake) * ratio * 0.90 / wheel_positions[0].y
+	return shift_engagement * (pedal * torque * torque_scale - engine_brake) * ratio * 0.90 / wheel_positions[0].y
 
 
 func update_gearbox(wheel_rpm: float, pedal: float, step: float) -> void:

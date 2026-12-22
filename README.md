@@ -17,6 +17,8 @@ Start the original fare scene with `godot --path . res://scenes/world/coast_road
 
 To feel the shifts and test top speed, run `godot --path . res://scenes/test/quickstep_speed_strip.tscn` and hold **W** (or the right trigger). The straight is flat and long enough to reach fifth gear and settle near 150 km/h. The original handling lab is still available with `godot --path . res://scenes/test/vehicle_lab.tscn`.
 
+To try Kiri ’86, open `scenes/test/kiri86_speed_strip.tscn` and press **F6**, or run `godot --path . res://scenes/test/kiri86_speed_strip.tscn`. Press **H** or the **left bumper (LB / L1)** for headlights. The brake lights come on when braking; they stay off when the brake pedal is being used to reverse. Quickstep is still the Alappuzha car.
+
 After importing, run the checks for the scenes and the driving behavior:
 
 ```sh
@@ -27,6 +29,7 @@ godot --headless --path . --script tests/coast_route_smoke.gd
 godot --headless --path . --script tests/coast_fare.gd
 godot --headless --path . --script tests/north_loop_smoke.gd
 godot --headless --path . --script tests/north_fares.gd
+godot --headless --path . --script tests/kiri86_drive.gd
 ```
 
-Quickstep's source and license are in `assets/vehicles/quickstep/`. The earlier car comparison page is a separate tool in `tools/model-review/`.
+Quickstep's source and license are in `assets/vehicles/quickstep/`. Kiri ’86 is by Daniel Zhabotinsky, licensed under CC BY 4.0; see [`assets/vehicles/kiri86/SOURCE.md`](assets/vehicles/kiri86/SOURCE.md). The earlier car comparison page is a separate tool in `tools/model-review/`.

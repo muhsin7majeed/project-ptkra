@@ -1,0 +1,29 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/test/quickstep_speed_strip.tscn" id="1_strip"]
+[ext_resource type="PackedScene" path="res://scenes/vehicle/kiri86.tscn" id="2_car"]
+
+[sub_resource type="Environment" id="Dusk"]
+background_mode = 1
+background_color = Color(0.11, 0.15, 0.23, 1)
+ambient_light_source = 3
+ambient_light_color = Color(0.67, 0.77, 1, 1)
+ambient_light_energy = 0.31
+fog_enabled = true
+fog_light_color = Color(0.11, 0.15, 0.23, 1)
+fog_density = 0.0018
+
+[node name="Kiri86SpeedStrip" instance=ExtResource("1_strip")]
+vehicle_scene = ExtResource("2_car")
+
+[node name="WorldEnvironment" parent="." index="0"]
+environment = SubResource("Dusk")
+
+[node name="Sun" parent="." index="1"]
+rotation_degrees = Vector3(-12, -73, 0)
+light_color = Color(0.77, 0.83, 1, 1)
+light_energy = 0.22
+
+[node name="Status" parent="HUD" index="0"]
+text = "KIRI ’86 / DUSK TEST   ·   H / LB headlights"
+EOF

@@ -4,4 +4,4 @@
 
 `kiri86.glb` is an unmodified copy of `src/vehicle/kiri_86_-_low_poly_model.glb` from the previous PTKR prototype at `b329724`. Only the filename changed. The textures are embedded in the GLB. SHA-256: `0f8d8ba97abb06b95f4d1100dd04751e8a4451af0cdf0240dfca9cd6d04771e7`.
 
-The asset has an interior and four separate named wheel nodes. It is reserved for a future vehicle; `.gdignore` keeps it out of the current Godot import. Remove that file when integrating the car and carry the attribution into the game's credits.
+In-game changes are applied outside the source file: the vehicle scene orients the model, animates the wheels, and adds controllable headlights and brake-light emission. The interior is available for future cockpit work. The asset does not provide separate passenger door meshes; those would need modeling before they can open.

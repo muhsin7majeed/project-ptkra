@@ -1,5 +1,14 @@
 extends Node3D
 
+@export var vehicle_scene := preload("res://scenes/vehicle/quickstep.tscn")
+
+
+func _enter_tree() -> void:
+	var car := vehicle_scene.instantiate() as RigidBody3D
+	car.name = "Car"
+	car.position.y = 0.06
+	add_child(car)
+
 
 func _ready() -> void:
 	add_markings(Vector3(0.10, 0.02, 2.6), 0.0, 12, 520)

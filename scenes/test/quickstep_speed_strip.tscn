@@ -1,7 +1,6 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scenes/test/quickstep_speed_strip.gd" id="1_strip"]
-[ext_resource type="PackedScene" path="res://scenes/vehicle/quickstep.tscn" id="2_car"]
 [ext_resource type="Script" path="res://scenes/vehicle/chase_camera.gd" id="3_camera"]
 [ext_resource type="Script" path="res://scenes/world/coast_audio.gd" id="4_audio"]
 [ext_resource type="AudioStream" path="res://assets/audio/coast/engine.ogg" id="5_engine"]
@@ -74,9 +73,6 @@ metadata/grip = 1.0
 
 [node name="Shape" type="CollisionShape3D" parent="Asphalt/Body"]
 shape = SubResource("AsphaltShape")
-
-[node name="Car" parent="." instance=ExtResource("2_car")]
-position = Vector3(0, 0.06, 0)
 
 [node name="Camera" type="Camera3D" parent="."]
 position = Vector3(0, 2.7, -6.0)
