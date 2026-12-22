@@ -1,6 +1,6 @@
 # PTKR
 
-A desktop taxi-driving prototype. The default build is a free drive on a 4.9 km loop based on real roads in northern Alappuzha. The existing fictional Coast Road and its roadside fare remain playable separately.
+A desktop taxi-driving prototype. Take repeatable roadside fares or free drive on a 4.9 km loop based on real roads in northern Alappuzha. The original fictional Coast Road remains playable separately.
 
 Use Godot 4.7.2. Open `project.godot` and press **F5** for the northern loop, or run these commands from the project root:
 
@@ -11,7 +11,7 @@ godot --path .
 
 Steer with **A/D**, the **arrow keys**, or the **left stick**. Accelerate with **W / Up / right trigger**, and brake with **S / Down / left trigger**. Once stopped, release and press the brake again for reverse. Press **R** or the gamepad's **top face button (Y / Triangle)** to reset.
 
-The northern loop starts on the Thottappally coast. Follow the road toward Pallana and over Kumarakodi Bridge, then turn back on the inland road at Karuvatta. The signed Kanakaalipalam local connector is an alternate way across the inland half. This is a free-drive map, with no fares yet. Road geometry and attribution are in `assets/maps/north_alappuzha/`.
+The northern loop starts on the Thottappally coast. Follow the road toward Pallana and over Kumarakodi Bridge, then turn back on the inland road at Karuvatta. The signed Kanakaalipalam local connector is an alternate way across the inland half. For a fare, follow the map's pickup marker, stop inside the bay, and wait for boarding. For the fare from Pallana East to Thottappally NH66, take the Kanakaalipalam connector or continue via Karuvatta; the payout is the same. Stop in the marked drop-off bay to get paid once. The other job appears after a few seconds. Press **X** or the **right face button (B / Circle)** to skip a pickup or cancel an active fare. Earnings reset when you restart. Road geometry and attribution are in `assets/maps/north_alappuzha/`.
 
 Start the original fare scene with `godot --path . res://scenes/world/coast_road.tscn`. Pull into the marked bay by Coast Road Tea and stay stopped while the passenger walks up. If you pull away early, they wait for you to try again. Follow the road to Tide Point and stop in the marked beach bay to earn ₹120. Restart the scene to try the fare again; earnings are not saved yet.
 
@@ -26,6 +26,7 @@ godot --headless --path . --fixed-fps 60 --frame-delay 1 --script tests/quickste
 godot --headless --path . --script tests/coast_route_smoke.gd
 godot --headless --path . --script tests/coast_fare.gd
 godot --headless --path . --script tests/north_loop_smoke.gd
+godot --headless --path . --script tests/north_fares.gd
 ```
 
 Quickstep's source and license are in `assets/vehicles/quickstep/`. The earlier car comparison page is a separate tool in `tools/model-review/`.

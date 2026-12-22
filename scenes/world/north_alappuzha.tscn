@@ -67,7 +67,12 @@ script = ExtResource("3_camera")
 [node name="Status" type="Label" parent="HUD"]
 offset_left = 26.0
 offset_top = 22.0
-text = "NORTH ALAPPUZHA / FREE DRIVE"
+text = "NORTH ALAPPUZHA"
+label_settings = SubResource("LabelSettings")
+
+[node name="TripStatus" type="Label" parent="HUD"]
+offset_left = 26.0
+offset_top = 120.0
 label_settings = SubResource("LabelSettings")
 
 [node name="Attribution" type="Label" parent="HUD"]

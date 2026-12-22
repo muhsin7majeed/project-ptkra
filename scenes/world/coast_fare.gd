@@ -13,6 +13,9 @@ const DOOR_LATCH := preload("res://assets/audio/coast/door.ogg")
 
 var stage := Stage.PICKUP
 var balance := 0
+var fare := FARE
+var pickup_side := 1.0
+var dropoff_title := "BEACH DROP-OFF"
 var pickup_bay: Transform3D
 var dropoff_bay: Transform3D
 var pickup_marker: Node3D
@@ -33,10 +36,10 @@ var board_at: Vector3
 func configure(pickup: Transform3D, dropoff: Transform3D) -> void:
 	pickup_bay = pickup
 	dropoff_bay = dropoff
-	pickup_marker = make_marker(pickup, "PICKUP", Color("ffe09b"), 1.0)
-	dropoff_marker = make_marker(dropoff, "BEACH DROP-OFF", Color("a8f0dd"), -1.0)
+	pickup_marker = make_marker(pickup, "PICKUP", Color("ffe09b"), pickup_side)
+	dropoff_marker = make_marker(dropoff, dropoff_title, Color("a8f0dd"), -1.0)
 	dropoff_marker.hide()
-	waiting_at = pickup * Vector3(2.55, -0.045, -1.1)
+	waiting_at = pickup * Vector3(2.55 * pickup_side, -0.045, -1.1)
 	exit_at = dropoff * Vector3(-3.7, -0.015, -2.4)
 	var character := PASSENGER_MODEL.instantiate() as Node3D
 	character.scale = Vector3.ONE * 0.455
@@ -67,9 +70,9 @@ func _physics_process(delta: float) -> void:
 	var instruction := "Find the passenger at the tea shop" if stage == Stage.PICKUP else "Follow the road to the beach drop-off"
 	if metres <= 18:
 		instruction = "Pull into the marked bay and stop"
-	status.text = "ROADSIDE FARE  /  ₹%d\n%s  ·  %d m" % [FARE, instruction, metres]
+	status.text = "ROADSIDE FARE  /  ₹%d\n%s  ·  %d m" % [fare, instruction, metres]
 	if boarding:
-		status.text = "ROADSIDE FARE  /  ₹%d\nBoarding · keep the car stopped" % FARE
+		status.text = "ROADSIDE FARE  /  ₹%d\nBoarding · keep the car stopped" % fare
 
 
 func advance(where: Vector3, speed: float, delta: float) -> void:
@@ -100,14 +103,14 @@ func advance(where: Vector3, speed: float, delta: float) -> void:
 		return
 	stopped_for = 0.0
 	if stage == Stage.PICKUP:
-		board_at = bay * Vector3(local.x + 1.16, 0.0, local.z - 0.35)
+		board_at = bay * Vector3(local.x + 1.16 * pickup_side, 0.0, local.z - 0.35)
 		boarding = true
 	else:
 		passenger.position = bay * Vector3(local.x - 1.16, 0.0, local.z - 0.35)
 		play_door(passenger.position)
 		passenger.show()
 		stage = Stage.COMPLETE
-		balance += FARE
+		balance += fare
 		dropoff_marker.hide()
 		status.text = "FARE COMPLETE  /  ₹%d EARNED\nFree drive" % balance
 

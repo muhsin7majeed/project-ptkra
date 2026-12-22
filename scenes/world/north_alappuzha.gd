@@ -1,6 +1,9 @@
 extends Node3D
 
 const Layout := preload("res://scenes/world/north_layout.gd")
+const Fares := preload("res://scenes/world/north_fares.gd")
+# Road samples for the pickup and drop-off of each fare, in travel order.
+const FARE_STOPS := [35, 383, 742, 1919]
 const WATER := preload("res://scenes/world/north_water.gdshader")
 const GRAIN := preload("res://scenes/world/coast_grain.gdshader")
 const LAND_Y := -0.18
@@ -19,6 +22,15 @@ func _ready() -> void:
 	build_bridge_edges()
 	build_scenery()
 	place_car()
+	var bays: Array[Transform3D] = []
+	for stop: int in FARE_STOPS:
+		var across := layout.lateral(layout.ring, stop, true)
+		var point := layout.ring[stop] - across * (layout.widths[stop] + 1.9)
+		bays.append(Transform3D(Basis(across, Vector3.UP, across.cross(Vector3.UP)), point))
+	var fares := Fares.new()
+	fares.name = "TaxiFares"
+	add_child(fares)
+	fares.setup(bays, layout.ring, layout.connector)
 
 
 func _physics_process(_delta: float) -> void:
@@ -121,14 +133,33 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 		if closed and not junction:
 			roadside_tint = Color("e4e0cf") if layout.kind[i] == 1 else Color.WHITE
 		asphalt.set_color(roadside_tint)
-		quad(asphalt, a - ai * wi, a + ai * wi, b + bi * wj, b - bi * wj)
+		var left_a := a - ai * (wi + (fare_extension(i) if closed else 0.0))
+		var left_b := b - bi * (wj + (fare_extension(j) if closed else 0.0))
+		var right_a := a + ai * wi
+		var right_b := b + bi * wj
+		quad(asphalt, left_a, right_a, right_b, left_b)
 		if not junction and maxf(a.y, b.y) < 0.25:
 			var drop := Vector3.UP * 0.24
-			quad(shoulders, a - ai * (wi + 0.9) - drop, a - ai * wi, b - bi * wj, b - bi * (wj + 0.9) - drop)
-			quad(shoulders, a + ai * wi, a + ai * (wi + 0.9) - drop, b + bi * (wj + 0.9) - drop, b + bi * wj)
+			quad(shoulders, left_a - ai * 0.9 - drop, left_a, left_b, left_b - bi * 0.9 - drop)
+			quad(shoulders, right_a, right_a + ai * 0.9 - drop, right_b + bi * 0.9 - drop, right_b)
 		if closed and not junction and (layout.kind[i] != 1 or a.y > 0.8) and i % 5 == 2:
 			var rise := Vector3.UP * 0.013
 			quad(markings, a - ai * 0.06 + rise, a + ai * 0.06 + rise, b + bi * 0.06 + rise, b - bi * 0.06 + rise)
+
+
+func fare_extension(index: int) -> float:
+	for stop: int in FARE_STOPS:
+		var distance := layout.wrapped_distance(stop, index)
+		if distance < 16.0:
+			return 5.9 * (1.0 - smoothstep(5.0, 16.0, distance))
+	return 0.0
+
+
+func near_fare_stop(index: int) -> bool:
+	for stop: int in FARE_STOPS:
+		if layout.wrapped_distance(stop, index) < 19.0:
+			return true
+	return false
 
 
 func near_intersection(index: int) -> bool:
@@ -178,7 +209,7 @@ func build_scenery() -> void:
 	shrub.radial_segments = 8
 	shrub.rings = 4
 	for i in range(10, layout.ring.size(), 8):
-		if near_intersection(i) or layout.ring[i].y > 0.3:
+		if near_intersection(i) or near_fare_stop(i) or layout.ring[i].y > 0.3:
 			continue
 		var point: Vector3 = layout.ring[i]
 		var side := -1.0 if random.randf() < 0.47 else 1.0
@@ -201,7 +232,7 @@ func build_scenery() -> void:
 	batch(shrub, green, hedges)
 
 	for i in range(32, layout.ring.size() - 20, 32):
-		if near_intersection(i) or layout.ring[i].y > 0.3 or (layout.kind[i] == 1 and i % 3 != 0):
+		if near_intersection(i) or near_fare_stop(i) or layout.ring[i].y > 0.3 or (layout.kind[i] == 1 and i % 3 != 0):
 			continue
 		var verge := layout.lateral(layout.ring, i, true)
 		var site: Vector3 = layout.ring[i] + verge * (13.0 if i % 3 == 0 else -13.0)
@@ -213,6 +244,8 @@ func build_scenery() -> void:
 	for junction: int in [layout.junctions[1], layout.junctions[2]]:
 		for offset: int in [-31, -20, -9, 9, 20, 31]:
 			var i := posmod(junction + offset, layout.ring.size())
+			if near_fare_stop(i):
+				continue
 			var across := layout.lateral(layout.ring, i, true)
 			var site: Vector3 = layout.ring[i] + across * (8.7 if offset % 2 == 0 else -9.8)
 			if site.x < shoreline(site.z) + 4.0 or Geometry2D.is_point_in_polygon(Vector2(site.x, site.z), layout.river):

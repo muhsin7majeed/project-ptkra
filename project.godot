@@ -32,6 +32,11 @@ drive_reset={
 "events": [Object(InputEventKey,"physical_keycode":82), Object(InputEventJoypadButton,"device":-1,"button_index":3)]
 }
 
+fare_switch={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":88), Object(InputEventJoypadButton,"device":-1,"button_index":1)]
+}
+
 [physics]
 3d/physics_engine="Jolt Physics"
 common/physics_interpolation=true
