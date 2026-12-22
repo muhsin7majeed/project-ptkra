@@ -9,7 +9,7 @@ godot --headless --editor --path . --import
 godot --path .
 ```
 
-Buy Kiri ’86 with a ₹600 prototype loan, then drive to the marked registration bay to unlock fares. Press **P** or **D-pad Down** to put your available earnings toward the loan. There is no interest or deadline. Purchase, registration, payments, and repayments save automatically. **Continue** starts from the Thottappally coast with your wallet and loan intact; an unfinished fare is dropped without payment. For standalone Quickstep free drive, run `godot --path . res://scenes/world/north_alappuzha.tscn`.
+Buy Kiri ’86 with a ₹600 prototype loan, then drive to the marked registration bay to unlock fares. Press **P** or **D-pad Down** to put your available earnings toward the loan. There is no interest or deadline. Purchase, registration, payments, and repayments save automatically. **Continue** starts from the Thottappally coast with your wallet and loan intact; an unfinished fare is dropped without payment. The career starts on the detailed stretch between the registration office and Thottappally Tea. For standalone Quickstep free drive, run `godot --path . res://scenes/world/north_alappuzha.tscn`.
 
 Steer with **A/D**, the **arrow keys**, or the **left stick**. Accelerate with **W / Up / right trigger**, and brake with **S / Down / left trigger**. Once stopped, release and press the brake again for reverse. Press **R** or the gamepad's **top face button (Y / Triangle)** to reset.
 
@@ -33,6 +33,7 @@ godot --headless --path . --script tests/north_loop_smoke.gd
 godot --headless --path . --script tests/north_fares.gd
 godot --headless --path . --script tests/kiri86_drive.gd
 godot --headless --path . --script tests/career.gd
+godot --headless --path . --script tests/first_pickup_detail.gd
 ```
 
 Quickstep's source and license are in `assets/vehicles/quickstep/`. Kiri ’86 is by Daniel Zhabotinsky, licensed under CC BY 4.0; see [`assets/vehicles/kiri86/SOURCE.md`](assets/vehicles/kiri86/SOURCE.md). The earlier car comparison page is a separate tool in `tools/model-review/`.

@@ -6,10 +6,6 @@ var paints: Dictionary[Color, StandardMaterial3D] = {}
 
 
 func build(pickup: Transform3D, dropoff: Transform3D) -> void:
-	sand_pot.top_radius = 0.5
-	sand_pot.bottom_radius = 0.38
-	sand_pot.height = 1.0
-	sand_pot.radial_segments = 9
 	build_tea_shop(facing_bay(pickup, 6.45, 1.1))
 	build_lookout(facing_bay(dropoff, -4.25, -2.4))
 
@@ -22,7 +18,11 @@ func facing_bay(bay: Transform3D, across: float, along: float) -> Node3D:
 	return root
 
 
-func build_tea_shop(shop: Node3D) -> void:
+func build_tea_shop(shop: Node3D, title := "COAST ROAD TEA") -> void:
+	sand_pot.top_radius = 0.5
+	sand_pot.bottom_radius = 0.38
+	sand_pot.height = 1.0
+	sand_pot.radial_segments = 9
 	shop.name = "TeaShop"
 	var plaster := Color("d7ad78")
 	var trim := Color("48756d")
@@ -58,7 +58,7 @@ func build_tea_shop(shop: Node3D) -> void:
 			var seam := piece(shop, Color("804b3c"), Vector3((i - 7) * 0.40, 3.25, side * 1.06), Vector3(0.045, 0.06, 2.32))
 			seam.rotation_degrees.x = side * 20.0
 	piece(shop, wood, Vector3(0, 3.58, 0), Vector3(6.2, 0.12, 0.17))
-	board(shop, "COAST ROAD TEA", Vector3(0.0, 2.77, 1.76), Vector2(2.9, 0.43), trim)
+	board(shop, title, Vector3(0.0, 2.77, 1.76), Vector2(2.9, 0.43), trim)
 	bench(shop, Vector3(-1.75, 0.10, 2.48), wood, iron)
 	instance(shop, sand_pot, Color("a86b4b"), Vector3(2.36, 0.3, 2.46), Vector3(0.62, 0.55, 0.62))
 	piece(shop, Color("54754f"), Vector3(2.36, 0.66, 2.46), Vector3(0.55, 0.30, 0.45)).rotation.y = 0.5

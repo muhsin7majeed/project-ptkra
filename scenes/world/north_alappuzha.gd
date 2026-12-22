@@ -6,6 +6,7 @@ signal fare_paid(amount: int)
 const Layout := preload("res://scenes/world/north_layout.gd")
 const Fares := preload("res://scenes/world/north_fares.gd")
 const Fare := preload("res://scenes/world/coast_fare.gd")
+const PickupDetail := preload("res://scenes/world/north_pickup_detail.gd")
 # Road samples for the pickup and drop-off of each fare, in travel order.
 const FARE_STOPS := [35, 383, 742, 1919]
 const CAREER_PICKUP := 78
@@ -38,6 +39,12 @@ func _ready() -> void:
 	build_network()
 	build_bridge_edges()
 	build_scenery()
+	if career_mode:
+		var detail := PickupDetail.new()
+		detail.name = "FirstPickupDetail"
+		add_child(detail)
+		detail.decorate(bay_at(FARE_STOPS[0]), bay_at(CAREER_PICKUP), LAND_Y)
+		build_pickup_grass()
 	place_car()
 	if needs_registration:
 		registration_bay = bay_at(FARE_STOPS[0])
@@ -161,8 +168,25 @@ func build_network() -> void:
 	road_paint.shader = GRAIN
 	road_paint.set_shader_parameter("surface_color", Color("5d625e"))
 	road_paint.set_shader_parameter("grain_strength", 0.16)
+	var shoulder_paint: Material = paint(Color("968669"))
+	if career_mode:
+		var noise := FastNoiseLite.new()
+		noise.seed = 1409
+		noise.frequency = 0.115
+		var aggregate := NoiseTexture2D.new()
+		aggregate.width = 256
+		aggregate.height = 256
+		aggregate.seamless = true
+		aggregate.noise = noise
+		road_paint.set_shader_parameter("pickup_detail", true)
+		road_paint.set_shader_parameter("aggregate", aggregate)
+		var textured_shoulder := road_paint.duplicate() as ShaderMaterial
+		textured_shoulder.set_shader_parameter("surface_color", Color("968669"))
+		textured_shoulder.set_shader_parameter("grain_strength", 0.0)
+		textured_shoulder.set_shader_parameter("gravel", true)
+		shoulder_paint = textured_shoulder
 	var asphalt := surface(road_paint)
-	var shoulders := surface(paint(Color("968669")))
+	var shoulders := surface(shoulder_paint)
 	var markings := surface(paint(Color("e8dcbf"), true))
 	add_road_strip(layout.ring, true, asphalt, shoulders, markings)
 	add_road_strip(layout.connector, false, asphalt, shoulders, markings)
@@ -184,19 +208,35 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 		var roadside_tint := Color.WHITE
 		if closed and not junction:
 			roadside_tint = Color("e4e0cf") if layout.kind[i] == 1 else Color.WHITE
-		asphalt.set_color(roadside_tint)
-		var left_a := a - ai * (wi + (fare_extension(i) if closed else 0.0))
-		var left_b := b - bi * (wj + (fare_extension(j) if closed else 0.0))
+		var detail := pickup_surface_weight(i) if closed else 0.0
+		var next_detail := pickup_surface_weight(j) if closed else 0.0
+		var left_width_a := wi + (fare_extension(i) if closed else 0.0)
+		var left_width_b := wj + (fare_extension(j) if closed else 0.0)
+		var left_a := a - ai * left_width_a
+		var left_b := b - bi * left_width_b
 		var right_a := a + ai * wi
 		var right_b := b + bi * wj
-		quad(asphalt, left_a, right_a, right_b, left_b)
+		road_quad(asphalt, [left_a, right_a, right_b, left_b], roadside_tint, detail, next_detail,
+			[Vector2(-left_width_a, 0.0), Vector2(wi, wi + left_width_a), Vector2(wj, wj + left_width_b), Vector2(-left_width_b, 0.0)])
 		if not junction and maxf(a.y, b.y) < 0.25:
 			var drop := Vector3.UP * 0.24
-			quad(shoulders, left_a - ai * 0.9 - drop, left_a, left_b, left_b - bi * 0.9 - drop)
-			quad(shoulders, right_a, right_a + ai * 0.9 - drop, right_b + bi * 0.9 - drop, right_b)
+			road_quad(shoulders, [left_a - ai * 0.9 - drop, left_a, left_b, left_b - bi * 0.9 - drop], Color.WHITE, detail, next_detail)
+			road_quad(shoulders, [right_a, right_a + ai * 0.9 - drop, right_b + bi * 0.9 - drop, right_b], Color.WHITE, detail, next_detail)
 		if closed and not junction and (layout.kind[i] != 1 or a.y > 0.8) and i % 5 == 2:
 			var rise := Vector3.UP * 0.013
 			quad(markings, a - ai * 0.06 + rise, a + ai * 0.06 + rise, b + bi * 0.06 + rise, b - bi * 0.06 + rise)
+
+
+func pickup_surface_weight(index: int) -> float:
+	return smoothstep(10.0, 21.0, index) * (1.0 - smoothstep(91.0, 110.0, index)) if career_mode else 0.0
+
+
+func road_quad(mesh: SurfaceTool, vertices: Array[Vector3], tint: Color, start: float, end: float, uv: Array[Vector2] = []) -> void:
+	for corner: int in [0, 1, 2, 0, 2, 3]:
+		mesh.set_color(Color(tint, start if corner < 2 else end))
+		if not uv.is_empty():
+			mesh.set_uv(uv[corner])
+		mesh.add_vertex(vertices[corner])
 
 
 func fare_extension(index: int) -> float:
@@ -319,6 +359,38 @@ func build_scenery() -> void:
 		add_sign(i - 9, "KANAKAALIPALAM\nLocal connector")
 
 
+func build_pickup_grass() -> void:
+	var grass := surface(paint(Color("7a804c")))
+	for blade in 7:
+		var turn := Basis(Vector3.UP, blade * 2.4)
+		var base := turn * Vector3(0.12 + (blade % 3) * 0.05, 0.0, 0.0)
+		grass.add_vertex(base + turn.z * 0.035)
+		grass.add_vertex(base - turn.z * 0.035)
+		grass.add_vertex(base + turn * Vector3(0.19, 0.23 + (blade % 4) * 0.06, 0.0))
+	grass.generate_normals()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 183
+	var clumps: Array[Transform3D] = []
+	for i in range(15, 110, 2):
+		var centre: Vector3 = layout.ring[i]
+		var side := layout.lateral(layout.ring, i, true)
+		for direction: float in [-1.0, 1.0]:
+			if direction < 0.0 and (layout.wrapped_distance(i, FARE_STOPS[0]) < 12.0 or layout.wrapped_distance(i, CAREER_PICKUP) < 12.0):
+				continue
+			var edge: float = layout.widths[i] + (fare_extension(i) if direction < 0.0 else 0.0)
+			for s in 4:
+				if rng.randf() > pickup_surface_weight(i):
+					continue
+				var site := centre + side * direction * (edge + rng.randf_range(1.15, 3.35)) + side.cross(Vector3.UP) * rng.randf_range(-1.6, 1.6)
+				if site.x < shoreline(site.z):
+					continue
+				site.y = LAND_Y
+				var size := rng.randf_range(0.68, 1.36)
+				clumps.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3.ONE * size), site))
+	var verge := batch(grass.commit(), paint(Color("7a804c")), clumps)
+	verge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func build_field_banks() -> void:
 	var paddies: Array[Transform3D] = []
 	var plots: Array[Transform3D] = []
@@ -425,7 +497,7 @@ func paint(color: Color, unshaded: bool = false) -> StandardMaterial3D:
 	return material
 
 
-func batch(mesh: Mesh, color: Material, transforms: Array[Transform3D]) -> void:
+func batch(mesh: Mesh, color: Material, transforms: Array[Transform3D]) -> MultiMeshInstance3D:
 	var parts := MultiMesh.new()
 	parts.transform_format = MultiMesh.TRANSFORM_3D
 	parts.mesh = mesh
@@ -436,6 +508,7 @@ func batch(mesh: Mesh, color: Material, transforms: Array[Transform3D]) -> void:
 	group.multimesh = parts
 	group.material_override = color
 	add_child(group)
+	return group
 
 
 func box_at(point: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
