@@ -34,15 +34,28 @@ func build_office(office: Node3D) -> void:
 	collision_box(office, Vector3(0, 1.45, -0.35), Vector3(5.6, 2.75, 3.9))
 
 
-func frontage(site: Node3D, gravel: Color) -> void:
-	var path := piece(site, gravel, Vector3(0, 0.022, 2.35), Vector3(9.0, 0.045, 3.9))
+func frontage(site: Node3D, tone: Color) -> void:
+	var path := piece(site, tone, Vector3(0, 0.022, 2.35), Vector3(9.0, 0.045, 3.9))
 	path.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var foliage := SphereMesh.new()
-	foliage.radial_segments = 9
-	foliage.rings = 5
+	var concrete := path.material_override as StandardMaterial3D
+	concrete.albedo_texture = preload("res://assets/environment/first_pickup/concrete_floor_02_diff_1k.jpg")
+	concrete.uv1_triplanar = true
+	concrete.uv1_world_triplanar = true
+	concrete.uv1_scale = Vector3.ONE * 0.45
+	var foliage := preload("res://assets/environment/first_pickup/trop_shrub_05.obj")
+	var leaves := StandardMaterial3D.new()
+	leaves.albedo_texture = preload("res://assets/environment/first_pickup/trop_shrub_05.png")
+	leaves.cull_mode = BaseMaterial3D.CULL_DISABLED
+	leaves.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	leaves.alpha_scissor_threshold = 0.45
 	for side: float in [-1.0, 1.0]:
 		piece(site, Color("9c8e75"), Vector3(4.0 * side, 0.28, -0.5), Vector3(0.31, 0.56, 5.4))
 		piece(site, Color("c1ab87"), Vector3(4.0 * side, 0.59, -0.5), Vector3(0.40, 0.09, 5.5))
 		for i in 4:
-			var point := Vector3((4.38 + 0.24 * (i % 2)) * side, 0.39, 1.55 - 1.16 * i)
-			instance(site, foliage, Color("4a633d").lerp(Color("64784d"), float(i % 3) * 0.37), point, Vector3(0.88, 0.87 + 0.17 * (i % 2), 1.12))
+			var plant := MeshInstance3D.new()
+			plant.mesh = foliage
+			plant.material_override = leaves
+			plant.position = Vector3((4.76 + 0.16 * (i % 2)) * side, 0.12, 1.55 - 1.16 * i)
+			plant.scale = Vector3.ONE * (0.006 + (i % 2) * 0.0014)
+			plant.rotation.y = (i * 2.4 + side)
+			site.add_child(plant)

@@ -170,20 +170,18 @@ func build_network() -> void:
 	road_paint.set_shader_parameter("grain_strength", 0.16)
 	var shoulder_paint: Material = paint(Color("968669"))
 	if career_mode:
-		var noise := FastNoiseLite.new()
-		noise.seed = 1409
-		noise.frequency = 0.115
-		var aggregate := NoiseTexture2D.new()
-		aggregate.width = 256
-		aggregate.height = 256
-		aggregate.seamless = true
-		aggregate.noise = noise
 		road_paint.set_shader_parameter("pickup_detail", true)
-		road_paint.set_shader_parameter("aggregate", aggregate)
-		var textured_shoulder := road_paint.duplicate() as ShaderMaterial
+		road_paint.set_shader_parameter("detail_albedo", preload("res://assets/environment/first_pickup/clean_asphalt_diff_1k.jpg"))
+		road_paint.set_shader_parameter("detail_patch", preload("res://assets/environment/first_pickup/asphalt_02_diff_1k.jpg"))
+		road_paint.set_shader_parameter("detail_normal", preload("res://assets/environment/first_pickup/asphalt_02_nor_gl_1k.jpg"))
+		var textured_shoulder := ShaderMaterial.new()
+		textured_shoulder.shader = GRAIN
 		textured_shoulder.set_shader_parameter("surface_color", Color("968669"))
 		textured_shoulder.set_shader_parameter("grain_strength", 0.0)
+		textured_shoulder.set_shader_parameter("pickup_detail", true)
 		textured_shoulder.set_shader_parameter("gravel", true)
+		textured_shoulder.set_shader_parameter("detail_tile_metres", 2.0)
+		textured_shoulder.set_shader_parameter("detail_albedo", preload("res://assets/environment/first_pickup/gravel_road_diff_1k.jpg"))
 		shoulder_paint = textured_shoulder
 	var asphalt := surface(road_paint)
 	var shoulders := surface(shoulder_paint)
@@ -302,6 +300,7 @@ func build_scenery() -> void:
 	var trunks: Array[Transform3D] = []
 	var fronds: Array[Transform3D] = []
 	var hedges: Array[Transform3D] = []
+	var pickup_palms: Array[Transform3D] = []
 	var shrub := SphereMesh.new()
 	shrub.radial_segments = 8
 	shrub.rings = 4
@@ -317,16 +316,30 @@ func build_scenery() -> void:
 		var height := random.randf_range(4.8, 8.1)
 		var tilt := Basis(Vector3.FORWARD, random.randf_range(-0.12, 0.12))
 		base.y = LAND_Y
+		var scale := random.randf_range(0.55, 1.2)
+		if pickup_surface_weight(i) > 0.5:
+			var palm_basis := (tilt * Basis(Vector3.UP, i * 2.4)).scaled_local(Vector3.ONE * (height / 439.74))
+			pickup_palms.append(Transform3D(palm_basis, base))
+			var back := base + offset * 3.2 + offset.cross(Vector3.UP) * 3.6
+			if back.x > shoreline(back.z) + 1.0:
+				pickup_palms.append(Transform3D(palm_basis.rotated(Vector3.UP, 2.8).scaled_local(Vector3.ONE * scale), back))
+			continue
 		trunks.append(Transform3D(tilt.scaled_local(Vector3(0.24, height, 0.22)), base + tilt.y * height * 0.5))
 		for j in 6:
 			var swing := Basis(Vector3.UP, TAU * j / 6.0 + height)
 			var blade := swing * Basis(Vector3.RIGHT, 0.25 + 0.1 * (j % 2))
 			fronds.append(Transform3D(blade.scaled_local(Vector3(0.56, 1.0, 2.5)), base + tilt.y * height + swing.z * 0.91))
-		var scale := random.randf_range(0.55, 1.2)
 		hedges.append(Transform3D(Basis.from_scale(Vector3(1.7, 0.83, 1.1) * scale), base + offset * 1.4 + Vector3.UP * 0.2))
 	batch(box, wood, trunks)
 	batch(leaves, green, fronds)
 	batch(shrub, green, hedges)
+	if not pickup_palms.is_empty():
+		var palm_paint := paint(Color.WHITE)
+		palm_paint.albedo_texture = preload("res://assets/environment/first_pickup/palm_tree.png")
+		palm_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		palm_paint.alpha_scissor_threshold = 0.45
+		var group := batch(preload("res://assets/environment/first_pickup/palm_tree.obj"), palm_paint, pickup_palms)
+		group.name = "PickupPalms"
 
 	for i in range(32, layout.ring.size() - 20, 32):
 		if near_intersection(i) or near_fare_stop(i) or layout.ring[i].y > 0.3 or (layout.kind[i] == 1 and i % 3 != 0):
@@ -360,13 +373,18 @@ func build_scenery() -> void:
 
 
 func build_pickup_grass() -> void:
-	var grass := surface(paint(Color("7a804c")))
-	for blade in 7:
-		var turn := Basis(Vector3.UP, blade * 2.4)
-		var base := turn * Vector3(0.12 + (blade % 3) * 0.05, 0.0, 0.0)
-		grass.add_vertex(base + turn.z * 0.035)
-		grass.add_vertex(base - turn.z * 0.035)
-		grass.add_vertex(base + turn * Vector3(0.19, 0.23 + (blade % 4) * 0.06, 0.0))
+	var grass_paint := paint(Color("d0d5b4"))
+	grass_paint.albedo_texture = preload("res://assets/environment/first_pickup/grass_05.png")
+	grass_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	grass_paint.alpha_scissor_threshold = 0.42
+	var grass := surface(grass_paint)
+	for blade in 3:
+		var turn := Basis(Vector3.UP, blade * PI / 3.0)
+		var tips: Array[Vector3] = [turn * Vector3(-0.23, 0, 0), turn * Vector3(0.23, 0, 0), turn * Vector3(0.23, 0.37, 0), turn * Vector3(-0.23, 0.37, 0)]
+		var uvs: Array[Vector2] = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		for corner: int in [0, 1, 2, 0, 2, 3]:
+			grass.set_uv(uvs[corner])
+			grass.add_vertex(tips[corner])
 	grass.generate_normals()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 183
@@ -387,7 +405,8 @@ func build_pickup_grass() -> void:
 				site.y = LAND_Y
 				var size := rng.randf_range(0.68, 1.36)
 				clumps.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3.ONE * size), site))
-	var verge := batch(grass.commit(), paint(Color("7a804c")), clumps)
+	var verge := batch(grass.commit(), grass_paint, clumps)
+	verge.name = "PickupGrass"
 	verge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

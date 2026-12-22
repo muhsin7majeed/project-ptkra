@@ -20,6 +20,13 @@ func run() -> void:
 		quit(1)
 		return
 	check(detail.has_node("RegistrationOffice") and detail.has_node("TeaShop"), "Both bays need a distinct landmark.")
+	for surface: String in ["NetworkRoad", "Verge"]:
+		var material := world.get_node(surface).get_active_material(0) as ShaderMaterial
+		check(material != null and material.get_shader_parameter("detail_albedo") is Texture2D, "The pilot needs sourced textures on %s." % surface)
+	var grass := world.get_node_or_null("PickupGrass") as MultiMeshInstance3D
+	check(grass != null and grass.multimesh.instance_count > 0 and grass.material_override.albedo_texture != null, "The road verge needs instanced textured grass.")
+	var palms := world.get_node_or_null("PickupPalms") as MultiMeshInstance3D
+	check(palms != null and palms.multimesh.instance_count > 0 and palms.material_override.albedo_texture != null, "The pilot needs instanced textured palms.")
 	var bays: Array[Transform3D] = [world.registration_bay, world.bay_at(world.CAREER_PICKUP)]
 	for bay in bays:
 		for z: float in [-8.0, -2.5, 0.0, 2.5, 8.0]:
@@ -33,7 +40,7 @@ func run() -> void:
 	root.add_child(free_drive)
 	check(not free_drive.has_node("FirstPickupDetail"), "The reference stretch must stay scoped to the career for now.")
 	if not failed:
-		print("First pickup detail check passed (two landmarks, clear asphalt bays and lanes, unchanged grip, career only).")
+		print("First pickup detail check passed (sourced surfaces and grass, two landmarks, clear bays and lanes, unchanged grip, career only).")
 	quit(int(failed))
 
 

@@ -5,7 +5,10 @@ uniform vec4 surface_color : source_color;
 uniform float grain_strength = 0.15;
 uniform bool pickup_detail = false;
 uniform bool gravel = false;
-uniform sampler2D aggregate : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float detail_tile_metres = 3.0;
+uniform sampler2D detail_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D detail_patch : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec2 map_position;
 
 void vertex() {
@@ -30,20 +33,18 @@ void fragment() {
 	ALBEDO = original;
 	ROUGHNESS = 0.94;
 	if (pickup_detail && COLOR.a > 0.0) {
-		float stone = texture(aggregate, map_position / 1.5).r;
-		float repairs = texture(aggregate, gravel ? map_position / 5.5 : vec2(UV.x / 6.0, map_position.y / 15.0)).r;
-		vec3 material;
-		if (gravel) {
-			float spread = smoothstep(0.2, 0.7, repairs);
-			material = mix(vec3(0.115, 0.079, 0.042), vec3(0.265, 0.202, 0.126), spread);
-			material *= 0.74 + stone * 0.65;
-		} else {
-			float lane_wear = exp(-pow((abs(abs(UV.x) - 1.52) - 0.62) * 3.25, 2.0));
-			float patch = smoothstep(0.60, 0.74, repairs);
-			float edge = 1.0 - smoothstep(0.0, 0.36, min(UV.y, 3.15 - UV.x));
-			material = COLOR.rgb * vec3(0.114, 0.126, 0.130) * (0.74 + 0.72 * stone + 0.29 * repairs - 0.11 * lane_wear - 0.24 * patch + 0.26 * fine * fade);
-			material = mix(material, vec3(0.19, 0.155, 0.108) * (0.65 + stone * 0.72), edge * (0.5 + 0.48 * repairs));
+		vec2 tile = map_position / detail_tile_metres;
+		vec3 material = texture(detail_albedo, tile).rgb;
+		float variation = sin(map_position.x * 0.23 + sin(map_position.y * 0.19)) * sin(map_position.y * 0.29);
+		if (!gravel) {
+			float wear_patch = smoothstep(0.13, 0.67, variation);
+			material = mix(material, texture(detail_patch, tile).rgb, wear_patch * 0.92);
+			float edge = 1.0 - smoothstep(0.0, 0.42, min(UV.y, 3.15 - UV.x));
+			material = mix(material * vec3(0.78, 0.80, 0.82), material * vec3(1.36, 1.13, 0.88), edge * 0.56);
+			vec2 relief = texture(detail_normal, tile).rg * 2.0 - 1.0;
+			vec3 bump = mat3(VIEW_MATRIX) * vec3(relief.x, 0.0, -relief.y);
+			NORMAL = normalize(NORMAL + (0.03 + 0.12 * wear_patch) * COLOR.a * bump);
 		}
-		ALBEDO = mix(original, material, COLOR.a);
+		ALBEDO = mix(original, material * (1.0 + 0.12 * variation), COLOR.a);
 	}
 }
