@@ -9,6 +9,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	var world := preload("res://scenes/world/north_alappuzha.tscn").instantiate()
+	world.get_node("Audio").free()
 	world.career_mode = true
 	world.needs_registration = true
 	root.add_child(world)
@@ -81,6 +82,7 @@ func run() -> void:
 				var hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(query)
 				check(not hit.is_empty() and hit.collider.get_parent().name == &"NetworkRoad" and hit.collider.get_parent().get_meta(&"grip") == 1.0, "The road and bay must stay clear at %s." % point)
 	var free_drive := preload("res://scenes/world/north_alappuzha.tscn").instantiate()
+	free_drive.get_node("Audio").free()
 	root.add_child(free_drive)
 	check(not free_drive.has_node("FirstPickupDetail"), "The reference stretch must stay scoped to the career for now.")
 	world.queue_free()
