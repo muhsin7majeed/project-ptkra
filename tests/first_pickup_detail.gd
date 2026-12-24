@@ -30,6 +30,7 @@ func run() -> void:
 		check(groups.size() > 1, "Split %s into local batches." % pattern)
 		for group: MultiMeshInstance3D in groups:
 			check(group.multimesh.instance_count > 0 and group.material_override.albedo_texture != null, "Empty or untextured grove.")
+			check(group.visibility_range_end > 0.0 and group.visibility_range_end_margin > 0.0, "Unlimited grove draw distance: %s" % group.name)
 			for i in group.multimesh.instance_count:
 				var base := group.multimesh.get_instance_transform(i).origin
 				check(not world.reserved_for_branch(base, 0.0), "Plant on the pocket road at %s." % base)

@@ -504,10 +504,10 @@ func batch_groves(label: String, mesh: Mesh, material: Material, transforms: Arr
 	for cell in cells:
 		var section := batch(mesh, material, cells[cell])
 		section.name = label + str(cell)
-		if label == "CoastalShrubs":
-			section.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			section.visibility_range_end = 135.0
-			section.visibility_range_end_margin = 12.0
+		var palms := label == "PickupPalms"
+		section.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if palms else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		section.visibility_range_end = 260.0 if palms else 135.0
+		section.visibility_range_end_margin = 12.0
 
 
 func near_coastal_lot(point: Vector3) -> bool:
