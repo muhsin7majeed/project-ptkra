@@ -1,6 +1,6 @@
 # Thottappally career frontage
 
-These original GLB files are by [nayan pachori](https://sketchfab.com/nayanpachori19), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The embedded credits and textures are retained. The game rotates and places instances, and rescales the kiosk. No source geometry or textures were edited.
+These original GLB files are by [nayan pachori](https://sketchfab.com/nayanpachori19), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The embedded credits and textures are retained. The game rotates and places instances, and rescales the kiosk. The tiled village house uses a lit material override so it responds to the sun and headlights. No source geometry or textures were edited.
 
 | File | Sketchfab source |
 | --- | --- |

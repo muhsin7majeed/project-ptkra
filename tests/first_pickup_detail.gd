@@ -51,6 +51,8 @@ func run() -> void:
 			for clump in clumps:
 				check(not footprint.has_point(lot.to_local(clump.origin)), "Grass on driveway at %s." % lot.name)
 		for mesh: MeshInstance3D in lot.get_child(0).find_children("*", "MeshInstance3D", true, false):
+			var facade := mesh.get_active_material(0) as BaseMaterial3D
+			check(facade != null and facade.albedo_texture != null and facade.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED, "%s needs a textured, lit facade." % lot.name)
 			var bounds := mesh.global_transform * mesh.get_aabb()
 			for i in range(10, 200):
 				var road: Vector3 = world.layout.ring[i]

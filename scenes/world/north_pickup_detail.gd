@@ -28,6 +28,7 @@ func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float, l
 	build_tea_shop(shop, "THOTTAPPALLY TEA")
 	frontage(office, Color("887963"))
 	frontage(shop, Color("917a62"))
+	var tiled_material: BaseMaterial3D
 	var lots := Node3D.new()
 	lots.name = "CoastalLots"
 	add_child(lots)
@@ -59,6 +60,11 @@ func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float, l
 			model.rotate_y(PI)
 		var bounds := AABB()
 		for geometry: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			if entry[2] == TILED:
+				if tiled_material == null:
+					tiled_material = geometry.get_active_material(0).duplicate()
+					tiled_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+				geometry.set_surface_override_material(0, tiled_material)
 			var local := lot.global_transform.affine_inverse() * geometry.global_transform
 			bounds = bounds.merge(local * geometry.get_aabb())
 		collision_box(lot, bounds.get_center(), bounds.size)
