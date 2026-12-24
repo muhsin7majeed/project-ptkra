@@ -4,6 +4,7 @@ const PANEL_SIZE := Vector2(224, 224)
 
 var road := PackedVector2Array()
 var shortcut := PackedVector2Array()
+var branches: Array[PackedVector2Array] = []
 var lower := Vector2.ZERO
 var shift := Vector2.ZERO
 var scale_factor := 1.0
@@ -13,7 +14,7 @@ var show_destination := false
 var pickup := true
 
 
-func configure(ring: PackedVector3Array, connector: PackedVector3Array) -> void:
+func configure(ring: PackedVector3Array, connector: PackedVector3Array, pocket_roads: Array[PackedVector3Array]) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lower = xz(ring[0])
 	var upper := lower
@@ -29,6 +30,11 @@ func configure(ring: PackedVector3Array, connector: PackedVector3Array) -> void:
 	for i in range(0, connector.size(), 4):
 		shortcut.append(project_point(connector[i]))
 	shortcut.append(project_point(connector[-1]))
+	for road_points in pocket_roads:
+		var branch := PackedVector2Array()
+		for point in road_points:
+			branch.append(project_point(point))
+		branches.append(branch)
 
 
 func update_positions(where: Vector3, target: Vector3, show_target: bool, at_pickup: bool) -> void:
@@ -45,6 +51,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, PANEL_SIZE), Color("182421e8"))
 	draw_polyline(road, Color("d0c6ad"), 2.5, true)
 	draw_polyline(shortcut, Color("91b4a5"), 2.5, true)
+	for branch in branches:
+		draw_polyline(branch, Color("e5b480"), 1.7, true)
 	var color := Color("ffe09b") if pickup else Color("a8f0dd")
 	if show_destination:
 		draw_circle(destination, 10.0, Color("25322d"), true, -1.0, true)

@@ -4,15 +4,14 @@ PTKR is a single-player taxi simulator about weighty driving and relaxed explora
 
 ## Playable now
 
-The default Alappuzha career starts with Kiri ’86, a provisional loan, and a short registration drive. Two fares repeat without reloading. The first trip uses the coast; the inland trip has two routes with the same payout. Purchase, registration, earnings, and repayments are saved. An unfinished fare is dropped without payment when resuming. Quickstep remains in standalone free drive. The fare HUD, cars, and art around the first pickup are prototypes; see the [world guide](alappuzha-world.md).
+The default Alappuzha career starts with Kiri ’86, a provisional loan, and a short registration drive. Two fares repeat without reloading. The first trip ends on a short coastal pocket loop; the inland trip has two routes with the same payout. The Kanakaalipalam connector also has a dead-end gravel spur with a turnaround. Purchase, registration, earnings, and repayments are saved. An unfinished fare is dropped without payment when resuming. Quickstep remains in standalone free drive. The fare HUD, cars, and art around the first pickup are prototypes; see the [world guide](alappuzha-world.md).
 
 ## Next work
 
-1. Replace the placeholder materials and scenery on one short career stretch. Compare from the road at the same scale and lighting, then measure frame times on Iris Xe before doing the whole district.
-2. Add one real pocket-road loop and one dead-end spur, with a fare off the main road. Give local concrete or gravel, worn coastal asphalt, and finished NH66 distinct appearances and driving surfaces. Keep a safe place to stop and turn at each new fare.
-3. Add a visible, saved in-game clock that runs faster than real time, with sunrise, day, dusk and night. Add moving clouds and weather that changes between clear, overcast, rain and clearing. Test that headlights, road markings and fare bays work together on a wet night. Tune the time rate in playtests. Play stays offline and does not depend on real-world hours or weather.
-4. Trial light left-hand AI traffic after the lanes, junctions and bays are reliable. Start on one route; check oncoming cars, turns, and cars slowing behind the taxi without blocking bays. A full traffic simulation is not required.
-5. Add a usable first-person view, fix the wind-like hiss that masks the engine, and replace temporary fare/map guidance with a player-facing version. Isolate the sound layers and verify the fix by ear at driving speed. Finish the used-car selection, economy and settings, then package for Windows.
+1. Add a visible, saved in-game clock that runs faster than real time, with sunrise, day, dusk and night. Add moving clouds and weather that changes between clear, overcast, rain and clearing. Test that headlights, road markings and fare bays work together on a wet night. Tune the time rate in playtests. Play stays offline and does not depend on real-world hours or weather.
+2. Expand the road and scenery treatment from the first career stretch once it holds up in daylight and at night. Finish the worn coastal roads, local concrete and gravel, and the smoother divided NH66. Replace placeholder buildings with licensed assets. Keep a safe place to stop and turn at each new fare.
+3. Trial light left-hand AI traffic after the lanes, junctions and bays are reliable. Start on one route; check oncoming cars, turns, and cars slowing behind the taxi without blocking bays. A full traffic simulation is not required.
+4. Add a usable first-person view, fix the wind-like hiss that masks the engine, and replace temporary fare/map guidance with a player-facing version. Isolate the sound layers and verify the fix by ear at driving speed. Finish the used-car selection, economy and settings, then package for Windows.
 
 ## V1 acceptance
 

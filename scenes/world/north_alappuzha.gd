@@ -10,6 +10,10 @@ const PickupDetail := preload("res://scenes/world/north_pickup_detail.gd")
 # Road samples for the pickup and drop-off of each fare, in travel order.
 const FARE_STOPS := [35, 383, 742, 1919]
 const CAREER_PICKUP := 78
+const POCKET_DROPOFF := 20
+const POCKET_HALF_WIDTH := 2.05
+const SPUR_HALF_WIDTH := 1.9
+const BRANCH_INSET := 0.018
 const WATER := preload("res://scenes/world/north_water.gdshader")
 const GRAIN := preload("res://scenes/world/coast_grain.gdshader")
 const LAND_Y := -0.18
@@ -37,6 +41,7 @@ func _ready() -> void:
 	layout.load_network()
 	build_terrain()
 	build_network()
+	build_pocket_roads()
 	build_bridge_edges()
 	build_scenery()
 	if career_mode:
@@ -69,11 +74,13 @@ func enable_fares() -> void:
 		stops[0] = CAREER_PICKUP
 	for stop: int in stops:
 		bays.append(bay_at(stop))
+	if career_mode:
+		bays[1] = pocket_dropoff_bay()
 	var fares := Fares.new()
 	fares.name = "TaxiFares"
 	fares.fare_paid.connect(fare_paid.emit)
 	add_child(fares)
-	fares.setup(bays, layout.ring, layout.connector)
+	fares.setup(bays, layout.ring, layout.connector, [layout.coastal_pocket, layout.gravel_spur], career_mode)
 
 
 func advance_registration(point: Vector3, speed: float, delta: float) -> void:
@@ -225,6 +232,76 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 			quad(markings, a - ai * 0.06 + rise, a + ai * 0.06 + rise, b + bi * 0.06 + rise, b - bi * 0.06 + rise)
 
 
+func pocket_dropoff_bay() -> Transform3D:
+	var across := layout.lateral(layout.coastal_pocket, POCKET_DROPOFF, false)
+	var position_at: Vector3 = layout.coastal_pocket[POCKET_DROPOFF] - across * (POCKET_HALF_WIDTH + 1.55) - Vector3.UP * BRANCH_INSET
+	return Transform3D(Basis(across, Vector3.UP, across.cross(Vector3.UP)), position_at)
+
+
+func build_pocket_roads() -> void:
+	var asphalt := branch_surface(preload("res://assets/environment/first_pickup/asphalt_02_diff_1k.jpg"), Color("c0b9af"), 3.0)
+	var gravel := branch_surface(preload("res://assets/environment/first_pickup/gravel_road_diff_1k.jpg"), Color.WHITE, 2.0)
+	build_branch_strip(layout.coastal_pocket, asphalt, false)
+	build_branch_strip(layout.gravel_spur, gravel, true)
+	var end: Vector3 = layout.gravel_spur[-1] - Vector3.UP * BRANCH_INSET
+	for side in 24:
+		var a := side * TAU / 24.0
+		var b := (side + 1) * TAU / 24.0
+		gravel.add_vertex(end)
+		gravel.add_vertex(end + Vector3(cos(a), 0.0, sin(a)) * 7.25)
+		gravel.add_vertex(end + Vector3(cos(b), 0.0, sin(b)) * 7.25)
+	finish(asphalt, "CoastalPocketRoad", 0.9)
+	finish(gravel, "GravelSpur", 0.64)
+	branch_sign(layout.coastal_pocket, 3, 1.0, "THOTTAPPALLY LANE")
+	branch_sign(layout.coastal_pocket, layout.coastal_pocket.size() - 4, -1.0, "THOTTAPPALLY LANE")
+	branch_sign(layout.gravel_spur, 3, 1.0, "GRAVEL LANE\nNO THROUGH ROAD")
+
+
+func branch_surface(texture: Texture2D, tint: Color, tile_metres: float) -> SurfaceTool:
+	var material := paint(tint)
+	material.albedo_texture = texture
+	material.uv1_triplanar = true
+	material.uv1_world_triplanar = true
+	material.uv1_scale = Vector3.ONE / tile_metres
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return surface(material)
+
+
+func build_branch_strip(points: PackedVector3Array, mesh: SurfaceTool, loose: bool) -> void:
+	var left_edge := PackedVector3Array()
+	var right_edge := PackedVector3Array()
+	for i in points.size():
+		var centre := points[i] - Vector3.UP * BRANCH_INSET
+		var across := layout.lateral(points, i, false)
+		var distance_from_junction := i if loose else mini(i, points.size() - 1 - i)
+		var flare := 1.45 * (1.0 - smoothstep(1.0, 5.0, distance_from_junction))
+		var turnaround_flare := 2.85 * smoothstep(float(points.size() - 9), float(points.size() - 3), i) if loose else 0.0
+		var width := (SPUR_HALF_WIDTH if loose else POCKET_HALF_WIDTH) + flare + turnaround_flare
+		var parking := 0.0 if loose else 5.55 * (1.0 - smoothstep(1.7, 4.4, absf(i - POCKET_DROPOFF)))
+		left_edge.append(centre - across * (width + parking))
+		right_edge.append(centre + across * width)
+	for i in range(points.size() - 1):
+		quad(mesh, left_edge[i], right_edge[i], right_edge[i + 1], left_edge[i + 1])
+
+
+func branch_sign(points: PackedVector3Array, index: int, side: float, text: String) -> void:
+	var marker := Node3D.new()
+	marker.position = points[index] + layout.lateral(points, index, false) * side * 3.8
+	marker.position.y = LAND_Y
+	add_child(marker)
+	local_box(marker, Vector3(0.0, 0.85, 0.0), Vector3(0.1, 1.7, 0.1), paint(Color("726d5f")))
+	var label := Label3D.new()
+	label.text = text
+	label.position.y = 1.78
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font_size = 56
+	label.pixel_size = 0.008
+	label.outline_size = 14
+	label.modulate = Color("fff1c8")
+	label.outline_modulate = Color("304840")
+	marker.add_child(label)
+
+
 func pickup_surface_weight(index: int) -> float:
 	return smoothstep(10.0, 21.0, index) * (1.0 - smoothstep(91.0, 110.0, index)) if career_mode else 0.0
 
@@ -317,6 +394,8 @@ func build_scenery() -> void:
 		var tilt := Basis(Vector3.FORWARD, random.randf_range(-0.12, 0.12))
 		base.y = LAND_Y
 		var scale := random.randf_range(0.55, 1.2)
+		if reserved_for_branch(base, 1.0) or reserved_for_branch(base + offset * 1.4, 1.0):
+			continue
 		if pickup_surface_weight(i) > 0.5:
 			var palm_basis := (tilt * Basis(Vector3.UP, i * 2.4)).scaled_local(Vector3.ONE * (height / 439.74))
 			pickup_palms.append(Transform3D(palm_basis, base))
@@ -431,7 +510,29 @@ func build_field_banks() -> void:
 	batch(box, paint(Color("7a804e")), plots)
 
 
+func reserved_for_branch(site: Vector3, padding: float) -> bool:
+	var point := Vector2(site.x, site.z)
+	var bay := pocket_dropoff_bay()
+	var bay_offset := bay.affine_inverse() * site
+	if Vector2(bay_offset.x, bay_offset.z).length() < 7.2 + padding:
+		return true
+	var end: Vector3 = layout.gravel_spur[-1]
+	if point.distance_to(Vector2(end.x, end.z)) < 8.0 + padding:
+		return true
+	for branch: PackedVector3Array in [layout.coastal_pocket, layout.gravel_spur]:
+		if site.distance_squared_to(branch[0]) > 90.0 * 90.0:
+			continue
+		for i in range(branch.size() - 1):
+			var a := Vector2(branch[i].x, branch[i].z)
+			var b := Vector2(branch[i + 1].x, branch[i + 1].z)
+			if point.distance_to(Geometry2D.get_closest_point_to_segment(point, a, b)) < 3.6 + padding:
+				return true
+	return false
+
+
 func build_house(site: Vector3, yaw: float, index: int) -> void:
+	if reserved_for_branch(site, 3.6):
+		return
 	var house := Node3D.new()
 	house.position = Vector3(site.x, LAND_Y, site.z)
 	house.rotation.y = yaw

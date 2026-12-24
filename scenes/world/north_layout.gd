@@ -1,6 +1,7 @@
 extends RefCounted
 
 const DATA := "res://assets/maps/north_alappuzha/roads.json"
+const POCKET_DATA := "res://assets/maps/north_alappuzha/pocket_roads.json"
 const ORIGIN_LON := 76.388063
 const ORIGIN_LAT := 9.3160575
 const MAP_SCALE := 0.365
@@ -9,6 +10,10 @@ const TARGET_SPACING := 2.2
 
 var ring := PackedVector3Array()
 var connector := PackedVector3Array()
+var coastal_pocket := PackedVector3Array()
+var gravel_spur := PackedVector3Array()
+var pocket_junctions: Array[int] = []
+var gravel_junction := 0
 var shore := PackedVector2Array()
 var river := PackedVector2Array()
 var bridges: Array[Dictionary] = []
@@ -58,8 +63,22 @@ func load_network() -> void:
 	side_road[0] = ring[connector_junctions[0]]
 	side_road[-1] = ring[connector_junctions[1]]
 	connector = smooth_path(resample(side_road, false), false)
+	load_pocket_roads()
 	shore = flatten(project_line(map.shore))
 	river = flatten(project_line(map.river))
+
+
+func load_pocket_roads() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(POCKET_DATA))
+	var coast := project_line(data.coastal_pocket)
+	pocket_junctions = [nearest_index(coast[0]), nearest_index(coast[-1])]
+	coast[0] = ring[pocket_junctions[0]]
+	coast[-1] = ring[pocket_junctions[1]]
+	coastal_pocket = smooth_path(resample(coast, false), false)
+	var spur := project_line(data.unpaved_spur)
+	gravel_junction = closest_index(connector, spur[0])
+	spur[0] = connector[gravel_junction]
+	gravel_spur = smooth_path(resample(spur, false), false)
 
 
 func project_line(values: Array) -> PackedVector3Array:
@@ -119,10 +138,14 @@ func smooth_path(points: PackedVector3Array, closed: bool) -> PackedVector3Array
 
 
 func nearest_index(point: Vector3) -> int:
+	return closest_index(ring, point)
+
+
+func closest_index(points: PackedVector3Array, point: Vector3) -> int:
 	var closest := 0
 	var lowest := INF
-	for i in ring.size():
-		var p := ring[i]
+	for i in points.size():
+		var p := points[i]
 		var distance := Vector2(point.x - p.x, point.z - p.z).length_squared()
 		if distance < lowest:
 			lowest = distance

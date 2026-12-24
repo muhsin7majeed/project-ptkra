@@ -82,3 +82,18 @@ result = {
 output = Path(sys.argv[2])
 output.parent.mkdir(parents=True, exist_ok=True)
 output.write_text(json.dumps(result, indent=None, separators=(',', ':')) + '\n')
+
+if len(sys.argv) > 3:
+    coast_entry, coast_join, coast_exit = 649345087, 7475077308, 649345090
+    spur_entry = 5878076111
+    assert coast_entry in coast and coast_exit in coast and spur_entry in connector
+    coastal_pocket = join(section(799271308, coast_entry, coast_join), section(956609041, coast_join, coast_exit))
+    gravel_spur = section(802169798, spur_entry, 7503407571)
+    branch_data = {
+        'attribution': result['attribution'],
+        'license': result['license'],
+        'ways': {str(ref): ways[ref]['version'] for ref in (799271308, 956609041, 802169798)},
+        'coastal_pocket': coordinates(coastal_pocket),
+        'unpaved_spur': coordinates(gravel_spur),
+    }
+    Path(sys.argv[3]).write_text(json.dumps(branch_data, indent=2) + '\n')

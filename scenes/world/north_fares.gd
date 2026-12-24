@@ -15,20 +15,22 @@ var balance := 0
 var completion_time := 0.0
 var notice := ""
 var notice_time := 0.0
+var pocket_destination := false
 var map: FareMap
 
 @onready var car: RigidBody3D = get_node("../Car")
 @onready var status: Label = get_node("../HUD/TripStatus")
 
 
-func setup(stops: Array[Transform3D], ring: PackedVector3Array, connector: PackedVector3Array) -> void:
+func setup(stops: Array[Transform3D], ring: PackedVector3Array, connector: PackedVector3Array, pocket_roads: Array[PackedVector3Array], use_pocket: bool) -> void:
 	bays = stops
+	pocket_destination = use_pocket
 	map = FareMap.new()
 	status.get_parent().add_child(map)
 	map.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	map.offset_left = -248.0
 	map.offset_top = 20.0
-	map.configure(ring, connector)
+	map.configure(ring, connector, pocket_roads)
 	start_offer()
 	update_guidance(car.position)
 
@@ -93,10 +95,15 @@ func update_guidance(where: Vector3) -> void:
 		return
 	var metres := roundi(Vector2(bay.origin.x - where.x, bay.origin.z - where.z).length())
 	var stage_name := "PICKUP" if pickup else "DROP-OFF"
+	var location: String = STOP_NAMES[2 * offer + int(not pickup)]
 	var action: String = "Stop in the marked bay" if metres < 28 else ("Stop to accept, or keep driving" if pickup else ROUTES[offer])
+	if pocket_destination and offer == 0 and not pickup:
+		location = "Thottappally Lane"
+		if absf((bay.affine_inverse() * where).x) > 6.0 or metres > 18:
+			action = "Follow the coast road, then turn into the signed lane"
 	if trip.boarding:
 		action = "Boarding · keep the car stopped"
 	var control := "Skip pickup" if pickup else "Cancel fare"
-	status.text = "%s  ₹%d  ·  Session ₹%d\n%s  ·  %d m away\n%s\nX / B  %s" % [stage_name, PRICES[offer], balance, STOP_NAMES[2 * offer + int(not pickup)], metres, action, control]
+	status.text = "%s  ₹%d  ·  Session ₹%d\n%s  ·  %d m away\n%s\nX / B  %s" % [stage_name, PRICES[offer], balance, location, metres, action, control]
 	if notice_time > 0.0:
 		status.text += "\n" + notice
