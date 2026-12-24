@@ -41,9 +41,15 @@ func run() -> void:
 	var ground := world.get_node("Ground").material_override as ShaderMaterial
 	check(ground != null and ground.get_shader_parameter("grass") is Texture2D, "Career yards need textured ground.")
 	var bays: Array[Transform3D] = [world.registration_bay, world.bay_at(world.CAREER_PICKUP), world.pocket_dropoff_bay()]
+	var clumps: Array[Transform3D] = world.pickup_grass_transforms()
+	check(clumps.size() == grass.multimesh.instance_count, "Grass placement changed between builds.")
 	var variants := {}
 	for lot: Node3D in lots.get_children():
 		variants[lot.get_child(0).scene_file_path] = true
+		for path: MeshInstance3D in lot.find_children("*", "MeshInstance3D", false, false):
+			var footprint := (path.transform * path.get_aabb()).grow(0.32)
+			for clump in clumps:
+				check(not footprint.has_point(lot.to_local(clump.origin)), "Grass on driveway at %s." % lot.name)
 		for mesh: MeshInstance3D in lot.get_child(0).find_children("*", "MeshInstance3D", true, false):
 			var bounds := mesh.global_transform * mesh.get_aabb()
 			for i in range(10, 200):
@@ -74,6 +80,10 @@ func run() -> void:
 	var free_drive := preload("res://scenes/world/north_alappuzha.tscn").instantiate()
 	root.add_child(free_drive)
 	check(not free_drive.has_node("FirstPickupDetail"), "The reference stretch must stay scoped to the career for now.")
+	world.queue_free()
+	free_drive.queue_free()
+	await process_frame
+	await process_frame
 	if not failed:
 		print("First pickup detail check passed (sourced surfaces and grass, two landmarks, clear bays and lanes, unchanged grip, career only).")
 	quit(int(failed))

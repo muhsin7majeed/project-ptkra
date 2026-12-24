@@ -8,6 +8,17 @@ const BRICK := preload("res://assets/environment/thottappally/under_construction
 const KIOSK := preload("res://assets/environment/thottappally/indian_street_shop.glb")
 
 
+var driveways: Array[MeshInstance3D] = []
+
+
+func on_driveway(site: Vector3) -> bool:
+	for path in driveways:
+		var lot := path.get_parent() as Node3D
+		if (path.transform * path.get_aabb()).grow(0.32).has_point(lot.transform.affine_inverse() * site):
+			return true
+	return false
+
+
 func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float, layout: RefCounted) -> void:
 	var office := facing_bay(registration, -7.75, 0.6)
 	office.position.y = ground_y
@@ -54,6 +65,7 @@ func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float, l
 		var length: float = absf(offset) - layout.widths[index] - 1.0 - bounds.end.z
 		if length > 0.0 and length < 12.0:
 			var path := piece(lot, Color("a2957a"), Vector3(0, 0.006, bounds.end.z + length * 0.5), Vector3(2.2, 0.012, length))
+			driveways.append(path)
 			var gravel := path.material_override as StandardMaterial3D
 			gravel.albedo_texture = preload("res://assets/environment/first_pickup/gravel_road_diff_1k.jpg")
 			gravel.uv1_triplanar = true

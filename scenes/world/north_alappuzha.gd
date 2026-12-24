@@ -534,6 +534,12 @@ func build_pickup_grass() -> void:
 			grass.set_uv(uvs[corner])
 			grass.add_vertex(tips[corner])
 	grass.generate_normals()
+	var verge := batch(grass.commit(), grass_paint, pickup_grass_transforms())
+	verge.name = "PickupGrass"
+	verge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func pickup_grass_transforms() -> Array[Transform3D]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 183
 	var clumps: Array[Transform3D] = []
@@ -552,10 +558,10 @@ func build_pickup_grass() -> void:
 					continue
 				site.y = LAND_Y
 				var size := rng.randf_range(0.68, 1.36)
-				clumps.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3.ONE * size), site))
-	var verge := batch(grass.commit(), grass_paint, clumps)
-	verge.name = "PickupGrass"
-	verge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var angle := rng.randf_range(0.0, TAU)
+				if not $FirstPickupDetail.on_driveway(site):
+					clumps.append(Transform3D(Basis(Vector3.UP, angle).scaled_local(Vector3.ONE * size), site))
+	return clumps
 
 
 func build_field_banks() -> void:
