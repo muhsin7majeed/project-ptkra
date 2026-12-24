@@ -1,7 +1,14 @@
 extends "res://scenes/world/taxi_stops.gd"
 
 
-func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float) -> void:
+const TILED := preload("res://assets/environment/thottappally/old_indian_village_house.glb")
+const COTTAGE := preload("res://assets/environment/thottappally/indian_house_2_game_asset.glb")
+const HOUSE := preload("res://assets/environment/thottappally/indian_house_gameasset.glb")
+const BRICK := preload("res://assets/environment/thottappally/under_construction_indian_house.glb")
+const KIOSK := preload("res://assets/environment/thottappally/indian_street_shop.glb")
+
+
+func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float, layout: RefCounted) -> void:
 	var office := facing_bay(registration, -7.75, 0.6)
 	office.position.y = ground_y
 	build_office(office)
@@ -10,6 +17,48 @@ func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float) -
 	build_tea_shop(shop, "THOTTAPPALLY TEA")
 	frontage(office, Color("887963"))
 	frontage(shop, Color("917a62"))
+	var lots := Node3D.new()
+	lots.name = "CoastalLots"
+	add_child(lots)
+	for entry: Array in [
+		[22, 14.0, COTTAGE], [29, 22.0, TILED], [42, -15.0, HOUSE],
+		[49, -11.0, COTTAGE], [55, 13.0, BRICK], [61, 14.0, TILED],
+		[70, -10.5, KIOSK], [76, 16.0, HOUSE], [86, -13.0, TILED],
+		[92, -11.5, COTTAGE], [100, 12.0, KIOSK], [106, 16.0, BRICK],
+		[122, 22.0, HOUSE], [133, 12.0, COTTAGE], [142, -13.0, TILED],
+		[151, 27.0, COTTAGE], [158, 29.0, HOUSE], [172, -12.0, BRICK],
+	]:
+		var index: int = entry[0]
+		var offset: float = entry[1]
+		var across: Vector3 = layout.lateral(layout.ring, index, true)
+		var lot := Node3D.new()
+		lot.name = "Lot%d" % index
+		lot.position = layout.ring[index] + across * offset
+		lot.position.y = ground_y
+		lot.basis = Basis.looking_at(across * signf(offset), Vector3.UP)
+		lots.add_child(lot)
+		var model := (entry[2] as PackedScene).instantiate() as Node3D
+		lot.add_child(model)
+		if entry[2] == KIOSK:
+			model.scale = Vector3.ONE * 0.004
+			model.position.y = 0.83
+		elif entry[2] == COTTAGE:
+			model.rotate_y(-PI / 2.0)
+		else:
+			model.rotate_y(PI)
+		var bounds := AABB()
+		for geometry: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			var local := lot.global_transform.affine_inverse() * geometry.global_transform
+			bounds = bounds.merge(local * geometry.get_aabb())
+		collision_box(lot, bounds.get_center(), bounds.size)
+		var length: float = absf(offset) - layout.widths[index] - 1.0 - bounds.end.z
+		if length > 0.0 and length < 12.0:
+			var path := piece(lot, Color("a2957a"), Vector3(0, 0.006, bounds.end.z + length * 0.5), Vector3(2.2, 0.012, length))
+			var gravel := path.material_override as StandardMaterial3D
+			gravel.albedo_texture = preload("res://assets/environment/first_pickup/gravel_road_diff_1k.jpg")
+			gravel.uv1_triplanar = true
+			gravel.uv1_world_triplanar = true
+			gravel.uv1_scale = Vector3.ONE * 0.4
 
 
 func build_office(office: Node3D) -> void:

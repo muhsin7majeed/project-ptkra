@@ -19,6 +19,12 @@ The playable **Thottappally Lane** uses parts of [956609041](https://www.openstr
 
 The Kumarakodi side loop [1234774161](https://www.openstreetmap.org/way/1234774161) and the connector-to-highway link [632716363](https://www.openstreetmap.org/way/632716363) are still candidates. Give any future fare stop room to turn. Use concrete or gravel on verified examples, or record the chosen surface as fictionalized.
 
+## Editing the first career route
+
+The registration office and tea shop mark the two starting bays. The surrounding [houses and kiosks](../assets/environment/thottappally/SOURCE.md) are separate from the road builder. In `scenes/world/north_pickup_detail.gd`, each row places a model at a ring sample and a signed distance in metres from its centre. Positive and negative offsets face opposite sides of the road. Use a unique sample for each lot. Check orientation, scale and the collision box against the actual mesh when adding a model. Recheck placements if the road is resampled.
+
+`scenes/world/north_alappuzha.gd` groups palms and undergrowth into local batches. Planting clears the lots and leaves an opening toward the coast at the bend. `thottappally_ground.gdshader` blends grass and gravel into the original ground color outside the opening area; grip is unchanged. Run `tests/first_pickup_detail.gd` and `tests/north_pocket_roads.gd`, then drive both ways to check sightlines and access.
+
 ## Art, rights and performance
 
 Prefer existing licensed materials and detailed models over more handmade placeholder houses, trees or grass. Mix sources if scale, materials and lighting agree. Test one stretch at driving height first, and budget repeated foliage for material count, transparency/shadows and distant detail, not just triangles. Preserve recognizable junctions while designing artwork independently. No Street View screenshots in Git or in the product, or as textures, geometry or map inputs. Keep rights and attribution beside any third-party source asset. [Poly Haven license](https://polyhaven.com/license) is a useful example of an asset license that permits redistribution in the public repo. Preview images and store pages can have different terms from game assets.
