@@ -40,17 +40,17 @@ position = Vector3(-0.56, 0.64, 2.02)
 rotation_degrees = Vector3(-4.8, 180, 0)
 visible = false
 light_color = Color(1, 0.93, 0.78, 1)
-light_energy = 3.2
+light_energy = 4.0
 spot_range = 62.0
+spot_attenuation = 0.6
 spot_angle = 21.0
-spot_attenuation = 1.1
 
 [node name="RightBeam" type="SpotLight3D" parent="Lights"]
 position = Vector3(0.56, 0.64, 2.02)
 rotation_degrees = Vector3(-4.8, 180, 0)
 visible = false
 light_color = Color(1, 0.93, 0.78, 1)
-light_energy = 3.2
+light_energy = 4.0
 spot_range = 62.0
+spot_attenuation = 0.6
 spot_angle = 21.0
-spot_attenuation = 1.1
