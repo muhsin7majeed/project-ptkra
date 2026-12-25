@@ -4,4 +4,6 @@ PTKR is a Godot 4.7.2 / GDScript desktop taxi game. Use the Compatibility render
 
 The [README](README.md) covers how to run the career, free drive, and existing checks. Use a focused regression test for changes to driving, fare payment, or saves, and say which keyboard, gamepad, and rendering checks were actually run.
 
+For scenery and world building, reuse existing 3D assets first. Check the project and local asset library, then look online for suitable models with clear redistribution rights. Adapt those assets to the route. Build from scratch only when the existing options cannot meet a specific need, such as fitting a bank to a mapped pond.
+
 Keep map provenance and asset attribution with the files they cover. `.scratch/` holds local comparisons, research and plans. Do not commit third-party street imagery, temporary research media, or assets that are licensed for game use but not public source redistribution. Preserve the original road data and keep deliberate design changes distinct from facts about real roads.
