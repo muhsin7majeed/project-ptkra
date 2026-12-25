@@ -1,0 +1,76 @@
+# Credits
+
+Everything in PTKR that someone else made. Each asset folder's `SOURCE.md` has file-level details and lists any changes. Add new assets to both. `tests/credits.gd` fails if a file or link is missing.
+
+## Map
+
+Roads, rivers, coastline, ponds and building plots: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+## Vehicles
+
+| Used as | Work | Creator | Licence |
+| --- | --- | --- | --- |
+| Kiri ’86 | [Kiri '86 - Low poly model](https://sketchfab.com/3d-models/kiri-86-low-poly-model-5c17c582ef9549798f694b660feea42a) | Daniel Zhabotinsky | CC BY 4.0 |
+| Kiri '94, in traffic | [Kiri '94 - Low Poly model](https://sketchfab.com/3d-models/kiri-94-low-poly-model-b92072c8cd9d4ee6b3c0be45de48223c) | Daniel Zhabotinsky | CC BY 4.0 |
+| Delivery van | [French delivery van - Low poly model](https://sketchfab.com/3d-models/french-delivery-van-low-poly-model-a350a422d200485ea57778dc42139edc) | Daniel Zhabotinsky | CC BY 4.0 |
+| Myna, Heron, Gaur and other traffic | [Generic passenger car pack](https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5) | Comrade1280 | CC BY 4.0 |
+| Autorickshaw | [Low Poly Autorickshaw aka TukTuk](https://sketchfab.com/3d-models/low-poly-autorickshaw-aka-tuktuk-c7c87455ad014b3f9fc8c9fb2d164a61) | Nirmal.Justin | CC BY 4.0 |
+| Quickstep | [Quickstep](https://github.com/zuujis-cc0/free-game-assets-cars/blob/774cdecea3f40acc16feb795320acf329f13040c/models/quickstep/quickstep.glb) | Zuujis | CC0 |
+
+## Buildings and roadside
+
+| Work | Creator | Licence |
+| --- | --- | --- |
+| [indian house - gameasset](https://sketchfab.com/3d-models/indian-house-gameasset-3f2b22855bd14cbf877b1ab5f6689582) | nayan pachori | CC BY 4.0 |
+| [indian house 2 - game asset](https://sketchfab.com/3d-models/indian-house-2-game-asset-c0a4f9868c1a40428f370c010ea5fead) | nayan pachori | CC BY 4.0 |
+| [old indian Village house](https://sketchfab.com/3d-models/old-indian-village-house-376e23ca082649229171c6c46b6b9939) | nayan pachori | CC BY 4.0 |
+| [Under Construction Indian House](https://sketchfab.com/3d-models/under-construction-indian-house-ad11b6a28b8c43bd8c9d1f3c1b9c088a) | nayan pachori | CC BY 4.0 |
+| [Indian street shop](https://sketchfab.com/3d-models/indian-street-shop-a7476a895cb841709ccbd5d9d8b96f36) | nayan pachori | CC BY 4.0 |
+| [Indian House Old](https://sketchfab.com/3d-models/indian-house-old-3beb064c1ae841c5beb556b5aa267036) | bhagathartworks | CC BY 4.0 |
+| [Asian House Style, Part 1](https://sketchfab.com/3d-models/asian-house-style-part-1-903e7b4e587041d380140546d1a73fa9) | elvrbyx | CC BY 4.0 |
+| [\[old\] Indonesian Simple House](https://sketchfab.com/3d-models/old-indonesian-simple-house-ec295239d58d46cabedcce1607bf8135) | untitled.vvti | CC BY 4.0 |
+| [Bus Stop Shelter](https://sketchfab.com/3d-models/bus-stop-shelter-bca23ba2d6794c4aab20c9a3d6e01b6a) | R3indeer | CC BY 4.0 |
+| [Lamp Post Bench TrashCan](https://opengameart.org/content/lamp-post-bench-trashcan) | loafbrr_1 | CC0 |
+
+## Plants
+
+| Work | Creator | Licence |
+| --- | --- | --- |
+| [Anime tree 1](https://sketchfab.com/3d-models/anime-tree-1-0e4b8ae2d82946cea5cd8fd9042d7f68) | POLYSCAN | CC BY 4.0 |
+| [Anime tree 2](https://sketchfab.com/3d-models/anime-tree-2-2453d573813f41a18c162f58e3efba12) | POLYSCAN | CC BY 4.0 |
+| [fern grass 02](https://sketchfab.com/3d-models/fern-grass-02-93d1f6a261e24b8394d0ea41cf985ef9) | POLYSCAN | CC BY 4.0 |
+| [Coconut Tree Low poly](https://sketchfab.com/3d-models/coconut-tree-low-poly-8c5d6b661b2f4c37834d87cd187eb907) | Nodeaxis Interactive | CC BY 4.0 |
+| [Stylized broadleaf plant](https://sketchfab.com/3d-models/stylized-broadleaf-plant-3bf353171e7e48b4a50861f908f05be7) | €r!c | CC BY 4.0 |
+| [Lowpoly Flower Bushes](https://sketchfab.com/3d-models/lowpoly-flower-bushes-4b47abf072604a71aaf1bda30847a1af) | Varvara | CC BY 4.0 |
+| [Stylized Bush](https://sketchfab.com/3d-models/stylized-bush-9d9ce79d3ae040619e96d5b22c7de1a6) | Daniel | CC BY 4.0 |
+| [Low Poly Shrub - Small Texture](https://sketchfab.com/3d-models/low-poly-shrub-small-texture-6e16ec47d7c246a69efffb9e857165ed) | Natural_Disbuster | CC BY 4.0 |
+| [3TD Tropical Environment Pack v2.0](https://opengameart.org/content/3td-tropical-environment-pack-v20) | Ron Kapaun, 3TD Studios | CC0 |
+| [Grass Pack #02](https://opengameart.org/content/grass-pack-02) | Yughues (Nobiax) | CC0 |
+| [Tropical shrubs](https://opengameart.org/content/tropical-shrubs) | Yughues (Nobiax) | CC0 |
+| [Palm tree v2](https://opengameart.org/content/palm-tree-v2) | Yughues (Nobiax) | CC0 |
+
+## Ground textures
+
+[Clean Asphalt](https://polyhaven.com/a/clean_asphalt), [Asphalt 02](https://polyhaven.com/a/asphalt_02) by Rob Tuytel, [Gravel Road](https://polyhaven.com/a/gravel_road) by Amal Kumar and [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02), all from Poly Haven, CC0.
+
+## People
+
+[Animated Characters Protagonists](https://kenney.nl/assets/animated-characters-protagonists) by Kenney, CC0, from [OpenGameArt](https://opengameart.org/content/animated-characters-2).
+
+## Sound
+
+| Work | Creator | Licence |
+| --- | --- | --- |
+| [Car Engine Loop 96kHz, 4s](https://opengameart.org/content/car-engine-loop-96khz-4s) | [qubodup](https://opengameart.org/users/qubodup) | CC BY 3.0 |
+| [Racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops) | domasx2 | CC0 |
+| [Car sound effects pack](https://opengameart.org/content/car-sound-effects-pack-low-quality) | GGBotNet | CC0 |
+| [Metal Impact Sounds](https://opengameart.org/content/metal-impact-sounds) | BMacZero | CC0 |
+| [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 |
+
+## Font and engine
+
+[Noto Sans Malayalam](https://fonts.google.com/noto/specimen/Noto+Sans+Malayalam) by the Noto Project Authors, SIL Open Font License 1.1. Made with [Godot Engine](https://godotengine.org), MIT licence.
+
+## Licences
+
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [SIL OFL 1.1](https://openfontlicense.org/)

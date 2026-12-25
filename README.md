@@ -58,6 +58,7 @@ godot --headless --path . --script tests/garage.gd
 godot --headless --path . --fixed-fps 60 --script tests/traffic.gd
 godot --headless --path . --fixed-fps 60 --script tests/crash.gd
 godot --headless --path . --script tests/lanes.gd
+godot --headless --path . --script tests/credits.gd
 ```
 
 Quickstep's source and license are in `assets/vehicles/quickstep/`. Kiri ’86 is by Daniel Zhabotinsky, licensed under CC BY 4.0; see [`assets/vehicles/kiri86/SOURCE.md`](assets/vehicles/kiri86/SOURCE.md). Myna, Heron and Gaur are by Comrade1280, also CC BY 4.0; see [`assets/vehicles/pack/SOURCE.md`](assets/vehicles/pack/SOURCE.md). The earlier car comparison page is a separate tool in `tools/model-review/`.

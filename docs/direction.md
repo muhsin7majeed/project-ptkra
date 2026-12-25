@@ -12,7 +12,9 @@ A peaceful, good-looking tropical place that is a pleasure to drive around. The 
 - **The theme is open.** Buildings, plants, vehicles and props can come from any tropical place. Mix what blends together. Nothing has to be Indian or Keralan.
 - **Source models, don't make them.** Browse Sketchfab and similar sites, and look at pictures before downloading. Ask before modelling anything in code. Roads, banks and water that must follow the map are the exception.
 - **People only if they are detailed.** No blocky characters. Leaving people out is better than bad ones.
-- **It must run on phones.** The Galaxy S23 should hold 60 fps. Prefer models and effects that work everywhere. Measure on the phone, not only on the laptop. Low, medium and high graphics options come later.
+- **It must run on phones, steadily.** Phones like the Galaxy S23 (Snapdragon 8 Gen 2) hold 60 fps. Mid-range phones hold at least 30 fps. Steady matters more than the average: the owner sees drops on the S23 now, so judge the slowest 1% of frames and long drives, not only typical frames.
+- **Desktop keeps the full look.** Phones may get their own settings, models and shortcuts. Never lower the desktop version to suit a phone.
+- **Credit everyone.** Every asset is listed in [CREDITS.md](../CREDITS.md) and shown on a credits screen in the game.
 - **Mixed look.** Softer, flatter colours on plants and land; fairly detailed cars.
 - **Crashes stay light.** Sound, sparks and camera shake, with no damage or repair costs. Vary the mix so no two hits feel the same.
 - **Keep the map scale.** Leave out real lanes that don't fit at 0.365.
@@ -126,3 +128,15 @@ At 75% 3D resolution the lanes by day drop to 11.0 / 15.9 ms, so phones now draw
 Vehicles are built once and reused. Building them while driving caused pauses of up to 0.6 seconds on the phone.
 
 To measure again, add `custom_features="benchmark"` to the Android preset, export, install and read `adb logcat -s godot`. That build opens `scenes/test/benchmark.tscn` and doesn't touch the career save. Remove the tag and reinstall afterwards.
+
+## Performance plan
+
+The 60 fps budget is 16.7 ms a frame and the 30 fps budget is 33.3 ms. Aim for 12 ms and 25 ms so a warm phone still has room.
+
+1. **Find the drops first.** Record frame times during real drives on the S23, with what was on screen, for at least 10 minutes so heat shows. The current benchmark covers short camera flights only.
+2. **Work out placements ahead of time.** The game now decides where every plant, house and shop goes each time it loads, which takes about 11 seconds on the S23. Save those positions in files instead.
+3. **Load in pieces without it showing.** Keep the ground, roads, water and flat distant trees for the whole map in memory, since they are cheap. Load only close detail, well ahead of the car, in the background and a little each frame. Swap near and far versions at distances where the change can't be seen, and test at top speed in every car.
+4. **Quality levels.** Low for mid-range phones, medium for phones like the S23, high for laptops and ultra for desktops. Each sets draw distance, plant density, shadows, 3D resolution, traffic count, mirror and glow. Pick one from the device at first start and let the player change it.
+5. **Lighter building blocks for phones.** Smaller compressed textures, merged small objects to cut the 500 to 1,000 draw calls, and the cheapest shadows that still look good.
+
+A mid-range phone is needed to check the 30 fps target. None has been tested.
