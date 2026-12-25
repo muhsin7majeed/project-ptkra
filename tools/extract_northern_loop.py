@@ -184,3 +184,66 @@ if len(sys.argv) > 4:
         'streams': streams,
     }
     Path(sys.argv[4]).write_text(json.dumps(surroundings, separators=(',', ':')) + '\n')
+
+if len(sys.argv) > 5:
+    # Small roads around Kumarakodi, cut at every junction so joins are always ends.
+    AREA = (76.3880, 9.2935, 76.3995, 9.3050)
+    kinds = {'residential', 'unclassified', 'living_street', 'track', 'service'}
+    have = set(coast) | set(backwater) | set(highway) | set(connector) | set(coastal_pocket) | set(gravel_spur)
+    taken = set(coast_pocket_way for coast_pocket_way in (799271308, 956609041, 802169798))
+    chosen = {}
+    for ref, way in sorted(ways.items()):
+        tags = way.get('tags', {})
+        if tags.get('highway') not in kinds or ref in taken or tags.get('access') == 'private':
+            continue
+        middle = coordinates(way['nodes'])[len(way['nodes']) // 2]
+        if AREA[0] < middle[0] < AREA[2] and AREA[1] < middle[1] < AREA[3]:
+            chosen[ref] = way['nodes']
+    uses = {}
+    for ids in chosen.values():
+        for i in ids:
+            uses[i] = uses.get(i, 0) + 1
+    pieces = []
+    for ref, ids in chosen.items():
+        start = 0
+        for k in range(1, len(ids)):
+            if k == len(ids) - 1 or uses[ids[k]] > 1 or ids[k] in have:
+                piece = ids[start:k + 1]
+                # Parts that lie on a road the game already has are not repeated.
+                if not all(i in have for i in piece):
+                    pieces.append((ref, piece))
+                start = k
+    # Keep only what can be reached from the loop.
+    reached, kept = set(have), []
+    while True:
+        more = [p for p in pieces if p not in kept and (p[1][0] in reached or p[1][-1] in reached)]
+        if not more:
+            break
+        for piece in more:
+            kept.append(piece)
+            reached.update((piece[1][0], piece[1][-1]))
+    lanes = {
+        'attribution': result['attribution'],
+        'license': result['license'],
+        'ways': {str(ref): ways[ref]['version'] for ref in sorted({p[0] for p in kept})},
+        'lanes': [{
+            'way': ref,
+            'dirt': ways[ref]['tags'].get('surface') in ('unpaved', 'dirt') or ways[ref]['tags']['highway'] == 'track',
+            'joins': [piece[0] in have, piece[-1] in have],
+            'points': coordinates(piece),
+        } for ref, piece in kept],
+        # Middle, longest edge direction and size of each mapped building.
+        'buildings': [],
+    }
+    for ref, way in sorted(ways.items()):
+        if 'building' not in way.get('tags', {}) or way['nodes'][0] != way['nodes'][-1]:
+            continue
+        outline = coordinates(way['nodes'][:-1])
+        middle = [sum(p[k] for p in outline) / len(outline) for k in (0, 1)]
+        if AREA[0] < middle[0] < AREA[2] and AREA[1] < middle[1] < AREA[3]:
+            east, north = 109900, 110600
+            edges = [((b[0] - a[0]) * east, (b[1] - a[1]) * north) for a, b in zip(outline, outline[1:] + outline[:1])]
+            longest = max(edges, key=lambda e: e[0] ** 2 + e[1] ** 2)
+            doubled = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip([[(p[0] - middle[0]) * east, (p[1] - middle[1]) * north] for p in outline], [[(p[0] - middle[0]) * east, (p[1] - middle[1]) * north] for p in outline[1:] + outline[:1]]))
+            lanes['buildings'].append({'at': [round(c, 7) for c in middle], 'edge': [round(c, 2) for c in longest], 'area': round(abs(doubled) / 2)})
+    Path(sys.argv[5]).write_text(json.dumps(lanes, separators=(',', ':')) + '\n')
