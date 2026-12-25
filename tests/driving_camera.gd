@@ -1,0 +1,120 @@
+extends SceneTree
+
+var failed := false
+
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		printerr(message)
+		failed = true
+
+
+func _initialize() -> void:
+	call_deferred("run")
+
+
+func run() -> void:
+	var strip := preload("res://scenes/test/kiri86_speed_strip.tscn").instantiate()
+	strip.get_node("Audio").free()
+	root.add_child(strip)
+	var car := strip.get_node("Car") as RigidBody3D
+	var camera := strip.get_node("Camera") as Camera3D
+	car.freeze = true
+	for i in 30:
+		await physics_frame
+		car.position.z += 0.5
+	await physics_frame
+	await process_frame
+	check(absf(car.position.z - camera.position.z - 6.0) < 0.8, "Chase falls behind at speed: %.2f m." % (car.position.z - camera.position.z))
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(8, 6, 0.4)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position.z = car.position.z - 4.0
+	strip.add_child(wall)
+	await physics_frame
+	await process_frame
+	await process_frame
+	check(camera.position.z > wall.position.z + 0.25 and camera.position.z < car.position.z - 2.0, "Chase should stay between the wall and car.")
+	wall.free()
+	await physics_frame
+	await process_frame
+	check(car.position.z - camera.position.z < 5.9, "Chase snapped back after an obstruction.")
+	for i in 40:
+		await physics_frame
+	check(absf(car.position.z - camera.position.z - 6.0) < 0.15, "Chase did not recover its distance.")
+	car.position = Vector3(0, 0.06, 50)
+	car.rotation.y = PI / 2
+	car.reset_physics_interpolation()
+	await process_frame
+	await process_frame
+	check(camera.position.x < -5.8 and absf(camera.position.z - 50) < 0.1, "Chase did not follow a reset.")
+	mouse_button(true)
+	move_mouse(500)
+	await process_frame
+	await process_frame
+	check(camera.global_basis.z.z < -0.9, "Dragging right should orbit to look right.")
+	mouse_button(false)
+	for i in 35:
+		await physics_frame
+	check(camera.global_basis.z.x < -0.95, "Chase did not recenter.")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_C
+	tap(key)
+	await process_frame
+	await process_frame
+	check(camera.position.distance_to(car.position) < 1.5, "C did not enter the cockpit.")
+	var glass := car.find_child("kiri86_Windshield", true, false) as Node3D
+	check(not glass.visible and car.to_local(camera.position).z > 0.0, "Tint or seat blocks junction views.")
+	var eye := camera.position
+	mouse_button(true)
+	move_mouse(-500)
+	await process_frame
+	await process_frame
+	check(camera.global_basis.z.z > 0.9 and camera.position.is_equal_approx(eye), "Looking left should turn in place.")
+	mouse_button(false)
+	car.position.z = 0
+	car.reset_physics_interpolation()
+	for i in 35:
+		await physics_frame
+	check(camera.position.distance_to(car.position) < 1.5 and camera.global_basis.z.x < -0.95, "Reset lost the forward cockpit view.")
+	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_RIGHT_STICK
+	tap(button)
+	await process_frame
+	await process_frame
+	check(camera.position.x < -5.8, "Right stick click did not return to chase.")
+	check(glass.visible, "Chase view lost the windshield.")
+	strip.free()
+	var quickstep := preload("res://scenes/test/quickstep_speed_strip.tscn").instantiate()
+	quickstep.get_node("Audio").free()
+	root.add_child(quickstep)
+	tap(key)
+	await process_frame
+	await process_frame
+	check(quickstep.get_node("Camera").position.z < -5.8, "Quickstep needs to stay in chase.")
+	if not failed:
+		print("Driving camera passed.")
+	quit(int(failed))
+
+
+func tap(event: InputEvent) -> void:
+	event.pressed = true
+	root.push_input(event)
+	event.pressed = false
+	root.push_input(event)
+
+
+func mouse_button(pressed: bool) -> void:
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_RIGHT
+	button.pressed = pressed
+	root.push_input(button)
+
+
+func move_mouse(amount: float) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.screen_relative = Vector2(amount, 0)
+	root.push_input(motion)

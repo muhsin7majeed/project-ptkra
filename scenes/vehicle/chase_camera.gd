@@ -1,18 +1,95 @@
 extends Camera3D
 
+const CHASE_DISTANCE := 6.0
+const CHASE_HEIGHT := 1.4
+const LOOK_SPEED := 0.003
+
 @onready var car := get_node("../Car")
 @onready var status: Label = get_node("../HUD/Status")
 @onready var title := status.text
+@onready var seat := car.get_node_or_null("DriverEye") as Marker3D
+@onready var chase_fov := fov
+
+var cockpit := false
+var looking := false
+var glance := Vector2.ZERO
+
+var sweep := PhysicsShapeQueryParameters3D.new()
+var heading := 0.0
+var last_position := Vector3.INF
+var reach := 1.0
+
+
+func _ready() -> void:
+	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
+	var sphere := SphereShape3D.new()
+	sphere.radius = 0.25
+	sweep.shape = sphere
+	sweep.exclude = [car.get_rid()]
+
+
+func _input(event: InputEvent) -> void:
+	if seat != null and event.is_action_pressed(&"drive_camera"):
+		cockpit = not cockpit
+		seat.set_cockpit(cockpit)
+		glance = Vector2.ZERO
+		last_position = Vector3.INF
+		fov = 70.0 if cockpit else chase_fov
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			looking = true
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		else:
+			end_look()
+	elif event is InputEventMouseMotion and looking:
+		glance -= event.screen_relative * LOOK_SPEED
+		if cockpit:
+			glance.x = clampf(glance.x, -1.92, 1.92)
+			glance.y = clampf(glance.y, -0.6, 0.5)
+		else:
+			glance.x = wrapf(glance.x, -PI, PI)
+			glance.y = clampf(glance.y, -0.32, 1.05)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_EXIT_TREE:
+		end_look()
+
+
+func end_look() -> void:
+	if looking:
+		looking = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _process(delta: float) -> void:
 	var pose: Transform3D = car.get_global_transform_interpolated()
-	var heading := pose.basis.z.slide(Vector3.UP).normalized()
-	if heading.is_zero_approx():
-		heading = Vector3.BACK
-	var desired := pose.origin + Vector3.UP * 2.65 - heading * 6.0
-	var blend := 1.0 if position.distance_to(desired) > 10.0 else 1.0 - exp(-7.0 * delta)
-	position = position.lerp(desired, blend)
-	look_at(pose.origin + Vector3.UP * 0.85 + heading * 2.0)
+	if not looking:
+		glance *= exp(-10.0 * delta)
+	if cockpit:
+		global_transform = pose * seat.transform
+		rotate_object_local(Vector3.UP, glance.x)
+		rotate_object_local(Vector3.RIGHT, glance.y)
+	else:
+		update_chase(pose, delta)
 	var gear_label := "R" if car.reversing else str(car.gear)
-	status.text = "%s\n%3.0f km/h  |  %s  |  %4.0f RPM  |  %d/4 wheels grounded\nWASD / arrows or stick + triggers · R / Y reset" % [title, car.linear_velocity.length() * 3.6, gear_label, car.engine_rpm, car.grounded_wheels]
+	status.text = "%s\n%3.0f km/h  |  %s  |  %4.0f RPM  |  %d/4 wheels grounded\nWASD / arrows or stick + triggers · R / Y reset · Hold RMB to look" % [title, car.linear_velocity.length() * 3.6, gear_label, car.engine_rpm, car.grounded_wheels]
+	if seat != null:
+		status.text += " · C / R3 view"
+
+
+func update_chase(pose: Transform3D, delta: float) -> void:
+	var yaw := atan2(pose.basis.z.x, pose.basis.z.z)
+	var blend := 1.0 - exp(-8.0 * delta)
+	if last_position.distance_to(pose.origin) > 10.0:
+		blend = 1.0
+	last_position = pose.origin
+	heading = lerp_angle(heading, yaw, blend)
+	var focus := pose.origin + Vector3.UP * 1.25
+	var offset := Vector3(0, CHASE_HEIGHT, -CHASE_DISTANCE).rotated(Vector3.RIGHT, glance.y)
+	offset = offset.rotated(Vector3.UP, heading + glance.x)
+	sweep.transform = Transform3D(Basis.IDENTITY, focus)
+	sweep.motion = offset
+	var clear := get_world_3d().direct_space_state.cast_motion(sweep)[0]
+	reach = minf(clear, lerpf(reach, 1.0, blend))
+	global_transform = Transform3D(Basis.looking_at(-offset), focus + offset * reach)

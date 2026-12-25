@@ -1,8 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/vehicles/kiri86/kiri86.glb" id="1_model"]
 [ext_resource type="Script" path="res://scenes/vehicle/quickstep_drive.gd" id="2_drive"]
 [ext_resource type="Script" path="res://scenes/vehicle/kiri86_lights.gd" id="3_lights"]
+
+[ext_resource type="Script" path="res://scenes/vehicle/kiri86_driver_eye.gd" id="4_eye"]
 
 [sub_resource type="BoxShape3D" id="ChassisShape"]
 size = Vector3(1.69, 0.62, 4.12)
@@ -24,6 +26,11 @@ shape = SubResource("ChassisShape")
 
 [node name="Kiri86" parent="." instance=ExtResource("1_model")]
 rotation = Vector3(0, -1.5707963, 0)
+
+[node name="DriverEye" type="Marker3D" parent="."]
+position = Vector3(0.33, 1.11, 0.09)
+rotation_degrees = Vector3(-2.3, 180, 0)
+script = ExtResource("4_eye")
 
 [node name="Lights" type="Node3D" parent="."]
 script = ExtResource("3_lights")
