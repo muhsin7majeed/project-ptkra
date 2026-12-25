@@ -1,6 +1,6 @@
 # Vehicles to evaluate for PTKR
 
-Inspected the downloaded GLBs on 2026-12-25. None are installed in the game. Counts below are for whole files unless noted. Godot geometry checks used no textures; appearance, performance and cockpit visibility still need in-game tests. Keep Kiri ’86 as the career starter.
+Inspected the downloaded GLBs on 2026-12-25. The Compact, Sedan and SUV from the passenger car pack are now playable as Myna, Heron and Gaur. The others are not installed. Counts below are for whole files unless noted. Godot geometry checks used no textures; appearance, performance and cockpit visibility still need in-game tests. Keep Kiri ’86 as the career starter.
 
 ## Target lineup
 
@@ -8,13 +8,20 @@ The [visual target](roadmap.md#visual-target) shows ordinary modern cars under f
 
 | Role | Use | Status |
 | --- | --- | --- |
-| Compact hatchback | Affordable used starter | Needs a rights-cleared model with a usable cabin |
-| Sedan | Main taxi upgrade | Needs a model |
-| Compact SUV | Later upgrade | Needs a model; the two EcoSport models tried were rejected on looks |
+| Compact hatchback | Affordable used starter | Myna |
+| Sedan | Main taxi upgrade | Heron |
+| Compact SUV | Later upgrade | Gaur. Two EcoSport models were tried and rejected on looks |
 | Van | Larger groups, later | Needs a model; the pack below has a minivan suited to traffic |
 | Autorickshaw, bus, motorcycle | Traffic only | Needs models |
 
 A playable car needs a right-hand cockpit with readable gauges, a steering wheel that can turn, separate wheels, paint that can be recoloured taxi yellow, and a place for the roof sign. Remove real badges and names. Some candidates under local review derive from other games. Keep those out of the repository unless the original authors' permission is confirmed.
+
+## Adding a car
+
+1. Cut it out with `tools/extract_pack_car.py`, or supply a GLB with `body`, `glass`, `lamps_front`, `lamps_rear` and `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr` nodes, facing +Z on the ground. The pack still has a minivan, wagon, coupe and pickup.
+2. Copy a scene such as `scenes/vehicle/sedan.tscn`. Set mass, torque, collision box, lamps, the driver's eye and the dashboard position. `cabin.gd` builds the right-hand cockpit from those values.
+3. Measure top speed, 0–60 km/h and stopping distance in game. Add them with a name and price to `scenes/career/cars.gd`.
+4. Run `tests/garage.gd`. It checks wheels, steering side, gauges, rain and headlights for every listed car.
 
 ## Inspected models
 

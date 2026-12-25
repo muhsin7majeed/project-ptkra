@@ -4,14 +4,15 @@ PTKR is a single-player taxi simulator about weighty driving and relaxed explora
 
 ## Playable now
 
-- **Career:** buy Kiri ’86 on a provisional loan, register it, then take two repeating fares. The inland fare has two routes with the same payout. Purchase, registration, earnings and repayments are saved. Quitting mid-fare drops that fare without payment.
-- **Driving:** chase and right-hand driver's seat views, a turning steering wheel, working lights, keyboard and gamepad input. An Android preview has touch controls.
+- **Career:** choose one of four used cars on a provisional loan, register it, then take two repeating fares. The inland fare has two routes with the same payout. Purchase, registration, earnings and repayments are saved. Quitting mid-fare drops that fare without payment.
+- **Garage:** Kiri ’86 and three modern cars, Myna, Heron and Gaur, with a turntable, prices and measured speed, acceleration and braking. Later cars are bought from the wallet, and owned cars can be swapped. Older saves keep Kiri.
+- **Driving:** chase and right-hand driver's seat views, a turning steering wheel, live gauges, working lights, keyboard and gamepad input. An Android preview has touch controls.
 - **Day and weather:** a saved two-hour day with dusk, streetlights, clouds, rain and drying roads.
 - **World:** the 4.9 km loop with shop streets at Pallana, Karuvatta and Thottappally, homes, trees, power lines and road signs, plus a coastal pocket lane, the Kanakaalipalam connector and a gravel spur. NH66 is a divided highway. Shops and streets light up after dark.
 - **Screen:** a turning map with the route, speed, wallet, clock, fare requests to accept or decline, and a pause screen listing the controls. Works with keyboard, gamepad and touch.
 - **Edges:** NH66, the coastal road and four side roads continue past the playable area behind police barricades, with the mapped estuary, rivers and streams around them. See [roads beyond the playable area](alappuzha-world.md#roads-beyond-the-playable-area).
 
-Quickstep remains in standalone free drive. The main menu is a prototype.
+Quickstep remains in standalone free drive.
 
 ## Visual target
 
@@ -20,21 +21,20 @@ Concept images supplied on 2026-12-25 set the direction: a bright, slightly pain
 | Area | Target | Current gap |
 | --- | --- | --- |
 | Taxi | Yellow, with a lit TAXI roof sign and plates | Red car with nothing marking it as a taxi. Deferred; Kiri stays as it is for now |
-| Cars | Modern hatchback, sedan, compact SUV and van | One playable career car, a 1980s coupe |
-| Cockpit | Clear gauges, centre and side mirrors, visible dashboard | Dark dashboard, unreadable gauges, no working mirrors |
+| Cars | Modern hatchback, sedan, compact SUV and van | All but the van; paint colours are fixed |
+| Cockpit | Clear gauges, centre and side mirrors, visible dashboard | Mirrors don't reflect; the new cars share one dashboard |
 | Fares | A request card with the passenger's face | Card has route, price and distance; no passenger shown |
 | People | Varied passengers waiting at shelters, people in towns | One passenger model, nobody else |
 | Traffic | Cars, buses, autorickshaws, motorcycles and cyclists | No traffic |
-| Menu | Logo, garage with car stats, job list | Title and one button |
+| Menu | Logo, garage with car stats, job list | Garage with stats; no logo or job list |
 
 ## Development order
 
 Each step should leave a playable build. Compare it with the target from the driver's seat and chase view, and measure frame times on Iris Xe on mains power before moving on.
 
-1. **Offer a choice of used cars.** Fix Kiri's dashboard lighting and gauges first. Then add at least two cars that pass the cockpit, driving and rights checks in [vehicle candidates](vehicle-candidates.md). Build the garage around cars that exist: preview, price and measured stats. Existing saves keep Kiri.
-2. **Introduce light left-hand traffic.** Start with cars on one stable route. Check turns, oncoming vehicles and cars following a stopped taxi without blocking fare bays. Then add an autorickshaw, a bus and two-wheelers. Prototype a live centre mirror alongside following traffic, and measure its cost on desktop and Android before adding side mirrors.
-3. **Put people into the trips.** Add varied passengers waiting at shelters and shops, and a few people in towns. Add destinations and a short job list. Keep basic navigation free. Tune fares, car prices and repayment against real trip times so free driving stays rewarding.
-4. **Prepare the Windows build.** Finish the title screen and settings, check saves and recovery, test both input methods, profile representative drives, verify credits and play through an exported build. Use the acceptance criteria below to decide whether it ships.
+1. **Introduce light left-hand traffic.** Start with cars on one stable route. Check turns, oncoming vehicles and cars following a stopped taxi without blocking fare bays. Then add an autorickshaw, a bus and two-wheelers. Prototype a live centre mirror alongside following traffic, and measure its cost on desktop and Android before adding side mirrors.
+2. **Put people into the trips.** Add varied passengers waiting at shelters and shops, and a few people in towns. Add destinations and a short job list. Keep basic navigation free. Tune fares, car prices and repayment against real trip times so free driving stays rewarding.
+3. **Prepare the Windows build.** Finish the title screen and settings, check saves and recovery, test both input methods, profile representative drives, verify credits and play through an exported build. Use the acceptance criteria below to decide whether it ships.
 
 ## V1 acceptance
 

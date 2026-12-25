@@ -1,6 +1,7 @@
 extends Marker3D
 
 const STEERING_RATIO := 14.0
+const PANEL := Vector3(-0.33, 0.843, 0.598)
 
 @onready var car := get_parent_node_3d()
 @onready var wheel := car.find_child("kiri86_Steering", true, false) as Node3D
@@ -18,6 +19,16 @@ func _ready() -> void:
 	interior.global_transform = mirror * interior.global_transform
 	wheel.global_transform = mirror * wheel.global_transform
 	wheel_rest = wheel.basis
+	# The source texture is nearly black, and its instrument panel is blank.
+	for part in [interior, wheel]:
+		for trim: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false):
+			var material := trim.get_active_material(0).duplicate() as BaseMaterial3D
+			material.albedo_color = Color(2.6, 2.6, 2.7)
+			trim.material_override = material
+	var gauges := preload("res://scenes/vehicle/gauges.gd").new()
+	gauges.name = "Gauges"
+	gauges.transform = transform.affine_inverse() * Transform3D(Basis.IDENTITY, PANEL)
+	add_child(gauges)
 	var column := Vector3.FORWARD.rotated(Vector3.RIGHT, PI / 6.0)
 	wheel_axis = (wheel.get_parent_node_3d().global_basis.inverse() * car.global_basis * column).normalized()
 

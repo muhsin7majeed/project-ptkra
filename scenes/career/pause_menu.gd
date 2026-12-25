@@ -1,5 +1,7 @@
 extends Control
 
+signal garage_requested
+
 const Hud := preload("res://scenes/career/driving_hud.gd")
 const CONTROLS := [
 	["Accelerate / brake", "W  S   or arrows", "RT  LT"],
@@ -53,7 +55,8 @@ func _ready() -> void:
 			grid.add_child(cell)
 	column.add_child(grid)
 	var leave := Button.new()
-	for item: Array in [[resume, "Resume", toggle], [leave, "Save and quit", quit_game]]:
+	var garage := Button.new()
+	for item: Array in [[resume, "Resume", toggle], [garage, "Garage", garage_requested.emit], [leave, "Save and quit", quit_game]]:
 		var button: Button = item[0]
 		button.text = item[1]
 		button.custom_minimum_size.y = 44.0
