@@ -1,6 +1,11 @@
 extends Marker3D
 
+const STEERING_RATIO := 14.0
 
+@onready var car := get_parent_node_3d()
+@onready var wheel := car.find_child("kiri86_Steering", true, false) as Node3D
+var wheel_rest: Basis
+var wheel_axis: Vector3
 var drops := ShaderMaterial.new()
 var rain_pane := MeshInstance3D.new()
 var cockpit := false
@@ -8,7 +13,15 @@ var rain := 0.0
 
 
 func _ready() -> void:
-	var windshield := get_parent().find_child("kiri86_Windshield", true, false)
+	var mirror := car.global_transform * Transform3D(Basis.FLIP_X, Vector3.ZERO) * car.global_transform.affine_inverse()
+	var interior := car.find_child("kiri86_Interior", true, false) as Node3D
+	interior.global_transform = mirror * interior.global_transform
+	wheel.global_transform = mirror * wheel.global_transform
+	wheel_rest = wheel.basis
+	var column := Vector3.FORWARD.rotated(Vector3.RIGHT, PI / 6.0)
+	wheel_axis = (wheel.get_parent_node_3d().global_basis.inverse() * car.global_basis * column).normalized()
+
+	var windshield := car.find_child("kiri86_Windshield", true, false)
 	var pane := windshield.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	drops.shader = preload("res://scenes/vehicle/windshield_rain.gdshader")
 	rain_pane.mesh = pane.mesh
@@ -17,6 +30,10 @@ func _ready() -> void:
 	rain_pane.visible = false
 	add_child(rain_pane)
 	rain_pane.global_transform = pane.global_transform
+
+
+func _physics_process(_delta: float) -> void:
+	wheel.basis = wheel_rest.rotated(wheel_axis, car.steering * STEERING_RATIO)
 
 
 func set_rain(amount: float) -> void:

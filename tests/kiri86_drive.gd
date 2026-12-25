@@ -63,8 +63,26 @@ func run() -> void:
 	await ticks(20)
 	check(car.position.z < 0.6 and car.get("grounded_wheels") == 4, "Reset should return Kiri to the strip on four wheels.")
 	check(not lights.reverse_material.emission_enabled and tail.emission_enabled and is_equal_approx(tail.emission_energy_multiplier, running), "Reset should clear reverse and stop lamps but keep running lamps.")
+	var steering := car.find_child("kiri86_Steering", true, false) as Node3D
+	var rest := car.global_transform.affine_inverse() * steering.global_transform
+	var top := Vector3(0, cos(PI / 6), sin(PI / 6))
+	for action in [&"drive_left", &"drive_right"]:
+		Input.action_press(action, 0.10)
+		await ticks(6)
+		var turned := car.global_transform.affine_inverse() * steering.global_transform
+		var rim := turned.basis * rest.basis.inverse() * top
+		var direction := 1.0 if action == &"drive_left" else -1.0
+		check(rim.x * direction > 0.4, "The top of the steering wheel must follow %s." % action)
+		check(absf(rim.dot(Vector3(0, 0.5, -cos(PI / 6)))) < 0.002 and turned.origin.distance_to(rest.origin) < 0.001, "Steering must turn in its tilted plane around a fixed hub.")
+		if action == &"drive_right":
+			Input.action_press(action)
+			await ticks(16)
+			car.set("reset_pending", true)
+		Input.action_release(action)
+		await ticks(6)
+		check((car.global_transform.affine_inverse() * steering.global_transform).is_equal_approx(rest), "Steering did not recenter after %s." % action)
 	if not failed:
-		print("Kiri check passed (wheel contact and spin, throttle, braking, headlights, brake lights, reverse, reset).")
+		print("Kiri check passed (wheel contact and spin, throttle, braking, headlights, brake lights, reverse, reset, steering wheel).")
 	quit(int(failed))
 
 

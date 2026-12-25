@@ -28,7 +28,7 @@ shape = SubResource("ChassisShape")
 rotation = Vector3(0, -1.5707963, 0)
 
 [node name="DriverEye" type="Marker3D" parent="."]
-position = Vector3(0.33, 1.11, 0.09)
+position = Vector3(-0.33, 1.11, 0.09)
 rotation_degrees = Vector3(-2.3, 180, 0)
 script = ExtResource("4_eye")
 
