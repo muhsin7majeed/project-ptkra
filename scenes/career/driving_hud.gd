@@ -25,6 +25,7 @@ var card: PanelContainer
 var trip: PanelContainer
 var speed_box: PanelContainer
 var pause: Control
+var chart: Control
 var notice_time := 0.0
 var touch := false
 
@@ -88,6 +89,11 @@ func setup(owner_world: Node3D) -> void:
 	build_card()
 	pause = preload("res://scenes/career/pause_menu.gd").new()
 	add_child(pause)
+	# Added last, so Escape closes the map before it can pause.
+	chart = preload("res://scenes/career/map_screen.gd").new()
+	add_child(chart)
+	chart.setup(world)
+	map.opened.connect(chart.toggle)
 
 
 func panel(lines: Array, corner: Control.LayoutPreset) -> PanelContainer:
@@ -119,7 +125,7 @@ func build_card() -> void:
 	column.add_theme_constant_override("separation", 5)
 	card.add_child(column)
 	column.add_child(label(15, SOFT))
-	(column.get_child(0) as Label).text = "PASSENGER REQUEST"
+	(column.get_child(0) as Label).text = "PASSENGER REQUEST  ·  MORE ON THE MAP (M)"
 	column.add_child(offer_route)
 	var facts := HBoxContainer.new()
 	facts.add_theme_constant_override("separation", 14)
@@ -204,12 +210,12 @@ func _process(delta: float) -> void:
 		map.set_target(fares.trip.pickup_bay.origin, true)
 		offer_route.text = "%s  →  %s" % [fares.place(true), fares.place(false)]
 		offer_price.text = rupees(fares.trip.fare)
-		offer_distance.text = "Pickup is %s away" % distance(map.route_length())
+		offer_distance.text = "%s trip  ·  pickup %s away" % [distance(fares.jobs[fares.offer].metres), distance(map.route_length())]
 		return
 	if fares.trip.stage == 2:
 		map.clear_target()
 		heading.text = "Fare paid  %s" % rupees(fares.trip.fare)
-		detail.text = "Next request soon"
+		detail.text = "Smooth ride, %s tip" % rupees(fares.tip) if fares.tip > 0 else "Next request soon"
 		trip.visible = true
 		return
 	var pickup: bool = fares.trip.stage == 0

@@ -202,6 +202,10 @@ func in_any(areas: Array[PackedVector2Array], site: Vector3) -> bool:
 func is_clear(world: Node3D, site: Vector3, padding: float) -> bool:
 	var layout = world.layout
 	var point := Vector2(site.x, site.z)
+	# Passengers wait and step out beside every stop.
+	for bay: Transform3D in world.career_bays:
+		if point.distance_to(Vector2(bay.origin.x, bay.origin.z)) < 4.4 + padding:
+			return false
 	for road: PackedVector3Array in [layout.connector, layout.ring]:
 		var i: int = layout.closest_index(road, site)
 		var half_width: float = layout.CONNECTOR_HALF_WIDTH if road == layout.connector else layout.widths[i] + world.fare_extension(i)

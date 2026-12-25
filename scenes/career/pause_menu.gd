@@ -9,6 +9,7 @@ const CONTROLS := [
 	["Reverse", "Stop, release, then brake", "Same with LT"],
 	["Accept fare", "E", "A / Cross"],
 	["Decline or cancel fare", "X", "B / Circle"],
+	["Map and requests", "M or click the map", "Back / Select"],
 	["Headlights", "H", "LB / L1"],
 	["Change view", "C", "Right stick click"],
 	["Look around", "Hold right mouse", "–"],

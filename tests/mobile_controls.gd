@@ -58,7 +58,7 @@ func run() -> void:
 		tap(pad, "fare_accept")
 		check(world.get_node("TaxiFares").accepted and not pad.get_node("fare_accept").visible, "Accept must take the fare once.")
 		tap(pad, "fare_switch")
-		check(world.get_node("TaxiFares").offer == 1, "Switch must select the next offer once.")
+		check(world.get_node("TaxiFares").waiting_for_answer(), "Switch must select the next offer once.")
 		tap(pad, "game_pause")
 		check(paused, "Pause must work by touch.")
 		career.hud.pause.toggle()

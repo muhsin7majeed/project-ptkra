@@ -1,5 +1,8 @@
 extends Control
 
+# Clicking the map opens the big one.
+signal opened
+
 const RADIUS := 98.0
 const ZOOM := 0.62
 const REACH := 230.0
@@ -9,10 +12,7 @@ var closed_roads: Array[PackedVector2Array] = []
 var lanes: Array[PackedVector2Array] = []
 var lane_bounds: Array[Rect2] = []
 var waters: Array[PackedVector2Array] = []
-var graph := AStar2D.new()
-var lane_ends := {}
-var ring_size := 0
-var minor_size := 0
+var graph: AStar2D
 var route := PackedVector2Array()
 var target := Vector2.INF
 var pickup := true
@@ -22,33 +22,19 @@ var refresh := 0.0
 
 func setup(world: Node3D) -> void:
 	car = world.get_node("Car")
-	var layout = world.layout
 	custom_minimum_size = Vector2.ONE * RADIUS * 2.0
 	size = custom_minimum_size
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tooltip_text = "Open the map (M)"
 	clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	var ring: PackedVector2Array = layout.flatten(layout.ring)
-	connect_road(ring, true)
-	ring.append(ring[0])
-	roads = [ring]
-	for line: PackedVector3Array in [layout.connector, layout.coastal_pocket, layout.gravel_spur]:
-		var flat: PackedVector2Array = layout.flatten(line)
-		connect_road(flat, false)
-		roads.append(flat)
-	ring_size = layout.ring.size()
-	minor_size = graph.get_point_count() - ring_size
-	for lane: Dictionary in layout.lanes:
-		var flat: PackedVector2Array = layout.flatten(lane.points)
-		connect_lane(flat, lane.joins)
-		lanes.append(flat)
-		var bounds := Rect2(flat[0], Vector2.ZERO)
-		for point in flat:
-			bounds = bounds.expand(point)
-		lane_bounds.append(bounds.grow(REACH))
-	for road: Dictionary in layout.exits + layout.side_roads:
-		closed_roads.append(layout.flatten(road.points))
-	for outline: PackedVector2Array in [layout.river] + layout.backwaters:
-		waters.append(outline)
+	var map: RefCounted = world.road_map()
+	graph = map.graph
+	roads = map.roads
+	closed_roads = map.closed_roads
+	lanes = map.lanes
+	lane_bounds = map.lane_bounds
+	waters = map.waters
 	var face := Control.new()
 	face.name = "Face"
 	face.size = size
@@ -57,48 +43,14 @@ func setup(world: Node3D) -> void:
 	add_child(face)
 
 
-func connect_road(points: PackedVector2Array, closed: bool) -> void:
-	var first := graph.get_point_count()
-	for i in points.size():
-		var id := graph.get_available_point_id()
-		# Side roads share their end points with the road they leave.
-		var join := graph.get_closest_point(points[i]) if first > 0 and (i == 0 or i == points.size() - 1) else -1
-		graph.add_point(id, points[i])
-		if i > 0:
-			graph.connect_points(id, id - 1)
-		if join >= 0 and join < first and graph.get_point_position(join).distance_to(points[i]) < 4.0:
-			graph.connect_points(id, join)
-	if closed:
-		graph.connect_points(first, first + points.size() - 1)
+func _has_point(point: Vector2) -> bool:
+	return point.distance_to(size * 0.5) < RADIUS
 
 
-# Lanes know which ends meet the loop. One that passes under the bridge does not,
-# however close the deck above it is.
-func connect_lane(points: PackedVector2Array, joins: Array[int]) -> void:
-	var first := graph.get_available_point_id()
-	# Lanes can also leave the connector or the two older side lanes.
-	var beside: Array[int] = [-1, -1]
-	for end in 2:
-		var tip := points[0] if end == 0 else points[-1]
-		var near := graph.get_closest_point(tip)
-		if near >= ring_size and near < ring_size + minor_size and graph.get_point_position(near).distance_to(tip) < 4.0:
-			beside[end] = near
-	for i in points.size():
-		graph.add_point(first + i, points[i])
-		if i > 0:
-			graph.connect_points(first + i, first + i - 1)
-	for end in 2:
-		var id := first if end == 0 else first + points.size() - 1
-		if joins[end] >= 0:
-			graph.connect_points(id, joins[end])
-			continue
-		if beside[end] >= 0:
-			graph.connect_points(id, beside[end])
-		var corner := Vector2i((points[0] if end == 0 else points[-1]).round())
-		if lane_ends.has(corner):
-			graph.connect_points(id, lane_ends[corner])
-		else:
-			lane_ends[corner] = id
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		opened.emit()
+		accept_event()
 
 
 func set_target(point: Vector3, at_pickup: bool) -> void:
@@ -124,10 +76,11 @@ func _process(delta: float) -> void:
 
 
 func route_length() -> float:
-	var total := 0.0
-	for i in range(1, route.size()):
-		total += route[i - 1].distance_to(route[i])
-	return total
+	return measure(route)
+
+
+static func measure(line: PackedVector2Array) -> float:
+	return preload("res://scenes/world/road_map.gd").length(line)
 
 
 func _draw() -> void:

@@ -64,11 +64,13 @@ func run() -> void:
 	pay.pressed = true
 	root.push_input(pay)
 	check(opening.save.debt == 600, "Repayment without earnings must not change the loan.")
+	var due: int = fares.trip.fare
 	complete(fares)
 	fares.advance(fares.trip.dropoff_bay.origin, 0.0, 1.0)
-	check(opening.save.balance == 100, "A completed trip must be saved and paid only once.")
+	due += fares.tip
+	check(due >= 60 and opening.save.balance == due, "A completed trip must be saved and paid only once.")
 	root.push_input(pay)
-	check(opening.save.debt == 500 and opening.save.balance == 0, "Repayment uses only available earnings.")
+	check(opening.save.debt == 600 - due and opening.save.balance == 0, "Repayment uses only available earnings.")
 	fares.switch_offer()
 	board(fares)
 	check(fares.trip.stage == 1, "Start another trip before simulating quit.")
@@ -79,18 +81,21 @@ func run() -> void:
 	root.add_child(opening)
 	opening.get_node("Menu/Options/Continue").pressed.emit()
 	fares = opening.world.get_node("TaxiFares")
-	check(fares.trip.stage == 0 and opening.save.balance == 0 and opening.save.debt == 500, "Continuing abandons the unfinished fare and restores the loan and balance.")
-	for i in 4:
+	check(fares.trip.stage == 0 and opening.save.balance == 0 and opening.save.debt == 600 - due, "Continuing abandons the unfinished fare and restores the loan and balance.")
+	var earned := 0
+	while earned <= 600 - due:
 		complete(fares)
-		fares.switch_offer()
+		earned += fares.trip.fare + fares.tip
+		fares.advance(fares.trip.dropoff_bay.origin, 0.0, 6.0)
+	var left := earned - (600 - due)
 	root.push_input(pay)
-	check(opening.save.debt == 0 and opening.save.balance == 60, "Repayment must stop at the outstanding debt and leave earnings intact.")
+	check(opening.save.debt == 0 and opening.save.balance == left, "Repayment must stop at the outstanding debt and leave earnings intact.")
 	opening.free()
 	snapshot.load(PATH)
 	snapshot.erase_section_key("career", "seconds")
 	snapshot.save(PATH)
 	var legacy := preload("res://scenes/career/career_save.gd").new(PATH)
-	check(legacy.restore() == OK and legacy.seconds == 61200.0 and legacy.registered and legacy.balance == 60 and legacy.debt == 0, "Legacy progress must survive clock migration.")
+	check(legacy.restore() == OK and legacy.seconds == 61200.0 and legacy.registered and legacy.balance == left and legacy.debt == 0, "Legacy progress must survive clock migration.")
 	for bad in [-1.0, 86400.0, "noon"]:
 		snapshot.set_value("career", "seconds", bad)
 		snapshot.save(PATH)

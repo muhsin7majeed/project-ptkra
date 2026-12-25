@@ -32,20 +32,22 @@ func run() -> void:
 	fares.set_physics_process(false)
 	await process_frame
 	await process_frame
-	check(hud.card.visible and hud.offer_price.text == "₹100" and "Thottappally Lane" in hud.offer_route.text, "The first request needs a card with route and price.")
+	check(hud.card.visible and hud.offer_price.text == hud.rupees(fares.jobs[0].fare) and "Thottappally Lane" in hud.offer_route.text, "The first request needs a card with route and price.")
 	board(fares)
 	check(fares.trip.stage == 0 and not fares.trip.boarding, "Nobody boards before the fare is accepted.")
 	press(KEY_X)
 	await process_frame
-	check(fares.offer == 1 and hud.card.visible and hud.offer_price.text == "₹180", "Declining must bring the other request.")
+	check(fares.jobs.size() == 4 and hud.card.visible and fares.jobs[0].from != 0, "Declining must bring the other request.")
 	button(JOY_BUTTON_B)
 	button(JOY_BUTTON_A)
 	await process_frame
-	check(fares.offer == 0 and fares.accepted and not hud.card.visible and "Pick up" in hud.heading.text, "Gamepad must decline and accept.")
+	check(fares.accepted and not hud.card.visible and "Pick up" in hud.heading.text, "Gamepad must decline and accept.")
 	board(fares)
 	check(fares.trip.stage == 1, "An accepted passenger must board.")
+	var due: int = fares.trip.fare
 	fares.advance(fares.trip.dropoff_bay.origin, 0.0, 1.0)
-	check(career.save.balance == 100 and hud.wallet.text == "₹100", "The wallet must show the paid fare.")
+	due += fares.tip
+	check(career.save.balance == due and hud.wallet.text == hud.rupees(due), "The wallet must show the paid fare.")
 	fares.advance(fares.trip.dropoff_bay.origin, 0.0, 5.0)
 	await process_frame
 	check(fares.waiting_for_answer() and hud.card.visible, "The next fare must ask again.")
@@ -59,6 +61,21 @@ func run() -> void:
 	hud.map.set_target(layout.ring[1870], true)
 	hud.map._process(1.0)
 	check(hud.map.route_length() < 1500.0, "The route should use the Kanakaalipalam connector.")
+	# The big map pauses the game and lists every open request.
+	press(KEY_X)
+	press(KEY_M)
+	check(paused and hud.chart.visible and hud.chart.rows.size() == 4 and hud.chart.trip_line.size() > 3, "The map must list the requests and draw a route.")
+	press(KEY_ESCAPE)
+	check(not paused and not hud.chart.visible and not hud.pause.visible, "Escape must close the map only.")
+	hud.map.opened.emit()
+	check(hud.chart.visible, "Clicking the small map must open the big one.")
+	hud.chart.rows[2].pressed.emit()
+	check(fares.accepted and fares.offer == 2 and not paused, "Choosing a request must accept it and return to the road.")
+	press(KEY_M)
+	check(hud.chart.cancel.visible and hud.chart.rows.is_empty(), "The map must show the current trip.")
+	hud.chart.cancel_trip()
+	check(not fares.accepted and hud.chart.rows.size() == 4, "Cancelling must bring the list back.")
+	press(KEY_M)
 	press(KEY_ESCAPE)
 	check(paused and hud.pause.visible, "Escape must pause.")
 	press(KEY_P)

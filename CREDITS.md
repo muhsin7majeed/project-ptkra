@@ -69,6 +69,14 @@ Roads, rivers, coastline, ponds and building plots: © [OpenStreetMap contributo
 
 [Animated Characters Protagonists](https://kenney.nl/assets/animated-characters-protagonists) by Kenney, CC0, from [OpenGameArt](https://opengameart.org/content/animated-characters-2).
 
+## People
+
+| Work | Creator | Licence |
+| --- | --- | --- |
+| [Bearded man - Low poly animated](https://sketchfab.com/3d-models/bearded-man-low-poly-animated-5718a53d18a142f686b1d9f02a637773) | Agor_2012 | CC BY 4.0 |
+| [Casual Man Character](https://sketchfab.com/3d-models/casual-man-character-05d9dd5bdddd4157bd46dc179781ee6e) | Bogdan Strielecki | CC BY 4.0 |
+| [Indian Old man walking](https://sketchfab.com/3d-models/indian-old-man-walking-e70a140ad4334c2e8648ac78d61545b3) | anandmohan662 | CC BY 4.0 |
+
 ## Sound
 
 | Work | Creator | Licence |

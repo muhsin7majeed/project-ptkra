@@ -5,7 +5,7 @@ const FOLDER := "res://assets/environment/shops/"
 # File, scale, turn that brings the front to +Z, then the board: middle height,
 # size and how far it stands in front of the model, in metres after scaling.
 const MODELS := [
-	{"file": "old_store", "scale": 0.86, "turn": 0.0, "width": 7.4, "board": Vector3(6.6, 0.98, 0.0), "at": 2.98},
+	{"file": "old_store", "scale": 0.86, "turn": 0.0, "width": 7.4, "board": Vector3(6.7, 1.35, 0.0), "at": 2.86},
 	{"file": "asian_shop", "scale": 1.5, "turn": 0.0, "width": 4.7, "board": Vector3(4.4, 1.0, 0.0), "at": 3.88},
 	{"file": "shutter_shop", "scale": 0.8, "turn": -PI * 0.5, "width": 5.2, "board": Vector3(4.5, 1.7, 0.0), "at": 5.1},
 	{"file": "shop_house", "scale": 0.82, "turn": 0.0, "width": 6.0, "board": Vector3(4.9, 0.85, 0.0), "at": 3.05},

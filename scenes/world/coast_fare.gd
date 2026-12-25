@@ -9,8 +9,10 @@ const BAY_HALF_WIDTH := 0.75
 const BAY_HALF_LENGTH := 3.0
 const PASSENGER_SPEED := 1.35
 const PASSENGER_MODEL := preload("res://assets/characters/passenger/passenger.glb")
+const PLAIN := {"model": PASSENGER_MODEL, "scale": 0.455, "idle": &"Idle", "walk": &"Walk"}
 const DOOR_LATCH := preload("res://assets/audio/coast/door.ogg")
 
+var look := PLAIN
 var stage := Stage.PICKUP
 var balance := 0
 var fare := FARE
@@ -41,8 +43,8 @@ func configure(pickup: Transform3D, dropoff: Transform3D) -> void:
 	dropoff_marker.hide()
 	waiting_at = pickup * Vector3(2.55 * pickup_side, -0.045, -1.1)
 	exit_at = dropoff * Vector3(-3.7, -0.015, -2.4)
-	var character := PASSENGER_MODEL.instantiate() as Node3D
-	character.scale = Vector3.ONE * 0.455
+	var character := (look.model as PackedScene).instantiate() as Node3D
+	character.scale = Vector3.ONE * float(look.scale)
 	passenger = Node3D.new()
 	passenger.name = "Passenger"
 	passenger.position = waiting_at
@@ -50,9 +52,9 @@ func configure(pickup: Transform3D, dropoff: Transform3D) -> void:
 	add_child(passenger)
 	passenger.add_child(character)
 	animation = character.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	for clip in [&"Idle", &"Walk"]:
+	for clip: StringName in [look.idle, look.walk]:
 		animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	animation.play(&"Idle")
+	animation.play(look.idle)
 	door = AudioStreamPlayer3D.new()
 	door.stream = DOOR_LATCH
 	door.unit_size = 4.0
@@ -120,12 +122,12 @@ func move_passenger(target: Vector3, delta: float) -> bool:
 	if offset.length() > 0.02:
 		passenger.rotation.y = lerp_angle(passenger.rotation.y, atan2(offset.x, offset.z), minf(1.0, 12.0 * delta))
 		passenger.position = passenger.position.move_toward(target, PASSENGER_SPEED * delta)
-		if animation.current_animation != &"Walk":
-			animation.play(&"Walk", 0.16)
+		if animation.current_animation != look.walk:
+			animation.play(look.walk, 0.16)
 	if passenger.position.distance_to(target) > 0.02:
 		return false
-	if animation.current_animation != &"Idle":
-		animation.play(&"Idle", 0.16)
+	if animation.current_animation != look.idle:
+		animation.play(look.idle, 0.16)
 	return true
 
 

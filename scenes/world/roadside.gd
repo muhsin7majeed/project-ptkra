@@ -21,6 +21,7 @@ const POLE_STEP := 13
 
 var world: Node3D
 var layout: RefCounted
+var scooters: Array[Vector3] = []
 var board_paints: Array[StandardMaterial3D] = []
 
 
@@ -70,6 +71,17 @@ func in_town(index: int, margin := 0) -> bool:
 	for town in TOWNS:
 		if index >= town.from - margin and index <= town.to + margin:
 			return true
+	return false
+
+
+# Shop streets keep their footpaths free of plants.
+func on_footpath(site: Vector3) -> bool:
+	var i: int = layout.nearest_index(site)
+	var away: Vector3 = site - layout.ring[i]
+	var side := signf(away.dot(layout.lateral(layout.ring, i, true)))
+	for town in TOWNS:
+		if i >= town.from - 1 and i <= town.to + 1 and (town.side == 0 or side == float(town.side)):
+			return Vector2(away.x, away.z).length() < road_edge(i, side) + FOOTPATH + 1.0
 	return false
 
 
@@ -353,6 +365,10 @@ func build_waterfront() -> void:
 			part.visibility_range_end = 170.0
 
 
+func scooter_near(spot: Vector3) -> bool:
+	return scooters.any(func(at: Vector3) -> bool: return at.distance_to(spot) < 2.4)
+
+
 # Scooters stand outside some shops.
 func park_scooters() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -367,6 +383,7 @@ func park_scooters() -> void:
 			var scooter := preload("res://assets/environment/props/old_scooter.glb").instantiate() as Node3D
 			spot.y = layout.ring[i].y + 0.05
 			var facing := atan2(across.x, across.z) + PI + rng.randf_range(-0.45, 0.45)
+			scooters.append(spot)
 			scooter.transform = Transform3D(Basis(Vector3.UP, facing).scaled(Vector3.ONE * 0.0063), spot)
 			add_child(scooter)
 			for part: MeshInstance3D in scooter.find_children("*", "MeshInstance3D", true, false):

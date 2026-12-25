@@ -53,7 +53,7 @@ func dress(owner_world: Node3D) -> void:
 # Anything that changes where plants or homes go.
 static func stamp() -> String:
 	var parts := ""
-	for file in ["res://assets/maps/north_alappuzha/lanes.json", "res://scenes/world/grove.gd", "res://scenes/world/plant_kit.gd", "res://scenes/world/north_layout.gd", "res://scenes/world/roadside.gd", "res://scenes/world/north_pickup_detail.gd", "res://scenes/world/kanakaalipalam.gd"]:
+	for file in ["res://assets/maps/north_alappuzha/lanes.json", "res://scenes/world/grove.gd", "res://scenes/world/plant_kit.gd", "res://scenes/world/career_stops.gd", "res://scenes/world/north_layout.gd", "res://scenes/world/roadside.gd", "res://scenes/world/north_pickup_detail.gd", "res://scenes/world/kanakaalipalam.gd"]:
 		parts += FileAccess.get_md5(file)
 	return parts.md5_text()
 
@@ -348,6 +348,8 @@ func plant_edges() -> void:
 
 
 func add(kind: String, site: Vector3, size: float, rng: RandomNumberGenerator) -> void:
+	if world.get_node("Roadside").on_footpath(site):
+		return
 	var range_of: Vector2 = Kit.KINDS[kind].height
 	var tall := lerpf(range_of.x, range_of.y, size)
 	var basis := Basis(Vector3.UP, rng.randf_range(0.0, TAU)) * Basis(Vector3.RIGHT, rng.randf_range(-0.05, 0.05))

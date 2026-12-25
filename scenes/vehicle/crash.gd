@@ -19,6 +19,7 @@ var resting := 0.0
 var since_bump := 0.0
 var bumps := 0
 var history: Array[Dictionary] = []
+var total := 0
 
 
 func setup(owner_car: RigidBody3D, view: Camera3D) -> void:
@@ -112,6 +113,7 @@ func hit(at: Vector3, normal: Vector3, strength: float, other: Object = null) ->
 	if camera and camera.has_method("shake"):
 		camera.shake(shake, randf_range(13.0, 27.0))
 	history.append({"sounds": used, "sparks": sparks, "shake": shake})
+	total += 1
 	if history.size() > 24:
 		history.pop_front()
 	struck.emit(other as Node, strength)

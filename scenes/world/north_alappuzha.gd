@@ -11,6 +11,8 @@ const PickupDetail := preload("res://scenes/world/north_pickup_detail.gd")
 # Road samples for the pickup and drop-off of each fare, in travel order.
 const FARE_STOPS := [35, 383, 742, 1919]
 const CAREER_PICKUP := 78
+const Stops := preload("res://scenes/world/career_stops.gd")
+const RoadMap := preload("res://scenes/world/road_map.gd")
 const COAST_DETAIL_END := 468
 const POCKET_DROPOFF := 20
 const POCKET_HALF_WIDTH := 2.05
@@ -30,6 +32,9 @@ var registration_bay: Transform3D
 var registration_marker: Node3D
 var registration_stop_time := 0.0
 var layout := Layout.new()
+var roads: RoadMap
+var career_bays: Array[Transform3D] = []
+var widened: Array[int] = []
 var box := BoxMesh.new()
 var random := RandomNumberGenerator.new()
 
@@ -45,8 +50,13 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	random.seed = 447
 	layout.load_network()
+	widened.assign(FARE_STOPS)
 	if career_mode:
 		layout.load_surroundings()
+		for stop in Stops.ring_stops():
+			if not stop in widened:
+				widened.append(stop)
+		career_bays = Stops.bays(self)
 	build_terrain()
 	build_network()
 	build_pocket_roads()
@@ -78,6 +88,9 @@ func _ready() -> void:
 		add_child(worn)
 		worn.dig(self)
 		build_streetlights()
+		var strollers := preload("res://scenes/world/strollers.gd").new()
+		add_child(strollers)
+		strollers.setup(self)
 		weather = Weather.new(self)
 	place_car()
 	if career_mode:
@@ -159,19 +172,21 @@ func enable_fares() -> void:
 	needs_registration = false
 	if is_instance_valid(registration_marker):
 		registration_marker.queue_free()
+	if career_mode:
+		var jobs := preload("res://scenes/world/career_fares.gd").new()
+		jobs.name = "TaxiFares"
+		jobs.fare_paid.connect(fare_paid.emit)
+		add_child(jobs)
+		jobs.open(self)
+		return
 	var bays: Array[Transform3D] = []
-	var stops := FARE_STOPS.duplicate()
-	if career_mode:
-		stops[0] = CAREER_PICKUP
-	for stop: int in stops:
+	for stop: int in FARE_STOPS:
 		bays.append(bay_at(stop))
-	if career_mode:
-		bays[1] = pocket_dropoff_bay()
 	var fares := Fares.new()
 	fares.name = "TaxiFares"
 	fares.fare_paid.connect(fare_paid.emit)
 	add_child(fares)
-	fares.setup(bays, layout.ring, layout.connector, [layout.coastal_pocket, layout.gravel_spur], career_mode)
+	fares.setup(bays, layout.ring, layout.connector, [layout.coastal_pocket, layout.gravel_spur])
 
 
 func advance_registration(point: Vector3, speed: float, delta: float) -> void:
@@ -446,11 +461,14 @@ func road_quad(mesh: SurfaceTool, vertices: Array[Vector3], tint: Color, start: 
 		mesh.add_vertex(vertices[corner])
 
 
+func road_map() -> RoadMap:
+	if roads == null:
+		roads = RoadMap.new(layout)
+	return roads
+
+
 func fare_extension(index: int) -> float:
-	var career_distance := layout.wrapped_distance(CAREER_PICKUP, index)
-	if career_mode and career_distance < 16.0:
-		return 5.9 * (1.0 - smoothstep(5.0, 16.0, career_distance))
-	for stop: int in FARE_STOPS:
+	for stop in widened:
 		var distance := layout.wrapped_distance(stop, index)
 		if distance < 16.0:
 			return 5.9 * (1.0 - smoothstep(5.0, 16.0, distance))
@@ -458,9 +476,7 @@ func fare_extension(index: int) -> float:
 
 
 func near_fare_stop(index: int) -> bool:
-	if career_mode and layout.wrapped_distance(CAREER_PICKUP, index) < 19.0:
-		return true
-	for stop: int in FARE_STOPS:
+	for stop in widened:
 		if layout.wrapped_distance(stop, index) < 19.0:
 			return true
 	return false

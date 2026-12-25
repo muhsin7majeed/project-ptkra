@@ -34,7 +34,7 @@ func run() -> void:
 		for z: float in [-2.0, 2.0]:
 			check(ground_at(world, drop * Vector3(x, 0.0, z)) == &"CoastalPocketRoad", "The career drop-off must park on the side road.")
 	check(world.get_node("GravelSpur").get_meta(&"grip") < 0.8, "The gravel spur must have loose grip.")
-	check(world.get_node("TaxiFares").map.branches.size() == 2, "The route map must show both branches.")
+	check(world.road_map().roads.size() == 4, "The route map must show both branches.")
 	if not failed:
 		print("Pocket roads check passed (junctions, road support, gravel turnaround, coastal fare bay and map).")
 	quit(int(failed))
