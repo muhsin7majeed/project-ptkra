@@ -1,6 +1,5 @@
 extends "res://scenes/world/kanakaalipalam.gd"
 
-const OLD := preload("res://assets/environment/thottappally/indian_house_old.glb")
 const Shops := preload("res://scenes/world/shop_row.gd")
 
 # Shop streets, placed where the map has clusters of shops. Side 0 is both sides.
@@ -17,8 +16,6 @@ const TOWNS: Array[Dictionary] = [
 	{"name": "NH66Stop", "from": 1905, "to": 1934, "side": 0},
 	{"name": "ThottappallyNH66", "from": 2188, "to": 2208, "side": -1},
 ]
-const FIRST := 470
-const Grove := preload("res://scenes/world/grove.gd")
 const FOOTPATH := 1.9
 const POLE_STEP := 13
 
@@ -40,7 +37,6 @@ func dress(owner_world: Node3D) -> void:
 		driveways.append_array(world.get_node(part).driveways)
 	build_towns()
 	add_obstacles(self)
-	build_homes()
 	obstacles.clear()
 	obstacle_cells.clear()
 	for part in [world.get_node("FirstPickupDetail"), world.get_node("Kanakaalipalam"), self]:
@@ -50,7 +46,6 @@ func dress(owner_world: Node3D) -> void:
 	build_poles()
 	build_river_banks()
 	build_waterfront()
-	plant_loop()
 
 
 # One lamp per 48 m of street. Compatibility lights at most eight per mesh.
@@ -157,46 +152,6 @@ func build_footpath(row: Node3D, from: int, to: int, side: int) -> void:
 	world.finish(paving, "%sFootpath%d" % [row.name, side])
 	world.batch(world.box, world.paint(Color("d9d5c6")), kerbs)
 	world.batch(world.box, world.paint(Color("3a3d3b")), dark_kerbs)
-
-
-func build_homes() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1201
-	var entries: Array = []
-	var taken: Array[Vector3] = []
-	var models: Array[PackedScene] = [HOUSE, COTTAGE, TILED, OLD, COTTAGE, HOUSE, TILED, BRICK, KIOSK]
-	for i in range(FIRST, layout.ring.size() - 14, 5):
-		for side: int in [1, -1]:
-			var index := i + (0 if side > 0 else 2)
-			var model: PackedScene = models[rng.randi() % models.size()]
-			var setback := rng.randf_range(10.0, 14.5) if model != KIOSK else rng.randf_range(5.5, 7.0)
-			var skip := rng.randf() < (0.35 if layout.kind[index] == 1 else 0.5)
-			if skip or in_town(index, 4) or leaves_loop(index, 12.0) or world.near_fare_stop(index) or layout.ring[index].y > 0.25:
-				continue
-			var across: Vector3 = layout.lateral(layout.ring, index, true) * side
-			var site: Vector3 = layout.ring[index] + across * (layout.widths[index] + setback)
-			site.y = world.LAND_Y
-			var free := is_clear(world, site, 5.2) and not Grove.covers(site)
-			for corner: Vector3 in [across * 6.0, across * -5.0, across.cross(Vector3.UP) * 6.0, across.cross(Vector3.UP) * -6.0]:
-				free = free and not layout.is_wet(Vector2(site.x + corner.x, site.z + corner.z))
-			for other in taken:
-				free = free and other.distance_to(site) > 14.0
-			if free:
-				taken.append(site)
-				entries.append([index, side * (layout.widths[index] + setback), model])
-	build_lots(layout, world.LAND_Y, entries, false, "Homes")
-	# The scanned house is darker than its neighbours.
-	var plaster: BaseMaterial3D
-	for lot: Node3D in $Homes.get_children():
-		if lot.get_child(0).scene_file_path != OLD.resource_path:
-			continue
-		for part: MeshInstance3D in lot.get_child(0).find_children("*", "MeshInstance3D", true, false):
-			if plaster == null:
-				plaster = part.get_active_material(0).duplicate()
-				plaster.albedo_color = Color(1.9, 1.85, 1.75)
-				plaster.roughness = 0.95
-				plaster.metallic = 0.0
-			part.material_override = plaster
 
 
 func build_median() -> void:
@@ -333,10 +288,6 @@ func shield(index: int) -> void:
 
 func build_river_banks() -> void:
 	var mud: SurfaceTool = world.branch_surface(preload("res://assets/environment/first_pickup/gravel_road_diff_1k.jpg"), Color("8d8062"), 2.0)
-	var palms: Array[Transform3D] = []
-	var reeds: Array[Transform3D] = []
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 332
 	for water: PackedVector2Array in [layout.river] + layout.backwaters:
 		var count := water.size()
 		var flip := -1.0 if Geometry2D.is_polygon_clockwise(water) else 1.0
@@ -357,20 +308,7 @@ func build_river_banks() -> void:
 				if layout.ring[layout.nearest_index(Vector3(a.x, 0, a.y))].distance_to(Vector3(a.x, 0, a.y)) > 7.0:
 					for j in 2:
 						world.quad(mud, rows[0][j], rows[0][j + 1], rows[1][j + 1], rows[1][j])
-			var walked := rng.randf_range(0.0, 7.0)
-			while walked < length:
-				var spot := a.lerp(b, walked / length) + outward * rng.randf_range(2.0, 6.5)
-				walked += rng.randf_range(4.0, 11.0)
-				var base := Vector3(spot.x, world.LAND_Y, spot.y)
-				if base.distance_to(layout.ring[layout.nearest_index(base)]) > 240.0 or not is_clear(world, base, 1.5) or in_view(base):
-					continue
-				var turn := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
-				if rng.randf() < 0.6:
-					palms.append(Transform3D((turn * Basis(Vector3.FORWARD, 0.16)).scaled_local(Vector3.ONE * rng.randf_range(7.5, 12.0) * PALM_SCALE), base))
-				else:
-					reeds.append(Transform3D(turn.scaled_local(Vector3.ONE * rng.randf_range(0.01, 0.017)), base))
 	world.finish(mud, "RiverBanks")
-	batch_plants(palms, [], reeds)
 
 
 # Painted guard stones on the sea side, and country boats on nearby water.
@@ -422,72 +360,3 @@ func canoe() -> ArrayMesh:
 		world.quad(hull, Vector3(-0.55, 0.4, z), Vector3(0.55, 0.4, z), Vector3(0.55, 0.4, z + 0.22), Vector3(-0.55, 0.4, z + 0.22))
 	hull.generate_normals()
 	return hull.commit()
-
-
-# Keep the existing sea openings and pond views, and leave finished areas alone.
-func in_view(base: Vector3) -> bool:
-	return Grove.covers(base) or world.open_coast(base) or in_any(world.get_node("Kanakaalipalam").views, base)
-
-
-func plant_loop() -> void:
-	var rng := RandomNumberGenerator.new()
-	var palms: Array[Transform3D] = []
-	var canopy: Array[Transform3D] = []
-	var shrubs: Array[Transform3D] = []
-	var bananas: Array[Transform3D] = []
-	var grass: Array[Transform3D] = []
-	for i in range(10, layout.ring.size() - 10, 4):
-		var across: Vector3 = layout.lateral(layout.ring, i, true)
-		var coast := i < FIRST
-		var town := in_town(i, 1)
-		for side: int in [-1, 1]:
-			rng.seed = 90210 + 7 * i + side
-			# The sea and the estuary stay visible from the coastal road.
-			if coast and side < 0 and i < layout.junctions[1]:
-				continue
-			var edge := road_edge(i, side)
-			# Broad trees make the middle layer, just behind walls and shops.
-			for k in 2:
-				var size := rng.randf_range(0.62, 1.05)
-				var shade: Vector3 = layout.ring[i] + across * side * (edge + (rng.randf_range(13.5, 24.0) if town else rng.randf_range(4.6, 30.0))) + across.cross(Vector3.UP) * rng.randf_range(-4.0, 4.0)
-				shade.y = world.LAND_Y
-				if rng.randf() < 0.62 and is_clear(world, shade, 2.6 * size) and not in_view(shade):
-					canopy.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3.ONE * size), shade))
-			if not coast:
-				for k in 2:
-					var base: Vector3 = layout.ring[i] + across * side * (edge + rng.randf_range(12.0 if town else 3.4, 34.0)) + across.cross(Vector3.UP) * rng.randf_range(-4.0, 4.0)
-					base.y = world.LAND_Y
-					if is_clear(world, base, 1.4) and not in_view(base):
-						var turn := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
-						palms.append(Transform3D((turn * Basis(Vector3.FORWARD, rng.randf_range(-0.12, 0.12))).scaled_local(Vector3.ONE * rng.randf_range(7.0, 12.5) * PALM_SCALE), base))
-			if town:
-				continue
-			for k in 3:
-				var low: Vector3 = layout.ring[i] + across * side * (edge + rng.randf_range(1.6, 7.0)) + across.cross(Vector3.UP) * rng.randf_range(-4.0, 4.0)
-				low.y = world.LAND_Y
-				if is_clear(world, low, 0.8) and not in_view(low):
-					shrubs.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3.ONE * rng.randf_range(0.007, 0.013)), low))
-			if not coast:
-				for k in 5:
-					var tuft: Vector3 = layout.ring[i] + across * side * (edge + rng.randf_range(0.2, 3.0)) + across.cross(Vector3.UP) * rng.randf_range(-4.4, 4.4)
-					tuft.y = world.LAND_Y
-					if is_clear(world, tuft, 0.0):
-						grass.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3.ONE * rng.randf_range(0.7, 1.4)), tuft))
-	for lot: Node3D in $Homes.get_children():
-		rng.seed = hash(str(lot.name))
-		for corner: Vector3 in [Vector3(-6.4, 0, 1.0), Vector3(6.6, 0, -1.5), Vector3(4.6, 0, -7.4)]:
-			var base := lot.transform * corner
-			if is_clear(world, base, 1.4):
-				bananas.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3.ONE * rng.randf_range(0.6, 0.9)), base))
-	for shrub in garden_shrubs:
-		if is_clear(world, shrub.origin, 0.0):
-			shrubs.append(shrub)
-	batch_plants(palms, canopy, shrubs)
-	world.batch_groves("InlandBanana", preload("res://assets/environment/kanakaalipalam/banana01.obj"), world.foliage(preload("res://assets/environment/kanakaalipalam/banana01.png"), Color.WHITE, 0.16), bananas)
-	world.batch_grass("InlandGrass", world.foliage(GRASS, Color("d0d5b4"), 0.42), grass)
-
-
-func batch_plants(palms: Array[Transform3D], canopy: Array[Transform3D], shrubs: Array[Transform3D]) -> void:
-	world.batch_groves("InlandPalms", preload("res://assets/environment/first_pickup/palm_tree.obj"), world.foliage(preload("res://assets/environment/first_pickup/palm_tree.png")), palms)
-	world.batch_groves("InlandCanopy", preload("res://assets/environment/kanakaalipalam/ciaba_tree01.obj"), world.foliage(preload("res://assets/environment/kanakaalipalam/ciaba_tree01.png"), Color.WHITE, 0.39), canopy)
-	world.batch_groves("InlandShrubs", preload("res://assets/environment/first_pickup/trop_shrub_05.obj"), world.foliage(preload("res://assets/environment/first_pickup/trop_shrub_05.png"), Color("b0c59c")), shrubs)

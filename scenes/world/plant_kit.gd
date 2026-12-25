@@ -5,11 +5,11 @@ const FOLDER := "res://assets/environment/plants/"
 const SHADER := preload("res://scenes/world/foliage.gdshader")
 # File, real height range in metres, near range, whether a far picture exists, shader settings.
 const KINDS := {
-	"shade": {"file": "anime_tree_2", "height": Vector2(7.0, 11.0), "near": 62.0, "far": true, "painted": true, "low": Color("2b4a1c"), "high": Color("8aa83c"), "cutoff": 0.5, "sway": 0.012},
-	"tall": {"file": "anime_tree_1", "height": Vector2(9.0, 14.0), "near": 62.0, "far": true, "painted": true, "low": Color("22431f"), "high": Color("6d9a3a"), "cutoff": 0.5, "sway": 0.014},
-	"palm": {"file": "coconut_low", "height": Vector2(9.0, 14.0), "near": 62.0, "far": true, "cutoff": 0.42, "sway": 0.03, "tint": Color(0.62, 0.82, 0.55)},
-	"bush": {"file": "stylized_bush", "height": Vector2(0.9, 2.0), "near": 60.0, "cutoff": 0.4, "sway": 0.02},
-	"shrub": {"file": "shrub_lemedesign", "height": Vector2(1.2, 2.6), "near": 65.0, "cutoff": 0.3, "sway": 0.03, "tint": Color(0.62, 0.78, 0.7)},
+	"shade": {"file": "anime_tree_2", "height": Vector2(7.0, 11.0), "near": 54.0, "far": true, "painted": true, "low": Color("2b4a1c"), "high": Color("8aa83c"), "cutoff": 0.5, "sway": 0.012},
+	"tall": {"file": "anime_tree_1", "height": Vector2(9.0, 14.0), "near": 54.0, "far": true, "painted": true, "low": Color("22431f"), "high": Color("6d9a3a"), "cutoff": 0.5, "sway": 0.014},
+	"palm": {"file": "coconut_low", "height": Vector2(9.0, 14.0), "near": 54.0, "far": true, "cutoff": 0.42, "sway": 0.03, "tint": Color(0.62, 0.82, 0.55)},
+	"bush": {"file": "stylized_bush", "height": Vector2(0.9, 2.0), "near": 50.0, "cutoff": 0.4, "sway": 0.02},
+	"shrub": {"file": "shrub_lemedesign", "height": Vector2(1.2, 2.6), "near": 54.0, "cutoff": 0.3, "sway": 0.03, "tint": Color(0.62, 0.78, 0.7)},
 	"broadleaf": {"file": "broadleaf_plant", "height": Vector2(0.8, 1.5), "near": 40.0, "cutoff": 0.4, "sway": 0.03, "tint": Color(0.55, 0.78, 0.6)},
 	"fern": {"file": "fern_grass", "height": Vector2(0.5, 1.0), "near": 40.0, "cutoff": 0.5, "sway": 0.03},
 	"flowers": {"file": "flower_bushes", "height": Vector2(1.1, 1.9), "near": 50.0, "cutoff": 0.4, "sway": 0.02},
@@ -57,10 +57,12 @@ static func flatten(info: Dictionary) -> ArrayMesh:
 	return result
 
 
-static func material(info: Dictionary, picture: Texture2D) -> ShaderMaterial:
+static func material(info: Dictionary, picture: Texture2D, mode := 1) -> ShaderMaterial:
 	var leaves := ShaderMaterial.new()
 	leaves.shader = SHADER
 	leaves.set_shader_parameter("picture", picture)
+	leaves.set_shader_parameter("reach_mode", mode)
+	leaves.set_shader_parameter("reach", info.near)
 	leaves.set_shader_parameter("cutoff", info.get("cutoff", 0.45))
 	leaves.set_shader_parameter("sway", info.get("sway", 0.02))
 	var tint: Color = info.get("tint", Color.WHITE)
@@ -73,8 +75,8 @@ static func material(info: Dictionary, picture: Texture2D) -> ShaderMaterial:
 
 
 # Two crossed pictures of the same plant.
-static func far_mesh(kind: String) -> ArrayMesh:
-	var key := kind + "_far"
+static func far_mesh(kind: String, shadow := false) -> ArrayMesh:
+	var key := kind + ("_shadow" if shadow else "_far")
 	if meshes.has(key):
 		return meshes[key]
 	var shape := SurfaceTool.new()
@@ -92,6 +94,6 @@ static func far_mesh(kind: String) -> ArrayMesh:
 	info.painted = false
 	info.erase("tint")
 	info.cutoff = 0.4
-	result.surface_set_material(0, material(info, load(FOLDER + kind + "_far.png")))
+	result.surface_set_material(0, material(info, load(FOLDER + kind + "_far.png"), 0 if shadow else 2))
 	meshes[key] = result
 	return result

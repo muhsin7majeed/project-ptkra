@@ -187,7 +187,7 @@ if len(sys.argv) > 4:
 
 if len(sys.argv) > 5:
     # Small roads in the finished areas, cut at every junction so joins are always ends.
-    AREAS = [(76.3880, 9.2935, 76.3995, 9.3050), (76.3795, 9.3045, 76.3901, 9.3161)]
+    AREAS = [(76.3880, 9.2935, 76.3995, 9.3050), (76.3795, 9.3045, 76.3901, 9.3161), (76.3901, 9.2972, 76.4345, 9.3158)]
     SCALE = 0.365
 
     def in_areas(point):
@@ -206,7 +206,7 @@ if len(sys.argv) > 5:
 
     kinds = {'residential', 'unclassified', 'living_street', 'track', 'service'}
     have = set(coast) | set(backwater) | set(highway) | set(connector) | set(coastal_pocket) | set(gravel_spur)
-    taken = set(coast_pocket_way for coast_pocket_way in (799271308, 956609041, 802169798))
+    taken = {799271308, 956609041, 802169798} | {road['way'] for road in side_roads}
     chosen = {}
     for ref, way in sorted(ways.items()):
         tags = way.get('tags', {})
@@ -233,14 +233,36 @@ if len(sys.argv) > 5:
         offset = abs((spot[0] - other[0]) * other[3] - (spot[1] - other[1]) * other[2])
         return close and offset > 4.0 and abs(spot[2] * other[2] + spot[3] * other[3]) > 0.8
 
-    laid = trail(coast) + trail(backwater) + trail(highway) + trail(coastal_pocket)
+    # Filed by cell, so each spot is only compared with its neighbours.
+    laid = {}
+
+    def lay(spots):
+        for spot in spots:
+            laid.setdefault((int(spot[0] // GAP), int(spot[1] // GAP)), []).append(spot)
+
+    def neighbours(spot):
+        x, y = int(spot[0] // GAP), int(spot[1] // GAP)
+        return (other for i in (-1, 0, 1) for j in (-1, 0, 1) for other in laid.get((x + i, y + j), ()))
+
+    def inside(spot, outline):
+        result = False
+        for a, b in zip(outline, outline[1:] + outline[:1]):
+            if (a[1] > spot[1]) != (b[1] > spot[1]) and spot[0] < (b[0] - a[0]) * (spot[1] - a[1]) / (b[1] - a[1]) + a[0]:
+                result = not result
+        return result
+
+    bank = [metres(i) for i in river]
+    for road in (coast, backwater, highway, connector, coastal_pocket, gravel_spur):
+        lay(trail(road))
     roomy = set()
     for ref in sorted(chosen, key=lambda ref: -len(trail(chosen[ref]))):
         spots = trail(chosen[ref])
-        crowded = sum(any(beside(spot, other) for other in laid) for spot in spots)
-        if crowded <= 0.4 * len(spots):
+        crowded = sum(any(beside(spot, other) for other in neighbours(spot)) for spot in spots)
+        # Streets that cross the river need a bridge the game doesn't have.
+        wet = sum(inside(spot, bank) for spot in spots)
+        if crowded <= 0.4 * len(spots) and wet < 5:
             roomy.add(ref)
-            laid += spots
+            lay(spots)
     chosen = {ref: ids for ref, ids in chosen.items() if ref in roomy}
     uses = {}
     for ids in chosen.values():
@@ -278,6 +300,17 @@ if len(sys.argv) > 5:
         # Middle, longest edge direction and size of each mapped building.
         'buildings': [],
     }
+    # Paddies and farmland stay open.
+    lanes['fields'] = []
+    for ref, way in sorted(ways.items()):
+        tags = way.get('tags', {})
+        if way['nodes'][0] != way['nodes'][-1] or ref in {item['way'] for item in scenery['paddies']}:
+            continue
+        if tags.get('landuse') in ('paddy', 'farmland', 'meadow', 'recreation_ground') or tags.get('natural') in ('grassland',):
+            outline = coordinates(way['nodes'][:-1])
+            if any(in_areas(p) for p in outline):
+                lanes['fields'].append({'way': ref, 'wet': tags.get('landuse') == 'paddy' or tags.get('natural') == 'wetland', 'points': outline})
+                lanes['ways'][str(ref)] = way['version']
     for ref, way in sorted(ways.items()):
         if 'building' not in way.get('tags', {}) or way['nodes'][0] != way['nodes'][-1]:
             continue

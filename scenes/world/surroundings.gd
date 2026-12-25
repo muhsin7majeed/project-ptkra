@@ -1,7 +1,6 @@
 extends Node3D
 
 const Village := preload("res://scenes/world/kanakaalipalam.gd")
-const Grove := preload("res://scenes/world/grove.gd")
 const POND_Y := 0.05
 const WALL_HEIGHT := 8.0
 
@@ -22,7 +21,6 @@ func build() -> void:
 	build_spillway_bridge()
 	build_blocks()
 	build_boundary()
-	plant_roads()
 
 
 func build_water() -> void:
@@ -179,42 +177,3 @@ func on_road(point: Vector2) -> bool:
 		if point.distance_to(Vector2(points[i].x, points[i].z)) < road.half_width + 2.4:
 			return true
 	return false
-
-
-func plant_roads() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 66
-	var palms: Array[Transform3D] = []
-	var canopy: Array[Transform3D] = []
-	for road: Dictionary in layout.exits + layout.side_roads:
-		var points: PackedVector3Array = road.points
-		for i in range(6, points.size(), 5):
-			if points[i].y > 0.3:
-				continue
-			var across: Vector3 = layout.lateral(points, i, false)
-			for side: float in [-1.0, 1.0]:
-				var base: Vector3 = points[i] + across * side * (road.half_width + rng.randf_range(3.5, 18.0))
-				base.y = world.LAND_Y
-				var turn := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
-				var height := rng.randf_range(7.0, 12.5)
-				var broad := rng.randf() < 0.3
-				if not clear_of_roads(base) or layout.is_wet(Vector2(base.x, base.z)) or base.x < layout.shore_x(base.z) + 6.0:
-					continue
-				if broad:
-					canopy.append(Transform3D(turn.scaled_local(Vector3.ONE * height / 12.5), base))
-				else:
-					palms.append(Transform3D(turn.scaled_local(Vector3.ONE * height * Village.PALM_SCALE), base))
-	world.batch_groves("EdgePalms", preload("res://assets/environment/first_pickup/palm_tree.obj"), world.foliage(preload("res://assets/environment/first_pickup/palm_tree.png")), palms)
-	world.batch_groves("EdgeCanopy", preload("res://assets/environment/kanakaalipalam/ciaba_tree01.obj"), world.foliage(preload("res://assets/environment/kanakaalipalam/ciaba_tree01.png"), Color.WHITE, 0.39), canopy)
-
-
-func clear_of_roads(base: Vector3) -> bool:
-	var near: int = layout.nearest_index(base)
-	if base.distance_to(layout.ring[near]) < layout.widths[near] + world.fare_extension(near) + 3.5 or world.near_coastal_lot(base):
-		return false
-	if layout.lane_gap(base) < layout.LANE_HALF_WIDTH + 2.0 or Grove.covers(base):
-		return false
-	for road: Dictionary in layout.exits + layout.side_roads:
-		if base.distance_to(road.points[layout.closest_index(road.points, base)]) < road.half_width + 3.0:
-			return false
-	return true

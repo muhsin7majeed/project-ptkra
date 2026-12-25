@@ -165,6 +165,8 @@ func load_lanes() -> void:
 		points = smooth_path(points, false)
 		for i in points.size():
 			points[i].y = LANE_Y
+		if meets_ramp(points):
+			continue
 		var index := lanes.size()
 		lanes.append({"points": points, "dirt": lane.dirt, "joins": joins, "way": int(lane.way)})
 		for point in points:
@@ -175,6 +177,15 @@ func load_lanes() -> void:
 					if not lane_cells.has(key):
 						lane_cells[key] = PackedVector3Array()
 					lane_cells[key].append(point)
+
+
+# A few streets run into the slope of a bridge, where there is no room beneath.
+func meets_ramp(points: PackedVector3Array) -> bool:
+	for point in points:
+		var i := nearest_index(point)
+		if ring[i].y > 0.3 and ring[i].y < 2.7 and Vector2(ring[i].x - point.x, ring[i].z - point.z).length() < widths[i] + LANE_HALF_WIDTH + 0.6:
+			return true
+	return false
 
 
 # Real lanes hug the bank. Ours are wider for their scale, so step back a little.
@@ -204,11 +215,24 @@ func lane_gap(site: Vector3) -> float:
 
 # Lanes that leave the loop carry the playable area with them.
 func widen_boundary() -> void:
-	for lane in lanes:
-		for part in Geometry2D.offset_polyline(flatten(lane.points), 42.0, Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND):
-			for merged in Geometry2D.merge_polygons(boundary, part):
-				if not Geometry2D.is_polygon_clockwise(merged) and merged.size() >= 3 and area(merged) >= area(boundary):
-					boundary = merged
+	# Some lanes only touch the area through others, so go round until none is left out.
+	for turn in 6:
+		var grew := false
+		for lane in lanes:
+			var leaves := false
+			for point in lane.points:
+				leaves = leaves or not Geometry2D.is_point_in_polygon(Vector2(point.x, point.z), boundary)
+			if not leaves:
+				continue
+			for part in Geometry2D.offset_polyline(flatten(lane.points), 42.0, Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND):
+				for merged in Geometry2D.merge_polygons(boundary, part):
+					if not Geometry2D.is_polygon_clockwise(merged) and area(merged) > area(boundary) + 1.0:
+						boundary = merged
+						grew = true
+		if not grew:
+			break
+	# Leave out the odd lane that still can't be reached from inside.
+	lanes = lanes.filter(func(lane: Dictionary) -> bool: return Array(lane.points).all(func(point: Vector3) -> bool: return Geometry2D.is_point_in_polygon(Vector2(point.x, point.z), boundary)))
 
 
 func area(polygon: PackedVector2Array) -> float:
@@ -266,6 +290,8 @@ func add_shallow(outline: PackedVector2Array) -> void:
 	var margin := 34.0 if i < 530 else 9.0
 	for point in outline:
 		var at := Vector3(point.x, 0, point.y)
+		if lane_gap(at) < LANE_HALF_WIDTH + 1.5:
+			return
 		var near := nearest_index(at)
 		if Vector2(ring[near].x, ring[near].z).distance_to(point) < margin or point.x < shore_x(point.y) + 10.0:
 			return

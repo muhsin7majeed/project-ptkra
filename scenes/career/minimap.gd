@@ -7,9 +7,12 @@ const REACH := 230.0
 var roads: Array[PackedVector2Array] = []
 var closed_roads: Array[PackedVector2Array] = []
 var lanes: Array[PackedVector2Array] = []
+var lane_bounds: Array[Rect2] = []
 var waters: Array[PackedVector2Array] = []
 var graph := AStar2D.new()
 var lane_ends := {}
+var ring_size := 0
+var minor_size := 0
 var route := PackedVector2Array()
 var target := Vector2.INF
 var pickup := true
@@ -32,10 +35,16 @@ func setup(world: Node3D) -> void:
 		var flat: PackedVector2Array = layout.flatten(line)
 		connect_road(flat, false)
 		roads.append(flat)
+	ring_size = layout.ring.size()
+	minor_size = graph.get_point_count() - ring_size
 	for lane: Dictionary in layout.lanes:
 		var flat: PackedVector2Array = layout.flatten(lane.points)
 		connect_lane(flat, lane.joins)
 		lanes.append(flat)
+		var bounds := Rect2(flat[0], Vector2.ZERO)
+		for point in flat:
+			bounds = bounds.expand(point)
+		lane_bounds.append(bounds.grow(REACH))
 	for road: Dictionary in layout.exits + layout.side_roads:
 		closed_roads.append(layout.flatten(road.points))
 	for outline: PackedVector2Array in [layout.river] + layout.backwaters:
@@ -67,6 +76,13 @@ func connect_road(points: PackedVector2Array, closed: bool) -> void:
 # however close the deck above it is.
 func connect_lane(points: PackedVector2Array, joins: Array[int]) -> void:
 	var first := graph.get_available_point_id()
+	# Lanes can also leave the connector or the two older side lanes.
+	var beside: Array[int] = [-1, -1]
+	for end in 2:
+		var tip := points[0] if end == 0 else points[-1]
+		var near := graph.get_closest_point(tip)
+		if near >= ring_size and near < ring_size + minor_size and graph.get_point_position(near).distance_to(tip) < 4.0:
+			beside[end] = near
 	for i in points.size():
 		graph.add_point(first + i, points[i])
 		if i > 0:
@@ -76,6 +92,8 @@ func connect_lane(points: PackedVector2Array, joins: Array[int]) -> void:
 		if joins[end] >= 0:
 			graph.connect_points(id, joins[end])
 			continue
+		if beside[end] >= 0:
+			graph.connect_points(id, beside[end])
 		var corner := Vector2i((points[0] if end == 0 else points[-1]).round())
 		if lane_ends.has(corner):
 			graph.connect_points(id, lane_ends[corner])
@@ -127,9 +145,12 @@ func draw_face(face: Control) -> void:
 		face.draw_colored_polygon(water, Color("4c8193"))
 	for line in closed_roads:
 		stroke(face, line, here, Color("a9ab9c"), 6.0)
-	for line in lanes:
-		stroke(face, line, here, Color("39423f"), 7.0)
-		stroke(face, line, here, Color("d6cdb2"), 5.0)
+	for i in lanes.size():
+		if lane_bounds[i].has_point(here):
+			stroke(face, lanes[i], here, Color("39423f"), 7.0)
+	for i in lanes.size():
+		if lane_bounds[i].has_point(here):
+			stroke(face, lanes[i], here, Color("d6cdb2"), 5.0)
 	for line in roads:
 		stroke(face, line, here, Color("39423f"), 11.0)
 		stroke(face, line, here, Color("e9e4d2"), 8.0)

@@ -6,8 +6,6 @@ const BENCH := preload("res://assets/environment/kanakaalipalam/bench.obj")
 const GRASS := preload("res://assets/environment/first_pickup/grass_05.png")
 const SCENERY := "res://assets/maps/north_alappuzha/kanakaalipalam_scenery.json"
 const PALM_SCALE := 1.0 / 439.74
-# Stretches of the connector left without trees: open yards, then the fields by NH66.
-const OPENINGS: Array[Vector2i] = [Vector2i(102, 113), Vector2i(186, 198), Vector2i(318, 332), Vector2i(352, 392)]
 
 var ponds: Array[PackedVector2Array] = []
 var views: Array[PackedVector2Array] = []
@@ -55,8 +53,6 @@ func build_connector(world: Node3D) -> void:
 	build_water(world)
 	build_paddy(world)
 	add_obstacles(self)
-	plant_groves(world)
-	plant_verges(world)
 
 
 func add_obstacles(parent: Node) -> void:
@@ -226,88 +222,3 @@ func is_clear(world: Node3D, site: Vector3, padding: float) -> bool:
 		if bounds.grow(padding).has_point(local):
 			return false
 	return true
-
-
-func plant_groves(world: Node3D) -> void:
-	var layout = world.layout
-	var road: PackedVector3Array = layout.connector
-	var rng := RandomNumberGenerator.new()
-	var palms: Array[Transform3D] = []
-	var canopy: Array[Transform3D] = []
-	var bananas: Array[Transform3D] = []
-	var young_bananas: Array[Transform3D] = []
-	var shrubs: Array[Transform3D] = []
-	for i in range(8, road.size() - 8, 5):
-		var open := false
-		for gap in OPENINGS:
-			open = open or (i >= gap.x and i <= gap.y)
-		var across: Vector3 = layout.lateral(road, i, false)
-		for side: int in [-1, 1]:
-			rng.seed = 1986 + 3 * i + side
-			var anchor := road[i] + across * side * (rng.randf_range(48.0, 70.0) if open else rng.randf_range(9.0, 36.0))
-			anchor.y = world.LAND_Y
-			for j in 3:
-				var base := anchor + Vector3(rng.randf_range(-5.5, 5.5), 0, rng.randf_range(-5.5, 5.5))
-				var turn := Basis(Vector3.UP, rng.randf_range(0.0, TAU))
-				var height := rng.randf_range(7.0, 12.5)
-				if in_any(views, base) or not is_clear(world, base, 1.5):
-					continue
-				palms.append(Transform3D((turn * Basis(Vector3.FORWARD, 0.1 * sin(height * 3.0))).scaled_local(Vector3.ONE * height * PALM_SCALE), base))
-				var low := base + turn.z * 1.3
-				if is_clear(world, low, 0.7):
-					shrubs.append(Transform3D(turn.scaled_local(Vector3.ONE * rng.randf_range(0.009, 0.014)), low))
-			var shade := road[i] + across * side * rng.randf_range(17.0, 44.0)
-			shade.y = world.LAND_Y
-			var size := rng.randf_range(0.7, 1.0)
-			if i % 3 == 0 and not open and not in_any(views, shade) and is_clear(world, shade, 4.2 * size):
-				canopy.append(Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3.ONE * size), shade))
-	for lot: Node3D in $Lots.get_children():
-		rng.seed = hash(str(lot.name))
-		for corner: Vector3 in [Vector3(-6.2, 0, 1.0), Vector3(6.4, 0, -1.5), Vector3(-5.0, 0, -6.4), Vector3(4.2, 0, -7.0)]:
-			var base := lot.transform * (corner + Vector3(rng.randf_range(-0.7, 0.7), 0, rng.randf_range(-0.7, 0.7)))
-			var pose := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3.ONE * rng.randf_range(0.6, 0.88)), base)
-			var young := rng.randf() < 0.5
-			if in_any(views, base) or not is_clear(world, base, 1.5):
-				continue
-			(young_bananas if young else bananas).append(pose)
-	for shrub in garden_shrubs:
-		if is_clear(world, shrub.origin, 0.0):
-			shrubs.append(shrub)
-	# Growth on the far bank frames each pond without hiding the water.
-	for pond in ponds:
-		var middle := Vector2.ZERO
-		for corner in pond:
-			middle += corner / pond.size()
-		var from: Vector3 = road[layout.closest_index(road, Vector3(middle.x, 0, middle.y))]
-		var away := (middle - Vector2(from.x, from.z)).normalized()
-		for i in pond.size():
-			var corner := pond[i]
-			if (corner - middle).dot(away) <= 0.0:
-				continue
-			var spot := corner + (corner - middle).normalized() * 1.5
-			var base := Vector3(spot.x, world.LAND_Y, spot.y)
-			if is_clear(world, base, 0.5):
-				shrubs.append(Transform3D(Basis(Vector3.UP, i * 2.4).scaled_local(Vector3.ONE * (0.009 + 0.003 * sin(i * 1.7))), base))
-	world.batch_groves("InlandPalms", preload("res://assets/environment/first_pickup/palm_tree.obj"), world.foliage(preload("res://assets/environment/first_pickup/palm_tree.png")), palms)
-	world.batch_groves("InlandShrubs", preload("res://assets/environment/first_pickup/trop_shrub_05.obj"), world.foliage(preload("res://assets/environment/first_pickup/trop_shrub_05.png"), Color("b0c59c")), shrubs)
-	world.batch_groves("InlandCanopy", preload("res://assets/environment/kanakaalipalam/ciaba_tree01.obj"), world.foliage(preload("res://assets/environment/kanakaalipalam/ciaba_tree01.png"), Color.WHITE, 0.39), canopy)
-	world.batch_groves("InlandBanana", preload("res://assets/environment/kanakaalipalam/banana01.obj"), world.foliage(preload("res://assets/environment/kanakaalipalam/banana01.png"), Color.WHITE, 0.16), bananas)
-	world.batch_groves("InlandYoungBanana", preload("res://assets/environment/kanakaalipalam/banana02.obj"), world.foliage(preload("res://assets/environment/kanakaalipalam/banana02.png"), Color.WHITE, 0.24), young_bananas)
-
-
-func plant_verges(world: Node3D) -> void:
-	var layout = world.layout
-	var road: PackedVector3Array = layout.connector
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 226
-	var clumps: Array[Transform3D] = []
-	for i in range(7, road.size() - 7, 2):
-		var across: Vector3 = layout.lateral(road, i, false)
-		for side: float in [-1.0, 1.0]:
-			for j in 4:
-				var site: Vector3 = road[i] + across * side * (layout.CONNECTOR_HALF_WIDTH + rng.randf_range(1.2, 3.8)) + across.cross(Vector3.UP) * rng.randf_range(-2.0, 2.0)
-				site.y = world.LAND_Y
-				var pose := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled_local(Vector3.ONE * rng.randf_range(0.68, 1.36)), site)
-				if is_clear(world, site, 0.1):
-					clumps.append(pose)
-	world.batch_grass("InlandGrass", world.foliage(GRASS, Color("d0d5b4"), 0.42), clumps)

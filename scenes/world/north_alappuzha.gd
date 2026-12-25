@@ -680,7 +680,7 @@ func batch_groves(label: String, mesh: Mesh, material: Material, transforms: Arr
 		section.name = "%s%d_%d" % [label, cell.x, cell.y]
 		var palms := label in ["PickupPalms", "InlandPalms", "InlandCanopy"]
 		section.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if palms else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		section.visibility_range_end = 260.0 if palms else (75.0 if label.ends_with("Grass") else (90.0 if label == "InlandShrubs" else 135.0))
+		section.visibility_range_end = 150.0 if palms else (75.0 if label.ends_with("Grass") else (90.0 if label == "InlandShrubs" else 135.0))
 		section.visibility_range_end_margin = 12.0
 
 
@@ -758,6 +758,8 @@ func pickup_grass_transforms() -> Array[Transform3D]:
 
 
 func build_field_banks() -> void:
+	if career_mode:
+		return
 	var paddies: Array[Transform3D] = []
 	var plots: Array[Transform3D] = []
 	for z in range(145, 615, 44):

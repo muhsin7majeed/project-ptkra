@@ -23,7 +23,7 @@ func run() -> void:
 	for town: Dictionary in side_scene.TOWNS:
 		check(side_scene.get_node(town.name).count >= 1, "%s has no shops." % town.name)
 	check(side_scene.get_node("Pallana").count >= 12, "Pallana needs a continuous shop street.")
-	check(side_scene.get_node("Homes").get_child_count() > 60, "Too few homes around the loop.")
+	check(world.get_node("Grove").data.homes.size() > 500, "Too few homes around the loop.")
 	# Drive lanes stay clear at bumper height, all the way round.
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
 	var car: RID = world.get_node("Car").get_rid()

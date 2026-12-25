@@ -1,13 +1,19 @@
 extends "res://scenes/world/kanakaalipalam.gd"
 
-# Dense planting and homes for a finished area. Trees stand almost edge to edge,
+# Dense planting and homes for the whole loop. Positions are worked out once by
+# tools/bake_grove.gd; the game loads close detail around the car. Trees stand almost edge to edge,
 # as they do in the aerial view, and greenery reaches the lanes.
 const Kit := preload("res://scenes/world/plant_kit.gd")
-# Finished areas: the Kumarakodi square, then the coast down from Thottappally.
-const AREAS: Array[Rect2] = [Rect2(-70.0, 395.0, 520.0, 475.0), Rect2(-340.0, 4.0, 470.0, 391.0)]
+const Data := preload("res://scenes/world/grove_data.gd")
+const SAVED := "res://assets/maps/north_alappuzha/grove.res"
+# Plants reach this far past the playable edge.
+const SKIRT := 75.0
 const CELL := 36.0
+const FAR_CELL := 144.0
+const LOAD_REACH := 108.0
+const HOME_REACH := 230.0
 const FIRST_HEDGE := 20
-const TREE_STEP := 6.4
+const TREE_STEP := 6.6
 const OLD := preload("res://assets/environment/thottappally/indian_house_old.glb")
 const ASIAN := preload("res://assets/environment/homes/asian_house.glb")
 const SIMPLE := preload("res://assets/environment/homes/indonesian_house.glb")
@@ -20,16 +26,67 @@ var plants := {}
 var clearings := FastNoiseLite.new()
 
 
-static func covers(point: Vector3) -> bool:
-	for area in AREAS:
-		if area.has_point(Vector2(point.x, point.z)):
-			return true
-	return false
+var fields: Array[PackedVector2Array] = []
+var field_bounds: Array[Rect2] = []
+var data: Data
+var car: Node3D
+var chunks := {}
+var homes_out := {}
+var last_spot := Vector3.INF
+var turn := 0
 
 
 func dress(owner_world: Node3D) -> void:
 	world = owner_world
 	layout = world.layout
+	read_fields()
+	build_fields()
+	data = load(SAVED) if ResourceLoader.exists(SAVED) else null
+	# Exported builds hold compiled scripts, so they trust the saved file.
+	if data == null or not OS.has_feature("template") and data.stamp != stamp():
+		push_warning("Plant positions are out of date. Run tools/bake_grove.gd.")
+		data = plan()
+	place_far()
+	car = world.get_node("Car")
+
+
+# Anything that changes where plants or homes go.
+static func stamp() -> String:
+	var parts := ""
+	for file in ["res://assets/maps/north_alappuzha/lanes.json", "res://scenes/world/grove.gd", "res://scenes/world/plant_kit.gd", "res://scenes/world/north_layout.gd", "res://scenes/world/roadside.gd", "res://scenes/world/north_pickup_detail.gd", "res://scenes/world/kanakaalipalam.gd"]:
+		parts += FileAccess.get_md5(file)
+	return parts.md5_text()
+
+
+func read_fields() -> void:
+	var map: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(layout.LANE_DATA))
+	for field: Dictionary in map.fields:
+		var outline: PackedVector2Array = layout.flatten(layout.project_line(field.points))
+		var bounds := Rect2(outline[0], Vector2.ZERO)
+		for point in outline:
+			bounds = bounds.expand(point)
+		fields.append(outline)
+		field_bounds.append(bounds)
+
+
+func in_field(site: Vector3) -> bool:
+	var point := Vector2(site.x, site.z)
+	for i in fields.size():
+		if field_bounds[i].has_point(point) and Geometry2D.is_point_in_polygon(point, fields[i]):
+			return true
+	return false
+
+
+func build_fields() -> void:
+	var crop: SurfaceTool = world.branch_surface(preload("res://assets/environment/thottappally/Grass110.jpg"), Color("a5cf5c"), 4.5)
+	for outline in fields:
+		for index in Geometry2D.triangulate_polygon(outline):
+			crop.add_vertex(Vector3(outline[index].x, world.LAND_Y + 0.018, outline[index].y))
+	world.finish(crop, "MappedFields")
+
+
+# Slow: decides every position. The bake tool saves the result.
+func plan() -> Data:
 	clearings.seed = 66
 	clearings.frequency = 0.018
 	for kind: String in Kit.KINDS:
@@ -37,16 +94,106 @@ func dress(owner_world: Node3D) -> void:
 	for part in ["FirstPickupDetail", "Kanakaalipalam", "Roadside"]:
 		add_obstacles(world.get_node(part))
 		driveways.append_array(world.get_node(part).driveways)
-	build_homes()
+	var result := Data.new()
+	result.stamp = stamp()
+	build_homes(result)
 	plant_trees()
 	plant_edges()
 	for kind: String in plants:
-		batch(kind)
+		for pose: Transform3D in plants[kind]:
+			var row := PackedFloat32Array([pose.basis.x.x, pose.basis.y.x, pose.basis.z.x, pose.origin.x, pose.basis.x.y, pose.basis.y.y, pose.basis.z.y, pose.origin.y, pose.basis.x.z, pose.basis.y.z, pose.basis.z.z, pose.origin.z])
+			file_under(result.near, CELL, kind, pose.origin, row)
+			if Kit.KINDS[kind].get("far", false):
+				file_under(result.far, FAR_CELL, kind, pose.origin, row)
+	return result
 
 
-func build_homes() -> void:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(layout.LANE_DATA))
-	var plots: Array = data.buildings
+func file_under(store: Dictionary, size: float, kind: String, at: Vector3, row: PackedFloat32Array) -> void:
+	var cell := Vector2i(floori(at.x / size), floori(at.z / size))
+	if not store.has(cell):
+		store[cell] = {}
+	if not store[cell].has(kind):
+		store[cell][kind] = PackedFloat32Array()
+	store[cell][kind].append_array(row)
+
+
+# Distant trees for the whole map stay loaded; each is four triangles.
+func place_far() -> void:
+	for cell: Vector2i in data.far:
+		for kind: String in data.far[cell]:
+			var group := patch(self, Kit.far_mesh(kind), data.far[cell][kind])
+			group.visibility_range_end = Kit.FAR_RANGE + FAR_CELL * 0.5
+			group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _process(_delta: float) -> void:
+	if car == null:
+		return
+	var here := car.global_position
+	# After a reset or a new start, fetch everything at once.
+	var jumped := here.distance_to(last_spot) > 40.0
+	last_spot = here
+	# Plants and homes take turns, a little at a time.
+	turn += 1
+	if jumped or turn % 3 == 0:
+		stream_plants(here, 64 if jumped else 2)
+	if jumped or turn % 3 == 1:
+		stream_homes(here, 64 if jumped else 1)
+
+
+func stream_plants(here: Vector3, budget: int) -> void:
+	var middle := Vector2(here.x, here.z)
+	for cell: Vector2i in chunks.keys():
+		if middle.distance_to((Vector2(cell) + Vector2(0.5, 0.5)) * CELL) > LOAD_REACH + CELL:
+			chunks[cell].queue_free()
+			chunks.erase(cell)
+	var span := ceili(LOAD_REACH / CELL)
+	var home := Vector2i(floori(here.x / CELL), floori(here.z / CELL))
+	var wanted: Array[Vector2i] = []
+	for x in range(-span, span + 1):
+		for z in range(-span, span + 1):
+			var cell := home + Vector2i(x, z)
+			if data.near.has(cell) and not chunks.has(cell) and middle.distance_to((Vector2(cell) + Vector2(0.5, 0.5)) * CELL) < LOAD_REACH:
+				wanted.append(cell)
+	if wanted.is_empty():
+		return
+	wanted.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return middle.distance_squared_to((Vector2(a) + Vector2(0.5, 0.5)) * CELL) < middle.distance_squared_to((Vector2(b) + Vector2(0.5, 0.5)) * CELL))
+	for cell in wanted.slice(0, budget):
+		chunks[cell] = grow_chunk(data.near[cell])
+
+
+func grow_chunk(kinds: Dictionary) -> Node3D:
+	var chunk := Node3D.new()
+	add_child(chunk)
+	for kind: String in kinds:
+		var info: Dictionary = Kit.KINDS[kind]
+		var close := patch(chunk, Kit.mesh(kind), kinds[kind])
+		close.visibility_range_end = info.near + CELL * 0.75
+		close.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if info.get("far", false):
+			# The flat picture throws the tree's shadow, at a fraction of the cost.
+			var shade := patch(chunk, Kit.far_mesh(kind, true), kinds[kind])
+			shade.visibility_range_end = info.near + CELL * 0.75
+			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	return chunk
+
+
+func stream_homes(here: Vector3, budget: int) -> void:
+	for i: int in homes_out.keys():
+		if homes_out[i].position.distance_to(here) > HOME_REACH + 40.0:
+			homes_out[i].queue_free()
+			homes_out.erase(i)
+	for i in data.homes.size():
+		if budget <= 0:
+			return
+		if not homes_out.has(i) and data.homes[i].origin.distance_squared_to(here) < HOME_REACH * HOME_REACH:
+			homes_out[i] = place_home(self, HOMES[data.home_kinds[i]], data.homes[i])
+			budget -= 1
+
+
+func build_homes(result: Data) -> void:
+	var map: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(layout.LANE_DATA))
+	var plots: Array = map.buildings
 	plots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.area > b.area)
 	var taken: Array[Vector3] = []
 	var rng := RandomNumberGenerator.new()
@@ -57,8 +204,8 @@ func build_homes() -> void:
 	for plot: Dictionary in plots:
 		var site: Vector3 = layout.project_line([plot.at])[0]
 		site.y = world.LAND_Y
-		var choice: Array = HOMES[rng.randi() % HOMES.size()]
-		if plot.area < 22.0 or not covers(site) or not is_clear(world, site, 5.4) or site.x < layout.shore_x(site.z) + 12.0:
+		var choice := rng.randi() % HOMES.size()
+		if plot.area < 22.0 or in_field(site) or not is_clear(world, site, 5.4) or site.x < layout.shore_x(site.z) + 12.0:
 			continue
 		if taken.any(func(other: Vector3) -> bool: return other.distance_to(site) < 12.5):
 			continue
@@ -68,8 +215,11 @@ func build_homes() -> void:
 		var turn := atan2(plot.edge[0], -plot.edge[1])
 		while absf(angle_difference(turn, atan2(toward.x, toward.z))) > PI * 0.25 + 0.01:
 			turn += PI * 0.5
-		place_home(group, choice, Transform3D(Basis(Vector3.UP, turn), site))
+		result.homes.append(Transform3D(Basis(Vector3.UP, turn), site))
+		result.home_kinds.append(choice)
+		place_home(group, HOMES[choice], result.homes[-1])
 	add_obstacles(group)
+	group.queue_free()
 
 
 func nearest_road(site: Vector3) -> Vector3:
@@ -81,7 +231,7 @@ func nearest_road(site: Vector3) -> Vector3:
 	return best
 
 
-func place_home(group: Node3D, choice: Array, pose: Transform3D) -> void:
+func place_home(group: Node3D, choice: Array, pose: Transform3D) -> Node3D:
 	var lot := Node3D.new()
 	lot.transform = pose
 	group.add_child(lot)
@@ -100,13 +250,26 @@ func place_home(group: Node3D, choice: Array, pose: Transform3D) -> void:
 	var middle := bounds.get_center()
 	model.position -= Vector3(middle.x, bounds.position.y, middle.z)
 	collision_box(lot, Vector3(0, bounds.size.y * 0.5, 0), bounds.size * Vector3(0.94, 1.0, 0.94))
+	return lot
 
 
 func plant_trees() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7004
-	for area in AREAS:
-		plant_area(area, rng)
+	var edge: PackedVector2Array = layout.boundary
+	for grown in Geometry2D.offset_polygon(layout.boundary, SKIRT, Geometry2D.JOIN_ROUND):
+		if grown.size() > 20:
+			edge = grown
+	# Roads that leave the map keep their trees until they fade out.
+	for road: Dictionary in layout.exits + layout.side_roads:
+		for strip in Geometry2D.offset_polyline(layout.flatten(road.points), 48.0, Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND):
+			for merged in Geometry2D.merge_polygons(edge, strip):
+				if not Geometry2D.is_polygon_clockwise(merged) and layout.area(merged) > layout.area(edge):
+					edge = merged
+	var bounds := Rect2(edge[0], Vector2.ZERO)
+	for point in edge:
+		bounds = bounds.expand(point)
+	plant_area(bounds, edge, rng)
 
 
 # Between the road and the sea or the estuary, a few palms and no hedges.
@@ -117,7 +280,7 @@ func seaward(site: Vector3) -> bool:
 	return (site - layout.ring[i]).dot(layout.lateral(layout.ring, i, true)) < 0.0
 
 
-func plant_area(area: Rect2, rng: RandomNumberGenerator) -> void:
+func plant_area(area: Rect2, edge: PackedVector2Array, rng: RandomNumberGenerator) -> void:
 	var x := area.position.x
 	while x < area.end.x:
 		var z := area.position.y
@@ -130,6 +293,8 @@ func plant_area(area: Rect2, rng: RandomNumberGenerator) -> void:
 			# Leave some sunlit clearings, more of them by the sea.
 			var open := clearings.get_noise_2d(site.x, site.z)
 			if open > 0.34 or (site.x < layout.shore_x(site.z) + 45.0 and skip < 0.5) or site.x < layout.shore_x(site.z) + 9.0:
+				continue
+			if not Geometry2D.is_point_in_polygon(Vector2(site.x, site.z), edge) or in_field(site) or in_any(world.get_node("Kanakaalipalam").views, site):
 				continue
 			if world.open_coast(site) or not is_clear(world, site, 0.7):
 				continue
@@ -153,9 +318,10 @@ func plant_edges() -> void:
 	for lane: Dictionary in layout.lanes:
 		roads.append([lane.points, layout.LANE_HALF_WIDTH + 0.95, false])
 	var main := PackedVector3Array()
-	for i in range(FIRST_HEDGE, 560):
+	for i in range(FIRST_HEDGE, layout.ring.size() - 20):
 		main.append(layout.ring[i])
 	roads.append([main, 0.0, true])
+	roads.append([layout.connector, layout.CONNECTOR_HALF_WIDTH + 1.0, false])
 	for road: Array in roads:
 		var points: PackedVector3Array = road[0]
 		for i in points.size():
@@ -189,40 +355,13 @@ func add(kind: String, site: Vector3, size: float, rng: RandomNumberGenerator) -
 	plants[kind].append(Transform3D(basis.scaled_local(Vector3(spread, tall, spread)), site))
 
 
-func batch(kind: String) -> void:
-	var info: Dictionary = Kit.KINDS[kind]
-	var cells := {}
-	for pose: Transform3D in plants[kind]:
-		var cell := Vector2i(floori(pose.origin.x / CELL), floori(pose.origin.z / CELL))
-		if not cells.has(cell):
-			cells[cell] = [] as Array[Transform3D]
-		cells[cell].append(pose)
-	for cell: Vector2i in cells:
-		var close := patch(Kit.mesh(kind), cells[cell])
-		close.name = "Grove_%s_%d_%d" % [kind, cell.x, cell.y]
-		close.visibility_range_end = info.near
-		close.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if info.get("far", false):
-			var far := patch(Kit.far_mesh(kind), cells[cell])
-			far.name = "Far_%s_%d_%d" % [kind, cell.x, cell.y]
-			far.visibility_range_begin = info.near
-			far.visibility_range_end = Kit.FAR_RANGE
-			far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			# The flat picture also throws the near tree's shadow, at a fraction of the cost.
-			var shade := patch(Kit.far_mesh(kind), cells[cell])
-			shade.name = "Shade_%s_%d_%d" % [kind, cell.x, cell.y]
-			shade.visibility_range_end = info.near + 15.0
-			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-
-
-func patch(mesh: Mesh, poses: Array[Transform3D]) -> MultiMeshInstance3D:
+func patch(parent: Node3D, mesh: Mesh, rows: PackedFloat32Array) -> MultiMeshInstance3D:
 	var parts := MultiMesh.new()
 	parts.transform_format = MultiMesh.TRANSFORM_3D
 	parts.mesh = mesh
-	parts.instance_count = poses.size()
-	for i in poses.size():
-		parts.set_instance_transform(i, poses[i])
+	parts.instance_count = rows.size() / 12
+	parts.buffer = rows
 	var group := MultiMeshInstance3D.new()
 	group.multimesh = parts
-	add_child(group)
+	parent.add_child(group)
 	return group
