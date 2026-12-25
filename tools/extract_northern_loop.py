@@ -186,8 +186,24 @@ if len(sys.argv) > 4:
     Path(sys.argv[4]).write_text(json.dumps(surroundings, separators=(',', ':')) + '\n')
 
 if len(sys.argv) > 5:
-    # Small roads around Kumarakodi, cut at every junction so joins are always ends.
-    AREA = (76.3880, 9.2935, 76.3995, 9.3050)
+    # Small roads in the finished areas, cut at every junction so joins are always ends.
+    AREAS = [(76.3880, 9.2935, 76.3995, 9.3050), (76.3795, 9.3045, 76.3901, 9.3161)]
+    SCALE = 0.365
+
+    def in_areas(point):
+        return any(a[0] < point[0] < a[2] and a[1] < point[1] < a[3] for a in AREAS)
+
+    def metres(i):
+        return ((nodes[i]['lon'] - 76.388063) * 109900 * SCALE, (nodes[i]['lat'] - 9.3160575) * 110600 * SCALE)
+
+    def samples(ids):
+        spots = [metres(i) for i in ids]
+        result = []
+        for a, b in zip(spots, spots[1:]):
+            count = max(1, int(((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5 / 2.0))
+            result += [(a[0] + (b[0] - a[0]) * k / count, a[1] + (b[1] - a[1]) * k / count) for k in range(count)]
+        return result + [spots[-1]]
+
     kinds = {'residential', 'unclassified', 'living_street', 'track', 'service'}
     have = set(coast) | set(backwater) | set(highway) | set(connector) | set(coastal_pocket) | set(gravel_spur)
     taken = set(coast_pocket_way for coast_pocket_way in (799271308, 956609041, 802169798))
@@ -197,8 +213,35 @@ if len(sys.argv) > 5:
         if tags.get('highway') not in kinds or ref in taken or tags.get('access') == 'private':
             continue
         middle = coordinates(way['nodes'])[len(way['nodes']) // 2]
-        if AREA[0] < middle[0] < AREA[2] and AREA[1] < middle[1] < AREA[3]:
+        if in_areas(middle):
             chosen[ref] = way['nodes']
+    # At game scale some streets run too close together for a car and a garden.
+    # Longer streets win; one is dropped when much of it runs beside a road already kept.
+    GAP = 17.0
+
+    def trail(ids):
+        spots = samples(ids)
+        result = []
+        for a, b in zip(spots, spots[1:]):
+            size = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5 or 1.0
+            result.append((a[0], a[1], (b[0] - a[0]) / size, (b[1] - a[1]) / size))
+        return result
+
+    def beside(spot, other):
+        close = (spot[0] - other[0]) ** 2 + (spot[1] - other[1]) ** 2 < GAP ** 2
+        # A street that carries straight on from another is not beside it.
+        offset = abs((spot[0] - other[0]) * other[3] - (spot[1] - other[1]) * other[2])
+        return close and offset > 4.0 and abs(spot[2] * other[2] + spot[3] * other[3]) > 0.8
+
+    laid = trail(coast) + trail(backwater) + trail(highway) + trail(coastal_pocket)
+    roomy = set()
+    for ref in sorted(chosen, key=lambda ref: -len(trail(chosen[ref]))):
+        spots = trail(chosen[ref])
+        crowded = sum(any(beside(spot, other) for other in laid) for spot in spots)
+        if crowded <= 0.4 * len(spots):
+            roomy.add(ref)
+            laid += spots
+    chosen = {ref: ids for ref, ids in chosen.items() if ref in roomy}
     uses = {}
     for ids in chosen.values():
         for i in ids:
@@ -240,7 +283,7 @@ if len(sys.argv) > 5:
             continue
         outline = coordinates(way['nodes'][:-1])
         middle = [sum(p[k] for p in outline) / len(outline) for k in (0, 1)]
-        if AREA[0] < middle[0] < AREA[2] and AREA[1] < middle[1] < AREA[3]:
+        if in_areas(middle):
             east, north = 109900, 110600
             edges = [((b[0] - a[0]) * east, (b[1] - a[1]) * north) for a, b in zip(outline, outline[1:] + outline[:1])]
             longest = max(edges, key=lambda e: e[0] ** 2 + e[1] ** 2)

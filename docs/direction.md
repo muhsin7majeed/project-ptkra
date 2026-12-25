@@ -12,6 +12,7 @@ A peaceful, good-looking tropical place that is a pleasure to drive around. The 
 - **The theme is open.** Buildings, plants, vehicles and props can come from any tropical place. Mix what blends together. Nothing has to be Indian or Keralan.
 - **Source models, don't make them.** Browse Sketchfab and similar sites, and look at pictures before downloading. Ask before modelling anything in code. Roads, banks and water that must follow the map are the exception.
 - **People only if they are detailed.** No blocky characters. Leaving people out is better than bad ones.
+- **Desktop first.** Phone work is on hold until the owner asks for it (2026-12-25). The targets below apply when it resumes.
 - **It must run on phones, steadily.** Phones like the Galaxy S23 (Snapdragon 8 Gen 2) hold 60 fps. Mid-range phones hold at least 30 fps. Steady matters more than the average: the owner sees drops on the S23 now, so judge the slowest 1% of frames and long drives, not only typical frames.
 - **Desktop keeps the full look.** Phones may get their own settings, models and shortcuts. Never lower the desktop version to suit a phone.
 - **Credit everyone.** Every asset is listed in [CREDITS.md](../CREDITS.md) and shown on a credits screen in the game.
@@ -42,8 +43,8 @@ Reference images stay in `.scratch/`. Don't commit them, trace them or use them 
 ## Open requests
 
 **World**
-- Add the real pocket roads and connecting lanes, drivable, not only the main loop. **Done around Kumarakodi** (2.3 km, 48 pieces); the rest of the loop is next.
-- Make the vegetation much denser and more varied. **Done around Kumarakodi.**
+- Add the real pocket roads and connecting lanes, drivable, not only the main loop. **Done around Kumarakodi and down the coast from Thottappally** (4.1 km). Next: Pallana East to Karuvatta, the Kanakaalipalam side and NH66.
+- Make the vegetation much denser and more varied. **Done around Kumarakodi and on the Thottappally coast.**
 - Bring the plain stretches up to the level of the shop streets.
 - Add potholes and worn patches. Put them on chosen stretches, not everywhere.
 - Compare each area with aerial and street images.
@@ -98,18 +99,18 @@ The Compatibility renderer [supports](https://docs.godotengine.org/en/latest/tut
 5. Fake light shafts and cloud shadows drawn as simple textures.
 6. Contact shade painted under trees, buildings and cars instead of ambient occlusion on phones.
 
-## The finished area
+## The finished areas
 
-The Kumarakodi area is the pattern for the rest of the map. It covers x −70 to 450 and z 395 to 870 in game metres.
+The Kumarakodi square (x −70 to 450, z 395 to 870 in game metres) is the pattern for the rest of the map. The coast from Thottappally (x −340 to 130, z 4 to 395) follows it, with only a few palms on the seaward side so the water stays in view.
 
 - `tools/extract_northern_loop.py` writes `lanes.json`: small roads cut at every junction, plus the middle, angle and size of each mapped building.
 - `north_layout.gd` loads the lanes, widens the playable edge around them and answers `lane_gap()` for anything that needs to keep clear. A lane that meets the raised bridge passes under it.
 - `lanes.gd` builds their surfaces. `minimap.gd` draws them and routes along them.
-- `grove.gd` plants the area and puts sourced homes on mapped plots. To finish another area, extend the lane extract and `AREA`.
+- `grove.gd` plants the area and puts sourced homes on mapped plots. To finish another area, add it to `AREAS` in both the extract tool and `grove.gd`. The tool leaves out a street when more than 40% of it runs within 17 m beside a road already kept, as many do in the Thottappally grid at this scale.
 - `plant_kit.gd` lists the plants. Each becomes one mesh a metre tall. Trees switch to flat pictures past 62 m, and the same pictures cast the near trees' shadows. That cut the area's typical frame from 14.3 ms to about 10 ms.
 - Run `tools/bake_far_plants.gd` after changing a tree, then `tests/lanes.gd` and `tests/crash.gd`.
 
-Not done here yet: potholes and worn patches, sourced shops and buses, and light traffic on the lanes. Loading takes about 7 seconds on the laptop and 11 on the S23, so the whole map can't be built this way at once. It needs to load in pieces.
+Not done here yet: potholes and worn patches, sourced shops and buses, and light traffic on the lanes. Loading takes about 8 seconds on the laptop with both areas, so the whole map can't be built this way at once. It needs to load in pieces.
 
 ## Measured on the Galaxy S23
 

@@ -35,17 +35,19 @@ Concept images supplied on 2026-12-25 set the direction: a bright, slightly pain
 
 Each step should leave a playable build. Compare it with the target from the driver's seat and chase view, and measure frame times on Iris Xe on mains power before moving on.
 
-1. **Make it fast and steady.** Follow the [performance plan](direction.md#performance-plan): find the frame drops on the S23, save plant and building positions instead of working them out on every load, load close detail in pieces around the car, and add quality levels. Phones may be simplified; desktop keeps full detail. The Kumarakodi area is the test ground.
-2. **Bring in the real road network.** Generate the mapped lanes for the whole loop, starting with the coast from Thottappally to Pallana, where every new game begins. Junctions, navigation and light traffic should work on any road. Let mapped building outlines and land use decide where houses, groves and fields go.
+1. **Bring in the real road network, area by area.** Desktop comes first. Kumarakodi and the coast from Thottappally to Pallana are done. Next is Kumarakodi Road from the bridge through Pallana East to Karuvatta. Junctions, navigation and light traffic should work on any road. Let mapped building outlines and land use decide where houses, groves and fields go.
+2. **Keep the desktop game quick.** Save plant and building positions instead of working them out on every load, and load close detail in pieces once the finished areas need it. Watch loading time and the slowest frames on the laptop.
 3. **Spread the look across the map.** Give each new area the Kumarakodi treatment as its lanes go in, comparing it with aerial and street images. Add potholes and worn patches. Replace the shops, vehicles and props built in code with sourced ones.
 4. **Make it sound alive.** Give each car its own engine. Add impacts with effects, tyre sounds by surface, traffic engines and horns, wind, rain, birds and water. This doesn't depend on the other steps, so parts can be done at any time.
 5. **Widen traffic and weather.** Add more sourced vehicles and light traffic on the lanes. Add rain that looks good from the driver's seat, then thunder and lightning.
 6. **Put people into the trips.** Only with detailed characters. Add destinations and a short job list. Keep basic navigation free. Tune fares, car prices and repayment against real trip times.
 7. **Prepare the releases.** Finish the title screen, settings and a credits screen that shows everyone in [CREDITS.md](../CREDITS.md). The credits screen comes sooner if the game is shared widely before then. Also check saves and recovery, test every input method, profile representative drives, verify credits and play through exported builds. Use the acceptance criteria below to decide whether it ships.
 
+**On hold: phones.** The owner chose on 2026-12-25 to finish the desktop game first. The S23 long-drive test, phone quality levels and the mid-range target are written up in the [performance plan](direction.md#performance-plan). Keep the Android build working, but don't spend time on it until the owner asks.
+
 ## V1 acceptance
 
-- Phones like the Galaxy S23 hold a steady 60 fps and mid-range phones hold at least 30 fps, including on a warm phone after a long drive. Desktop keeps full detail.
+- The laptop holds a steady 60 fps on representative drives. Phone targets apply when phone work resumes.
 - Every asset's creator is credited inside the game.
 - From a fresh save, the player can choose a used car, register it, complete or cancel repeatable jobs, repay a loan, quit, and continue in a standalone Windows build. A trip can use an alternate route without losing pay, and at least one fare uses a pocket road. No duplicate payment or blocked future jobs after quitting mid-fare.
 - Chase and first-person cameras are usable for a full trip. Keyboard and physical gamepad both work, including menus, slow manoeuvres and reversing. Registration and repayment don't stop someone from taking a free drive.

@@ -3,8 +3,10 @@ extends "res://scenes/world/kanakaalipalam.gd"
 # Dense planting and homes for a finished area. Trees stand almost edge to edge,
 # as they do in the aerial view, and greenery reaches the lanes.
 const Kit := preload("res://scenes/world/plant_kit.gd")
-const AREA := Rect2(-70.0, 395.0, 520.0, 475.0)
+# Finished areas: the Kumarakodi square, then the coast down from Thottappally.
+const AREAS: Array[Rect2] = [Rect2(-70.0, 395.0, 520.0, 475.0), Rect2(-340.0, 4.0, 470.0, 391.0)]
 const CELL := 36.0
+const FIRST_HEDGE := 20
 const TREE_STEP := 6.4
 const OLD := preload("res://assets/environment/thottappally/indian_house_old.glb")
 const ASIAN := preload("res://assets/environment/homes/asian_house.glb")
@@ -19,7 +21,10 @@ var clearings := FastNoiseLite.new()
 
 
 static func covers(point: Vector3) -> bool:
-	return AREA.has_point(Vector2(point.x, point.z))
+	for area in AREAS:
+		if area.has_point(Vector2(point.x, point.z)):
+			return true
+	return false
 
 
 func dress(owner_world: Node3D) -> void:
@@ -100,10 +105,23 @@ func place_home(group: Node3D, choice: Array, pose: Transform3D) -> void:
 func plant_trees() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7004
-	var x := AREA.position.x
-	while x < AREA.end.x:
-		var z := AREA.position.y
-		while z < AREA.end.y:
+	for area in AREAS:
+		plant_area(area, rng)
+
+
+# Between the road and the sea or the estuary, a few palms and no hedges.
+func seaward(site: Vector3) -> bool:
+	var i: int = layout.nearest_index(site)
+	if i > layout.junctions[1]:
+		return false
+	return (site - layout.ring[i]).dot(layout.lateral(layout.ring, i, true)) < 0.0
+
+
+func plant_area(area: Rect2, rng: RandomNumberGenerator) -> void:
+	var x := area.position.x
+	while x < area.end.x:
+		var z := area.position.y
+		while z < area.end.y:
 			var site := Vector3(x + rng.randf_range(-2.6, 2.6), world.LAND_Y, z + rng.randf_range(-2.6, 2.6))
 			var roll := rng.randf()
 			var skip := rng.randf()
@@ -115,9 +133,12 @@ func plant_trees() -> void:
 				continue
 			if world.open_coast(site) or not is_clear(world, site, 0.7):
 				continue
-			var kind := "palm" if roll < 0.3 else ("tall" if roll < 0.55 else "shade")
+			var shoreward := seaward(site)
+			if shoreward and skip < 0.8:
+				continue
+			var kind := "palm" if roll < 0.3 or shoreward else ("tall" if roll < 0.55 else "shade")
 			add(kind, site, size, rng)
-			if skip > 0.45:
+			if skip > 0.45 and not shoreward:
 				var low := site + Vector3(rng.randf_range(-2.6, 2.6), 0, rng.randf_range(-2.6, 2.6))
 				if is_clear(world, low, 0.5):
 					add(["shrub", "broadleaf", "fern", "shrub"][rng.randi() % 4], low, rng.randf(), rng)
@@ -132,7 +153,7 @@ func plant_edges() -> void:
 	for lane: Dictionary in layout.lanes:
 		roads.append([lane.points, layout.LANE_HALF_WIDTH + 0.95, false])
 	var main := PackedVector3Array()
-	for i in range(300, 560):
+	for i in range(FIRST_HEDGE, 560):
 		main.append(layout.ring[i])
 	roads.append([main, 0.0, true])
 	for road: Array in roads:
@@ -143,9 +164,9 @@ func plant_edges() -> void:
 			var across: Vector3 = layout.lateral(points, i, false)
 			var edge: float = road[1]
 			if road[2]:
-				edge = layout.widths[300 + i] + 1.3
+				edge = layout.widths[FIRST_HEDGE + i] + 1.3
 			for side: float in [-1.0, 1.0]:
-				if road[2] and (side < 0.0 and i < 53 or world.get_node("Roadside").in_town(300 + i, 2)):
+				if road[2] and (side < 0.0 and i < layout.junctions[1] - FIRST_HEDGE or world.get_node("Roadside").in_town(FIRST_HEDGE + i, 2)):
 					continue
 				# The kind changes slowly, so stretches read as one garden's hedge.
 				var tone := clearings.get_noise_2d(points[i].x * 3.0 + side * 90.0, points[i].z * 3.0)
