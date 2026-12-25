@@ -3,6 +3,7 @@ render_mode cull_disabled;
 
 uniform vec4 surface_color : source_color;
 uniform float grain_strength = 0.15;
+uniform float wetness = 0.0;
 uniform bool pickup_detail = false;
 uniform bool gravel = false;
 uniform float detail_tile_metres = 3.0;
@@ -47,4 +48,6 @@ void fragment() {
 		}
 		ALBEDO = mix(original, material * (1.0 + 0.12 * variation), COLOR.a);
 	}
+	ALBEDO *= 1.0 - wetness * 0.30;
+	ROUGHNESS = mix(0.94, 0.32 + wear * 0.09, wetness);
 }
