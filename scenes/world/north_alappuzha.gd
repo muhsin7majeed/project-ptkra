@@ -3,6 +3,7 @@ extends Node3D
 signal registration_requested
 signal fare_paid(amount: int)
 
+const Weather := preload("res://scenes/world/career_weather.gd")
 const Layout := preload("res://scenes/world/north_layout.gd")
 const Fares := preload("res://scenes/world/north_fares.gd")
 const Fare := preload("res://scenes/world/coast_fare.gd")
@@ -21,6 +22,7 @@ const WATER_Y := -0.07
 
 var vehicle_scene := preload("res://scenes/vehicle/quickstep.tscn")
 var career_mode := false
+var weather: Weather
 var needs_registration := false
 var registration_bay: Transform3D
 var registration_marker: Node3D
@@ -50,6 +52,8 @@ func _ready() -> void:
 		detail.decorate(bay_at(FARE_STOPS[0]), bay_at(CAREER_PICKUP), LAND_Y, layout)
 		build_pickup_grass()
 	build_scenery()
+	if career_mode:
+		weather = Weather.new(self)
 	place_car()
 	if needs_registration:
 		registration_bay = bay_at(FARE_STOPS[0])

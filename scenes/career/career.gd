@@ -81,6 +81,7 @@ func _process(delta: float) -> void:
 
 func advance_time(delta: float) -> void:
 	save.seconds = fmod(save.seconds + delta * 12.0, 86400.0)
+	world.weather.apply_time(save.seconds)
 	clock.text = "%02d:%02d" % [int(save.seconds / 3600.0), int(save.seconds / 60.0) % 60]
 	checkpoint_elapsed += delta
 	if checkpoint_elapsed >= 30.0:
