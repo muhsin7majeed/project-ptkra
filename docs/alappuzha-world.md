@@ -83,7 +83,7 @@ Pond water needs its material registered in `career_weather.gd` to darken at nig
 
 `scenes/world/roadside.gd` dresses the career loop. It builds from fixed seeds, so the same code always gives the same district.
 
-- `TOWNS` lists the shop streets as ring samples. They sit where the map has clusters of shops. Shop boards name trades, not real businesses.
+- `TOWNS` lists the shop streets as ring samples. They sit where the map has clusters of shops. Shop names in `shop_row.gd` are made up in local patterns (an owner, a family house, a deity, a saint or a cheerful word), checked against the map and local listings so they sound right. They are not real businesses. A name never repeats within a street.
 - `shop_row.gd` builds the shopfronts, because no available model suits a Kerala shop street. Each street is one mesh. Open shops glow after dark through `shop_glow`.
 - `build_homes()` places the sourced houses between towns. It skips junctions, water, fare bays and other roads.
 - `build_median()` divides NH66 from sample 1231. `median_gap()` keeps openings at junctions, side roads, fare stops and regular U-turns. The road is 8.2 m wide on each side of its centre line, narrowing at both ends.

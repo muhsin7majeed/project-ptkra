@@ -52,6 +52,11 @@ func run() -> void:
 	check(layout.widths[middle] > 8.0 and layout.widths[layout.junctions[2]] < 5.0, "NH66 must widen between its junctions.")
 	for i: int in [layout.connector_junctions[1], world.FARE_STOPS[3] - 9, world.FARE_STOPS[3] + 9]:
 		check(side_scene.median_gap(i), "No median opening at %d." % i)
+	for town: Dictionary in side_scene.TOWNS:
+		var seen := {}
+		for board: Label3D in side_scene.get_node(town.name).find_children("*", "Label3D", true, false):
+			check(not seen.has(board.text), "%s repeats a shop name." % town.name)
+			seen[board.text] = true
 	for shop: Label3D in side_scene.get_node("Pallana").find_children("*", "Label3D", true, false):
 		check(shop.font.has_char(shop.text.unicode_at(0)), "Missing Malayalam glyphs.")
 	if DisplayServer.get_name() != "headless":

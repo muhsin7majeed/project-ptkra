@@ -2,10 +2,45 @@ extends Node3D
 
 # Small Kerala shopfronts: plastered rooms with rolling shutters, sheet or tile
 # awnings and painted boards. Each street becomes one mesh.
-const TRADES := [
-	["BAKERY", "ബേക്കറി"], ["TEA SHOP", "ചായക്കട"], ["STORES", "സ്റ്റോഴ്സ്"], ["MEDICALS", "മെഡിക്കൽസ്"],
-	["HOTEL", "ഹോട്ടൽ"], ["TEXTILES", "ടെക്സ്റ്റൈൽസ്"], ["VEGETABLES", "പച്ചക്കറി"], ["MOBILES", "മൊബൈൽസ്"],
-	["COOL BAR", "കൂൾ ബാർ"], ["TAILORS", "ടെയ്‌ലേഴ്സ്"], ["ELECTRICALS", "ഇലക്ട്രിക്കൽസ്"], ["STATIONERY", "സ്റ്റേഷനറി"],
+# Made-up names in local patterns: an owner, a family house, a deity or star, a
+# saint, or a cheerful word. None is meant to be a particular business.
+const NAMES := [
+	["Aiswarya Bakery", "ഐശ്വര്യ ബേക്കറി"],
+	["New Kerala Bakery", "ന്യൂ കേരള ബേക്കറി"],
+	["St. George Bakery", "സെന്റ് ജോർജ് ബേക്കറി"],
+	["Best Bakers", "ബെസ്റ്റ് ബേക്കേഴ്സ്"],
+	["Raghavan's Tea Shop", "രാഘവന്റെ ചായക്കട"],
+	["Kuttan's Tea Shop", "കുട്ടന്റെ ചായക്കട"],
+	["Sasi Stores", "ശശി സ്റ്റോഴ്സ്"],
+	["Rajan Stores", "രാജൻ സ്റ്റോഴ്സ്"],
+	["Sree Krishna Stores", "ശ്രീകൃഷ്ണ സ്റ്റോഴ്സ്"],
+	["Al Ameen Stores", "അൽ അമീൻ സ്റ്റോഴ്സ്"],
+	["Puthenpurayil Stores", "പുത്തൻപുരയിൽ സ്റ്റോഴ്സ്"],
+	["Vadakkedath Agencies", "വടക്കേടത്ത് ഏജൻസീസ്"],
+	["Amrutha Medicals", "അമൃത മെഡിക്കൽസ്"],
+	["Jeeva Medicals", "ജീവ മെഡിക്കൽസ്"],
+	["Hotel Udaya", "ഹോട്ടൽ ഉദയ"],
+	["Hotel Malabar", "ഹോട്ടൽ മലബാർ"],
+	["Amma Hotel", "അമ്മ ഹോട്ടൽ"],
+	["Lekshmi Textiles", "ലക്ഷ്മി ടെക്സ്റ്റൈൽസ്"],
+	["Kairali Textiles", "കൈരളി ടെക്സ്റ്റൈൽസ്"],
+	["Revathi Silks", "രേവതി സിൽക്സ്"],
+	["Nadan Vegetables", "നാടൻ പച്ചക്കറി"],
+	["Karthika Fruits", "കാർത്തിക ഫ്രൂട്ട്സ്"],
+	["Cell World", "സെൽ വേൾഡ്"],
+	["Smart Mobiles", "സ്മാർട്ട് മൊബൈൽസ്"],
+	["Friends Cool Bar", "ഫ്രണ്ട്സ് കൂൾ ബാർ"],
+	["Noor Cool Bar", "നൂർ കൂൾ ബാർ"],
+	["Star Tailors", "സ്റ്റാർ ടെയ്‌ലേഴ്സ്"],
+	["Modern Tailors", "മോഡേൺ ടെയ്‌ലേഴ്സ്"],
+	["Brothers Electricals", "ബ്രദേഴ്സ് ഇലക്ട്രിക്കൽസ്"],
+	["Deepam Electricals", "ദീപം ഇലക്ട്രിക്കൽസ്"],
+	["Vidya Stationery", "വിദ്യ സ്റ്റേഷനറി"],
+	["Santhosh Saloon", "സന്തോഷ് സലൂൺ"],
+	["Anugraha Jewellers", "അനുഗ്രഹ ജ്വല്ലേഴ്സ്"],
+	["Chandran Cycle Works", "ചന്ദ്രൻ സൈക്കിൾ വർക്സ്"],
+	["Sangeetha Studio", "സംഗീത സ്റ്റുഡിയോ"],
+	["Thomas Hardware", "തോമസ് ഹാർഡ്‌വെയർ"],
 ]
 const WALLS := [Color("f0dfb8"), Color("d8e6d0"), Color("f2c9a4"), Color("cfdfe8"), Color("efe9dc"), Color("e9b7a0"), Color("e6d27c")]
 const BOARDS := [Color("a3262a"), Color("1f5fa8"), Color("23713f"), Color("d8a312"), Color("6b2b7a"), Color("0f7f86")]
@@ -14,7 +49,7 @@ const DEPTH := 7.0
 
 var mesh := SurfaceTool.new()
 var lit := SurfaceTool.new()
-var trade := 0
+var deck: Array = []
 var count := 0
 
 
@@ -25,8 +60,6 @@ func _init() -> void:
 
 # The front faces +Z at z = 0; the building runs back from there.
 func add_shop(pose: Transform3D, width: float, rng: RandomNumberGenerator) -> void:
-	if count == 0:
-		trade = rng.randi() % TRADES.size()
 	count += 1
 	var wall: Color = WALLS[rng.randi() % WALLS.size()]
 	var trim := wall.darkened(0.35)
@@ -69,17 +102,28 @@ func add_shop(pose: Transform3D, width: float, rng: RandomNumberGenerator) -> vo
 			gable(pose, side * w * 0.5, wall)
 	else:
 		block(pose, Vector3(0, 3.95, -DEPTH * 0.5 - 0.35), Vector3(w + 0.2, 0.55, DEPTH - 0.5), wall.darkened(0.08))
-	var words: Array = TRADES[trade % TRADES.size()]
-	trade += 1 + rng.randi() % 3
+	# Deal from a shuffled deck so a name never repeats within a street.
+	if deck.is_empty():
+		deck = NAMES.duplicate()
+		for k in range(deck.size() - 1, 0, -1):
+			var other := rng.randi() % (k + 1)
+			var held: Variant = deck[k]
+			deck[k] = deck[other]
+			deck[other] = held
+	var words: Array = deck.pop_back()
 	var sign_width := minf(w - 0.3, 5.4)
-	block(pose, Vector3(0, 3.86, 0.06), Vector3(sign_width, 0.82, 0.1), board)
+	block(pose, Vector3(0, 3.86, 0.06), Vector3(sign_width, 0.94, 0.1), board)
 	var text := Label3D.new()
-	text.text = "%s  %s" % [words[1], words[0]] if sign_width > 4.6 else words[1]
+	text.text = "%s\n%s" % [words[1], words[0]]
+	text.line_spacing = -30.0
 	text.font = preload("res://assets/fonts/NotoSansMalayalam-Bold.ttf")
 	text.font_size = 64
 	text.outline_size = 0
 	text.modulate = Color("fff6dc")
-	text.pixel_size = minf(0.0068, (sign_width - 0.3) / maxf(1.0, text.font.get_string_size(text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x))
+	var widest := 1.0
+	for line: String in words:
+		widest = maxf(widest, text.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x)
+	text.pixel_size = minf(0.0058, (sign_width - 0.3) / widest)
 	text.visibility_range_end = 85.0
 	text.transform = pose * Transform3D(Basis.IDENTITY, Vector3(0, 3.86, 0.125))
 	add_child(text)
