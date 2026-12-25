@@ -85,6 +85,12 @@ func _ready() -> void:
 		crash.name = "Crash"
 		add_child(crash)
 		crash.setup($Car, $Camera)
+		var nature := preload("res://scenes/world/nature_audio.gd").new()
+		add_child(nature)
+		nature.setup(self)
+		var storm := preload("res://scenes/world/storm.gd").new()
+		add_child(storm)
+		storm.setup(weather)
 	if needs_registration:
 		registration_bay = bay_at(FARE_STOPS[0])
 		registration_marker = Fare.make_marker(self, registration_bay, "REGISTRATION", Color("ffe09b"), -1.0)

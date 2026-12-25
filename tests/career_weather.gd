@@ -70,7 +70,12 @@ func run() -> void:
 		var query := PhysicsRayQueryParameters3D.create(pole.position + Vector3.UP * 3.0, pole.position - Vector3.UP)
 		var hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(query)
 		check(not hit.is_empty() and hit.collider.get_parent().name == &"Ground", "Lamp %d at %s obstructs %s" % [pole.get_index(), pole.position, hit.collider.get_parent().name if not hit.is_empty() else "missing ground"])
+	for pole: Node3D in lamps.get_children().slice(0, 12):
+		world.get_node("Car").global_position = pole.position
+		weather.apply_time(20.5 * 3600.0)
 		check(pole.get_node("Light").visible, "Night fare needs street lighting.")
+		var shining: int = weather.streetlights.filter(func(light: SpotLight3D) -> bool: return light.visible).size()
+		check(shining <= 6, "Too many streetlights at once leave none for the headlights.")
 	weather.apply_time(7.0 * 3600.0)
 	for pole in lamps.get_children():
 		check(not pole.get_node("Light").visible, "Streetlights must switch off after sunrise.")

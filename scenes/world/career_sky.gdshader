@@ -6,6 +6,8 @@ uniform vec3 sun_direction;
 uniform float overcast;
 uniform float drift;
 uniform float daylight;
+uniform float flash;
+uniform vec3 bolt; // Compass angle, shape and whether the bolt itself shows.
 
 float hash(vec2 p) {
 	vec3 q = fract(p.xyx * 0.1031);
@@ -32,4 +34,14 @@ void sky() {
 	vec3 clouds = mix(vec3(0.12, 0.16, 0.23), vec3(1.0, 0.97, 0.93), daylight);
 	clouds *= (1.13 - density * 0.27) * (1.0 - 0.43 * overcast);
 	COLOR = mix(sky_color, clouds, cover);
+	if (flash > 0.0) {
+		float turn = atan(EYEDIR.x, EYEDIR.z) - bolt.x;
+		turn = atan(sin(turn), cos(turn));
+		COLOR += vec3(0.42, 0.48, 0.62) * flash * (0.3 + 0.9 * exp(-turn * turn * 2.5)) * (0.6 + density);
+		// A thin crooked line from the cloud base to the horizon.
+		float wander = (noise_at(vec2(height * 16.0, bolt.y)) - 0.5) * 0.16 + (noise_at(vec2(height * 70.0, bolt.y + 5.0)) - 0.5) * 0.035;
+		float line = 1.0 - smoothstep(0.0011, 0.0045, abs(turn - wander));
+		line *= bolt.z * step(0.0, EYEDIR.y) * (1.0 - smoothstep(0.3, 0.42, height));
+		COLOR += vec3(1.0, 1.05, 1.25) * line * min(flash * 2.5, 1.5);
+	}
 }

@@ -78,6 +78,11 @@ Roads, rivers, coastline, ponds and building plots: © [OpenStreetMap contributo
 | [Car sound effects pack](https://opengameart.org/content/car-sound-effects-pack-low-quality) | GGBotNet | CC0 |
 | [Metal Impact Sounds](https://opengameart.org/content/metal-impact-sounds) | BMacZero | CC0 |
 | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 |
+| [Park ambiences](https://opengameart.org/content/park-ambiences) | Thimras | CC0 |
+| [Crickets ambient noise, loopable](https://opengameart.org/content/crickets-ambient-noise-loopable) | Wolfgang_ | CC0 |
+| [Rain loop 1](https://opengameart.org/content/amb-rain-loop-1) | Kresiek The Furry | CC0 |
+| [Rain on window loop](https://opengameart.org/content/rain-on-window-loop) | alxl | CC0 |
+| [Thunder ambience field recording](https://opengameart.org/content/thunder-lightning-ambience-field-recording) | Gregor Quendel | CC BY 4.0 |
 
 ## Font and engine
 

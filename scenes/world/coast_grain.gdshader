@@ -48,6 +48,17 @@ void fragment() {
 		}
 		ALBEDO = mix(original, material * (1.0 + 0.12 * variation), COLOR.a);
 	}
-	ALBEDO *= 1.0 - wetness * 0.30;
-	ROUGHNESS = mix(0.94, 0.32 + wear * 0.09, wetness);
+	// Water gathers in shallow, still pools that mirror the sky.
+	float pool = 0.0;
+	if (wetness > 0.0) {
+		vec2 p = map_position * 0.42;
+		vec2 c = floor(p);
+		vec2 g = fract(p);
+		g = g * g * (3.0 - 2.0 * g);
+		float low = mix(mix(grain(c), grain(c + vec2(1.0, 0.0)), g.x), mix(grain(c + vec2(0.0, 1.0)), grain(c + vec2(1.0, 1.0)), g.x), g.y);
+		pool = smoothstep(0.6, 0.74, low + fine * 0.05 * fade) * smoothstep(0.4, 1.0, wetness);
+	}
+	ALBEDO *= 1.0 - wetness * 0.30 - pool * 0.22;
+	ROUGHNESS = mix(mix(0.94, 0.32 + wear * 0.09, wetness), 0.06, pool);
+	NORMAL = normalize(mix(NORMAL, mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0), pool * 0.8));
 }

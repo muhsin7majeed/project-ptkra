@@ -289,7 +289,7 @@ func animate(vehicle: Vehicle, delta: float) -> void:
 	vehicle.spin = fposmod(vehicle.spin + vehicle.speed * delta / vehicle.radius, TAU)
 	for i in vehicle.wheels.size():
 		vehicle.wheels[i].basis = vehicle.frames[i].inverse() * Basis(Vector3.RIGHT, vehicle.spin) * vehicle.frames[i] * vehicle.rests[i]
-	var night: bool = world.weather.streetlights[0].visible
+	var night: bool = world.weather.lamps_on
 	vehicle.front.emission_enabled = night
 	vehicle.rear.emission_enabled = night or vehicle.braking
 	vehicle.rear.emission_energy_multiplier = 3.2 if vehicle.braking else 0.8
