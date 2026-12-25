@@ -26,12 +26,29 @@ func run() -> void:
 	await physics_frame
 	check(FileAccess.file_exists(PATH) and opening.save.debt == 600 and opening.save.balance == 0, "Purchase must save Kiri and the loan before driving.")
 	check(not opening.world.has_node("TaxiFares"), "Unregistered cars cannot take fares.")
+	if opening.get("clock") == null:
+		printerr("Career needs a visible clock.")
+		opening.free()
+		DirAccess.remove_absolute(PATH)
+		quit(1)
+		return
+	check(opening.clock.text == "17:00", "New careers start at 17:00.")
+	opening.set_process(false)
+	opening.advance_time(60.0)
+	check(opening.clock.text == "17:12", "One minute of play should advance 12 minutes.")
+	var snapshot := ConfigFile.new()
+	snapshot.load(PATH)
+	check(int(snapshot.get_value("career", "seconds", 0)) / 60 == 1032, "Free driving needs clock checkpoints.")
+	opening.advance_time(2045.0)
+	check(opening.clock.text == "00:01", "Clock must wrap at midnight.")
+	opening.advance_time(5.0)
 	opening.queue_free()
 	await process_frame
 	opening = scene.instantiate()
 	opening.save_path = PATH
 	root.add_child(opening)
 	opening.get_node("Menu/Options/Continue").pressed.emit()
+	check(opening.clock.text == "00:02", "Continue must include time since the last checkpoint.")
 	var world = opening.world
 	check(world.get_node("Car/Kiri86") != null and not world.has_node("TaxiFares"), "Continuing before registration must restore Kiri and the registration drive.")
 	var bay: Transform3D = world.registration_bay
@@ -68,6 +85,16 @@ func run() -> void:
 		fares.switch_offer()
 	root.push_input(pay)
 	check(opening.save.debt == 0 and opening.save.balance == 60, "Repayment must stop at the outstanding debt and leave earnings intact.")
+	opening.free()
+	snapshot.load(PATH)
+	snapshot.erase_section_key("career", "seconds")
+	snapshot.save(PATH)
+	var legacy := preload("res://scenes/career/career_save.gd").new(PATH)
+	check(legacy.restore() == OK and legacy.seconds == 61200.0 and legacy.registered and legacy.balance == 60 and legacy.debt == 0, "Legacy progress must survive clock migration.")
+	for bad in [-1.0, 86400.0, "noon"]:
+		snapshot.set_value("career", "seconds", bad)
+		snapshot.save(PATH)
+		check(legacy.restore() == ERR_FILE_CORRUPT, "Invalid clock accepted.")
 	DirAccess.remove_absolute(PATH)
 	if not failed:
 		print("Career check passed (purchase, registration gate, save and continue, payment once, abandoned fare, capped repayment).")

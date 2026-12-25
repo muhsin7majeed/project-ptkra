@@ -7,6 +7,8 @@ const Kiri := preload("res://scenes/vehicle/kiri86.tscn")
 var save_path := "user://career.cfg"
 var save: Save
 var world: Node3D
+var clock: Label
+var checkpoint_elapsed := 0.0
 var ledger: Label
 var unsaved_fares := 0
 
@@ -56,11 +58,47 @@ func start_drive() -> void:
 	world.fare_paid.connect(credit_fare)
 	add_child(world)
 	var trip_status := world.get_node("HUD/TripStatus") as Label
+	clock = Label.new()
+	clock.label_settings = trip_status.label_settings
+	trip_status.get_parent().add_child(clock)
+	clock.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	clock.offset_left = -40.0
+	clock.offset_right = 40.0
+	clock.offset_top = 22.0
+	clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	advance_time(0.0)
 	ledger = Label.new()
 	ledger.position = Vector2(26.0, 249.0)
 	ledger.label_settings = trip_status.label_settings
 	trip_status.get_parent().add_child(ledger)
 	update_ledger("Follow the marked route to registration" if not save.registered else "Unfinished fares are not resumed")
+
+
+func _process(delta: float) -> void:
+	if world != null:
+		advance_time(delta)
+
+
+func advance_time(delta: float) -> void:
+	save.seconds = fmod(save.seconds + delta * 12.0, 86400.0)
+	clock.text = "%02d:%02d" % [int(save.seconds / 3600.0), int(save.seconds / 60.0) % 60]
+	checkpoint_elapsed += delta
+	if checkpoint_elapsed >= 30.0:
+		checkpoint_elapsed = 0.0
+		if checkpoint() != OK:
+			update_ledger("Could not save driving progress")
+
+
+func checkpoint() -> Error:
+	var error := save.store(save.registered, save.balance + unsaved_fares, save.debt)
+	if error == OK:
+		unsaved_fares = 0
+	return error
+
+
+func _exit_tree() -> void:
+	if world != null and checkpoint() != OK:
+		push_error("Could not save driving progress on exit.")
 
 
 func register_car() -> void:
@@ -76,9 +114,8 @@ func register_car() -> void:
 
 func credit_fare(amount: int) -> void:
 	unsaved_fares += amount
-	var error := save.store(true, save.balance + unsaved_fares, save.debt)
+	var error := checkpoint()
 	if error == OK:
-		unsaved_fares = 0
 		update_ledger()
 	else:
 		update_ledger("Could not save fare: %s" % error_string(error))
