@@ -1,8 +1,8 @@
 """Cut one car out of Comrade1280's Generic passenger car pack GLB.
 
-Usage: extract_pack_car.py pack.glb "Compact Body" 1.0 out.glb
+Usage: extract_pack_car.py pack.glb "Compact Body" 1.0 out.glb [--keep-cabin]
 The pack's stand-in cabin (a flat lid, seats and a left-hand wheel) is dropped so
-the game can fit its own cockpit. The result faces +Z with Y up, stands on Y = 0 and has separate body, glass,
+the game can fit its own cockpit, unless --keep-cabin asks for a traffic car. The result faces +Z with Y up, stands on Y = 0 and has separate body, glass,
 front and rear lamp and wheel nodes. Geometry and textures are not resampled.
 """
 
@@ -237,7 +237,7 @@ def cabin_filler(part):
 
 top = max(p[1] for p in points)
 for part in pieces['Body']:
-    filler = cabin_filler(part)
+    filler = set() if '--keep-cabin' in sys.argv else cabin_filler(part)
     kept = [part['faces'][i:i + 3] for i in range(0, len(part['faces']), 3)]
     print('dropped', len(filler), 'of', len(kept), 'triangles')
     part['faces'] = [k for t in kept if tuple(t) not in filler for k in t]

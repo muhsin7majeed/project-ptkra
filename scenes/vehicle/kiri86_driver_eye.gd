@@ -10,14 +10,15 @@ var wheel_axis: Vector3
 var drops := ShaderMaterial.new()
 var rain_pane := MeshInstance3D.new()
 var cockpit := false
+var mirror := preload("res://scenes/vehicle/mirror.gd").new()
 var rain := 0.0
 
 
 func _ready() -> void:
-	var mirror := car.global_transform * Transform3D(Basis.FLIP_X, Vector3.ZERO) * car.global_transform.affine_inverse()
+	var flip := car.global_transform * Transform3D(Basis.FLIP_X, Vector3.ZERO) * car.global_transform.affine_inverse()
 	var interior := car.find_child("kiri86_Interior", true, false) as Node3D
-	interior.global_transform = mirror * interior.global_transform
-	wheel.global_transform = mirror * wheel.global_transform
+	interior.global_transform = flip * interior.global_transform
+	wheel.global_transform = flip * wheel.global_transform
 	wheel_rest = wheel.basis
 	# The source texture is nearly black, and its instrument panel is blank.
 	for part in [interior, wheel]:
@@ -29,6 +30,9 @@ func _ready() -> void:
 	gauges.name = "Gauges"
 	gauges.transform = transform.affine_inverse() * Transform3D(Basis.IDENTITY, PANEL)
 	add_child(gauges)
+	mirror.name = "Mirror"
+	mirror.transform = transform.affine_inverse() * Transform3D(Basis(Vector3.UP, 0.22), Vector3(-0.08, 1.225, 0.53))
+	add_child(mirror)
 	var column := Vector3.FORWARD.rotated(Vector3.RIGHT, PI / 6.0)
 	wheel_axis = (wheel.get_parent_node_3d().global_basis.inverse() * car.global_basis * column).normalized()
 
@@ -55,6 +59,7 @@ func set_rain(amount: float) -> void:
 
 func set_cockpit(active: bool) -> void:
 	cockpit = active
+	mirror.set_active(active)
 	set_rain(rain)
 	for part in ["Windshield", "Glass_Driver", "Glass_Passenger", "Body_Glass"]:
 		var glass := get_parent().find_child("kiri86_" + part, true, false) as Node3D

@@ -16,6 +16,7 @@ var wheel := Node3D.new()
 var wheel_rest: Basis
 var wheel_axis: Vector3
 var cabin := Node3D.new()
+var mirror := preload("res://scenes/vehicle/mirror.gd").new()
 var glass: MeshInstance3D
 var rain_pane := MeshInstance3D.new()
 var drops := ShaderMaterial.new()
@@ -102,9 +103,11 @@ func build() -> void:
 			box(Vector3(side * absf(driver), floor_height + 0.48, rear - 0.98), Vector3(0.46, 0.62, 0.12), seat_cloth, 0.2)
 			box(Vector3(side * absf(driver), floor_height + 0.86, rear - 1.05), Vector3(0.24, 0.15, 0.08), seat_cloth, 0.2)
 	box(Vector3(0, floor_height, rear - 0.5), Vector3(half_width * 2.0, 0.03, 1.9), dark)
-	# Rear-view mirror housing. A live reflection is separate roadmap work.
-	box(Vector3(0.0, position.y + 0.17, dash_front - 0.32), Vector3(0.23, 0.06, 0.02), dark)
-	box(Vector3(0.0, position.y + 0.17, dash_front - 0.334), Vector3(0.21, 0.046, 0.006), plastic(Color("4a565e"), 0.45))
+	mirror.name = "Mirror"
+	mirror.position = Vector3(driver * 0.25, position.y + 0.14, dash_front - 0.32)
+	# Turned a little toward the driver.
+	mirror.rotation.y = -0.22 * signf(driver) * -1.0
+	cabin.add_child(mirror)
 	build_wheel(Vector3(driver, dash_height - 0.045, rear - 0.12), dark, trim)
 
 
@@ -186,4 +189,5 @@ func set_rain(amount: float) -> void:
 func set_cockpit(active: bool) -> void:
 	cockpit = active
 	glass.visible = not active
+	mirror.set_active(active)
 	set_rain(rain)

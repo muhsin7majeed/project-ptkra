@@ -11,8 +11,9 @@ The [visual target](roadmap.md#visual-target) shows ordinary modern cars under f
 | Compact hatchback | Affordable used starter | Myna |
 | Sedan | Main taxi upgrade | Heron |
 | Compact SUV | Later upgrade | Gaur. Two EcoSport models were tried and rejected on looks |
-| Van | Larger groups, later | Needs a model; the pack below has a minivan suited to traffic |
-| Autorickshaw, bus, motorcycle | Traffic only | Needs models |
+| Van | Larger groups, later | The pack's minivan drives in traffic; it needs a cockpit to be playable |
+| Autorickshaw, bus | Traffic only | Built in `scenes/traffic/local_vehicles.gd`. A search on 2026-12-25 found no suitable CC0 or CC BY model |
+| Motorcycle, scooter, bicycle | Traffic only | Needs models with riders |
 
 A playable car needs a right-hand cockpit with readable gauges, a steering wheel that can turn, separate wheels, paint that can be recoloured taxi yellow, and a place for the roof sign. Remove real badges and names. Some candidates under local review derive from other games. Keep those out of the repository unless the original authors' permission is confirmed.
 

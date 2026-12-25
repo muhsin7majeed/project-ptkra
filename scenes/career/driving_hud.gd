@@ -187,6 +187,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	notice_time = maxf(0.0, notice_time - delta)
 	notice.visible = notice_time > 0.0
+	# Leave the centre mirror clear from the driver's seat.
+	map.scale = Vector2.ONE * (0.8 if world.get_node("Camera").cockpit else 1.0)
 	speed.text = "%.0f" % (car.linear_velocity.length() * 3.6)
 	gear.text = "km/h  ·  %s" % ("R" if car.reversing else str(car.gear))
 	var fares := world.get_node_or_null("TaxiFares")

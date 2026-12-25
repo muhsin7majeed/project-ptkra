@@ -94,6 +94,19 @@ Run `tests/roadside.gd` headless and rendered. It drives a ray along every lane 
 
 On 2026-12-25 at 2880×1620 on Iris Xe, a daytime camera sweep of each stretch had medians of 4.7–6.5 ms and 95th percentiles of 9.2–12.6 ms.
 
+## Traffic
+
+`scenes/traffic/traffic.gd` runs up to 14 vehicles between 95 m and 260 m from the player and recycles them out of sight. They follow the ring's samples in the left lane, so they need no separate path data. The career adds traffic when a drive starts; the world scene and its tests stay empty without it.
+
+- Vehicles slow for bends, keep a gap and treat a taxi in the lane as part of the queue. A taxi inside a fare bay doesn't hold them up.
+- After four seconds behind a stopped taxi they pass it. On two-lane roads they first wait for 75 m without oncoming traffic, and they never pass on a bridge.
+- Traffic lamps glow at night but cast no light, because the road mesh is limited to eight lights.
+- The centre mirror in `scenes/vehicle/mirror.gd` renders at 384×96 every other frame, only from the driver's seat.
+
+On 2026-12-25 at 2880×1620 on Iris Xe, traffic added up to 1.2 ms to the median frame and the mirror up to 0.8 ms. The slowest measured case, Pallana by day from the seat, had a median of 11.0 ms and a 95th percentile of 15.7 ms. Check that place again before adding side mirrors. Android has not been measured.
+
+Run `tests/traffic.gd` with `--fixed-fps 60`.
+
 ## Art, rights and performance
 
 Reuse existing 3D assets before building new ones. Check the game and local library first, then look online for models and materials that fit the district. Adapt scale, orientation, materials and detail as needed. Make new geometry only for a specific gap, such as terrain that must follow the road or a mapped shoreline. Record the source, licence and edits, and verify that the source files can be redistributed in the public repository. Mix sources if scale, materials and lighting agree. Test one stretch at driving height first, and budget repeated foliage for material count, transparency/shadows and distant detail, not just triangles. Preserve recognizable junctions while designing artwork independently. No Street View screenshots in Git or in the product, or as textures, geometry or map inputs. Keep rights and attribution beside any third-party source asset. [Poly Haven license](https://polyhaven.com/license) is a useful example of an asset license that permits redistribution in the public repo. Preview images and store pages can have different terms from game assets.

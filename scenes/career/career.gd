@@ -103,6 +103,10 @@ func start_drive() -> void:
 	world.registration_requested.connect(register_car)
 	world.fare_paid.connect(credit_fare)
 	add_child(world)
+	var traffic := preload("res://scenes/traffic/traffic.gd").new()
+	traffic.name = "Traffic"
+	world.add_child(traffic)
+	traffic.setup(world)
 	hud = Hud.new()
 	world.get_node("HUD").add_child(hud)
 	hud.setup(world)
