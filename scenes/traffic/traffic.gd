@@ -4,10 +4,13 @@ extends Node3D
 # their distance and are recycled around the player.
 const Local := preload("res://scenes/traffic/local_vehicles.gd")
 const LIMIT := 14
+# Built once at the start. Making them while driving causes long hitches on phones.
+const POOL := 22
 const NEAR := 95.0
 const FAR := 260.0
 const BRAKING := 3.2
 const PATIENCE := 4.0
+const HOLD_BACK := 24.0
 const SWING := 11.0 # Metres of travel to move fully across.
 const ROOM := 8.0 # Gap kept behind a stopped taxi, enough to steer out.
 const CARS := [
@@ -52,6 +55,7 @@ class Vehicle:
 	var braking := false
 	var hazard := 0.0
 	var halted := 0.0
+	var solid: CollisionShape3D
 	var engine := AudioStreamPlayer3D.new()
 	var horn := AudioStreamPlayer3D.new()
 	var next_horn := 0.0
@@ -62,8 +66,10 @@ var world: Node3D
 var layout: RefCounted
 var player: RigidBody3D
 var vehicles: Array[Vehicle] = []
+var idle: Array[Vehicle] = []
 var rng := RandomNumberGenerator.new()
 var until_spawn := 0.0
+var fixed_seed := 0 # Set by tests for repeatable traffic.
 var player_at := 0.0
 var player_side := 0.0
 var player_on_loop := false
@@ -75,9 +81,17 @@ func setup(owner_world: Node3D) -> void:
 	player = world.get_node("Car")
 	if world.has_node("Crash"):
 		world.get_node("Crash").struck.connect(was_hit)
-	rng.randomize()
+	if fixed_seed != 0:
+		rng.seed = fixed_seed
+	else:
+		rng.randomize()
 	locate_player()
-	for i in limit():
+	for i in POOL:
+		# A fixed mix: autorickshaws, two buses, then vans and cars.
+		var vehicle := build([0.1, 0.5, 0.8, 0.1, 0.9, 0.5, 0.7, 0.1, 0.8, 0.35, 0.95][i % 11])
+		add_child(vehicle.body)
+		rest(vehicle)
+	for i in limit() * 2:
 		add_vehicle(45.0)
 
 
@@ -140,11 +154,14 @@ func sample(at: float) -> Dictionary:
 # Distance to the left of the vehicle's own direction, from the centre line.
 func lane_offset(vehicle: Vehicle, half: float, shift := -1.0) -> float:
 	shift = vehicle.shift if shift < 0.0 else shift
-	var narrow := half * 0.49
+	# Wide vehicles keep further left on two-lane roads.
+	# Buses may put a wheel on the shoulder.
+	var margin := -0.25 if vehicle.length > 7.0 else 0.1
+	var narrow := maxf(half * 0.49, minf(half - vehicle.width * 0.5 - margin, 2.0))
 	var wide := lerpf(2.75, 6.1, vehicle.lane)
 	var offset := lerpf(narrow, wide, smoothstep(4.2, 7.8, half))
 	if shift > 0.0:
-		var other := -narrow if half < 6.0 else lerpf(6.1, 2.75, vehicle.lane)
+		var other := -half * 0.49 if half < 6.0 else lerpf(6.1, 2.75, vehicle.lane)
 		offset = lerpf(offset, other, smoothstep(0.0, 1.0, shift))
 	return offset
 
@@ -187,19 +204,26 @@ func drive(vehicle: Vehicle, delta: float) -> void:
 		if gap <= 0.0 or gap > 70.0:
 			continue
 		var theirs := lane_offset(other, half) * other.heading * vehicle.heading
-		if absf(theirs - mine) > (vehicle.width + other.width) * 0.5 + 0.25:
+		var follows_passer := other.passing and other.heading == vehicle.heading
+		if absf(theirs - mine) > (vehicle.width + other.width) * 0.5 + 0.25 and not follows_passer:
 			continue
 		var along := other.speed * other.heading * vehicle.heading
 		target = minf(target, follow_speed(gap - (vehicle.length + other.length) * 0.5, maxf(0.0, along)))
 	var taxi := ahead(vehicle.at, player_at, vehicle.heading)
+	# Wait well short of a stopped taxi while someone comes round it.
+	if half < 6.0 and not vehicle.passing and taxi > 0.0 and taxi < 90.0 and someone_passing(vehicle.heading):
+		target = minf(target, follow_speed(taxi - HOLD_BACK - vehicle.length * 0.5, 0.0))
+	var others := target
 	var taxi_side := player_side * vehicle.heading
+	# A long vehicle needs more road to swing out.
+	var room := ROOM + maxf(0.0, vehicle.length - 4.7) * 1.5
 	var clear := (vehicle.width + 1.75) * 0.5 + 0.35
 	if player_on_loop and taxi > 0.0 and taxi < 70.0 and absf(taxi_side - mine) < clear:
 		var forward: Vector3 = sample(player_at).across.cross(Vector3.UP) * vehicle.heading
 		var along := player.linear_velocity.dot(forward)
 		var gap := taxi - (vehicle.length + 4.3) * 0.5
-		target = minf(target, follow_speed(gap - (ROOM - 2.8 if absf(along) < 1.0 and not vehicle.passing else 0.0), maxf(0.0, along)))
-		vehicle.blocked = vehicle.blocked + delta if absf(along) < 1.0 and gap < ROOM + 4.0 else 0.0
+		target = minf(target, follow_speed(gap - (room - 2.8 if absf(along) < 1.0 and not vehicle.passing else 0.0), maxf(0.0, along)))
+		vehicle.blocked = vehicle.blocked + delta if absf(along) < 1.0 and gap < room + 4.0 else 0.0
 		if vehicle.blocked > PATIENCE and not vehicle.passing and can_pass(vehicle, half):
 			vehicle.passing = true
 	else:
@@ -209,7 +233,7 @@ func drive(vehicle: Vehicle, delta: float) -> void:
 		var passed := taxi < -(vehicle.length + 4.3) * 0.5 - 1.5 or taxi > 40.0
 		vehicle.turning = -1.0 if passed else 1.0
 		vehicle.shift = clampf(vehicle.shift + vehicle.turning * vehicle.speed * delta / SWING, 0.0, 1.0)
-		target = minf(maxf(target, 1.4), 4.0)
+		target = minf(minf(maxf(target, 1.4), 4.0), others)
 		if absf(taxi_side - mine) < clear - 0.3 and absf(taxi) < (vehicle.length + 4.3) * 0.5 + 0.7:
 			target = 0.0
 		if passed and vehicle.shift == 0.0:
@@ -222,12 +246,16 @@ func drive(vehicle: Vehicle, delta: float) -> void:
 	vehicle.speed = move_toward(vehicle.speed, target, delta * (1.9 if target > vehicle.speed else 6.5))
 
 
+func someone_passing(heading: int) -> bool:
+	return vehicles.any(func(other: Vehicle) -> bool: return other.passing and other.heading != heading)
+
+
 func can_pass(vehicle: Vehicle, half: float) -> bool:
 	for other in vehicles:
 		var gap := ahead(vehicle.at, other.at, vehicle.heading)
 		if other == vehicle:
 			continue
-		if half < 6.0 and other.heading != vehicle.heading and gap > -10.0 and gap < 75.0:
+		if half < 6.0 and other.heading != vehicle.heading and gap > -10.0 and gap < 100.0:
 			return false
 		if other.heading == vehicle.heading and other.passing and absf(gap) < 40.0:
 			return false
@@ -261,12 +289,33 @@ func place(vehicle: Vehicle, delta: float) -> void:
 			lens.emission_energy_multiplier = 4.0 if blink else 0.8
 
 
+func rest(vehicle: Vehicle) -> void:
+	vehicle.body.hide()
+	vehicle.solid.set_deferred(&"disabled", true)
+	vehicle.engine.stop()
+	idle.append(vehicle)
+
+
+func wake(vehicle: Vehicle) -> void:
+	idle.erase(vehicle)
+	vehicle.shift = 0.0
+	vehicle.turning = 0.0
+	vehicle.passing = false
+	vehicle.blocked = 0.0
+	vehicle.hazard = 0.0
+	vehicle.halted = 0.0
+	vehicle.solid.set_deferred(&"disabled", false)
+	vehicle.body.show()
+	if DisplayServer.get_name() != "headless":
+		vehicle.engine.play()
+
+
 func recycle() -> void:
 	for i in range(vehicles.size() - 1, -1, -1):
 		var vehicle := vehicles[i]
 		if vehicle.body.global_position.distance_to(player.global_position) > FAR + 25.0:
-			vehicle.body.queue_free()
 			vehicles.remove_at(i)
+			rest(vehicle)
 	if vehicles.size() < limit():
 		add_vehicle(NEAR)
 
@@ -286,20 +335,26 @@ func add_vehicle(nearest: float) -> void:
 	for other in vehicles:
 		if other.heading == heading and absf(ahead(at, other.at, heading)) < 24.0:
 			return
-	var vehicle := build()
+	# Two buses can't pass on the tight bends of the narrow road.
+	var bus_out := vehicles.any(func(other: Vehicle) -> bool: return other.length > 7.0)
+	var ready := idle.filter(func(other: Vehicle) -> bool: return other.length < 7.0 or not (bus_out and limit() < LIMIT))
+	if ready.is_empty():
+		return
+	var vehicle: Vehicle = ready[rng.randi() % ready.size()]
+	wake(vehicle)
 	vehicle.at = at
 	vehicle.heading = heading
 	vehicle.lane = lane
 	vehicle.speed = vehicle.cruise * 0.6
-	add_child(vehicle.body)
 	vehicles.append(vehicle)
 	place(vehicle, 0.0)
 	vehicle.body.reset_physics_interpolation()
 
 
-func build() -> Vehicle:
+func build(roll := -1.0) -> Vehicle:
 	var vehicle := Vehicle.new()
-	var roll := rng.randf()
+	if roll < 0.0:
+		roll = rng.randf()
 	var model: Node3D
 	var look := {"wheels": "wheel_*", "front": "lamps_front", "rear": "lamps_rear"}
 	if roll < 0.3:
@@ -327,11 +382,12 @@ func build() -> Vehicle:
 	vehicle.width = minf(bounds.size.x, 2.4)
 	for part: Node3D in model.find_children(look.wheels if look.wheels else "no wheels", "Node3D", true, false):
 		# Skip the meshes inside a wheel; turning their parent is enough.
-		if part.get_parent() in vehicle.wheels:
+		if vehicle.wheels.any(func(wheel: Node3D) -> bool: return wheel.is_ancestor_of(part)):
 			continue
+		var frame := pose_in(model, part.get_parent()).basis.orthonormalized()
 		vehicle.wheels.append(part)
-		vehicle.rests.append(part.basis)
-		vehicle.frames.append(pose_in(model, part.get_parent()).basis.orthonormalized())
+		vehicle.rests.append(frame.inverse() * straighten(frame * part.basis))
+		vehicle.frames.append(frame)
 		vehicle.radius = maxf(0.2, pose_in(model, part).origin.y)
 	for part: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
 		if not part is Label3D:
@@ -342,6 +398,7 @@ func build() -> Vehicle:
 	shape.shape = solid
 	shape.position = Vector3(0, bounds.size.y * 0.5 + 0.08, 0)
 	vehicle.body.add_child(shape)
+	vehicle.solid = shape
 	# Bigger vehicles sound deeper.
 	var size := clampf(inverse_lerp(2.6, 9.0, vehicle.length), 0.0, 1.0)
 	vehicle.voice = lerpf(1.35, 0.72, size) * rng.randf_range(0.93, 1.07)
@@ -354,10 +411,19 @@ func build() -> Vehicle:
 		vehicle.body.add_child(player_node)
 	vehicle.engine.stream = recording
 	vehicle.engine.volume_db = -11.0
-	vehicle.engine.autoplay = DisplayServer.get_name() != "headless"
 	vehicle.horn.stream = HORN
 	vehicle.horn.volume_db = -4.0
 	return vehicle
+
+
+# Some models are posed with the front wheels turned. Point every axle sideways.
+func straighten(basis: Basis) -> Basis:
+	var axle := basis.x.normalized()
+	for side: Vector3 in [basis.y.normalized(), basis.z.normalized()]:
+		if absf(side.x) > absf(axle.x):
+			axle = side
+	axle *= signf(axle.x)
+	return Basis(Vector3.UP, atan2(axle.z, axle.x)) * basis
 
 
 func pose_in(model: Node3D, node: Node) -> Transform3D:

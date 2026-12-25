@@ -18,7 +18,7 @@ func run() -> void:
 	var layout = world.layout
 	var car: RigidBody3D = world.get_node("Car")
 	# Parked in the lane at Pallana, then on NH66, then in a fare bay.
-	var cases := [["lane", 560, 0.49], ["highway", 1600, 0.75], ["bay", 742, 0.0]]
+	var cases := [["lane", 560, 0.49, 7], ["lane", 560, 0.49, 8], ["highway", 1600, 0.75, 1], ["bay", 742, 0.0, 6]]
 	for item: Array in cases:
 		var traffic: Node3D = preload("res://scenes/traffic/traffic.gd").new()
 		var i: int = item[1]
@@ -31,9 +31,9 @@ func run() -> void:
 		car.reset_pending = true
 		await physics_frame
 		await physics_frame
+		traffic.fixed_seed = item[3]
 		world.add_child(traffic)
 		traffic.setup(world)
-		traffic.rng.seed = 11
 		var parked := car.position
 		var passes := 0
 		var crowd := 0
@@ -74,13 +74,14 @@ func run() -> void:
 			check(slowest_bay > 3.0, "A taxi in its bay must not hold up the road: %.1f m/s." % slowest_bay)
 		traffic.free()
 		await physics_frame
+	check_wheels(world)
 	# A moving taxi keeps its place in the queue: whoever follows matches its speed.
 	var convoy: Node3D = preload("res://scenes/traffic/traffic.gd").new()
 	world.add_child(convoy)
 	convoy.setup(world)
 	convoy.set_physics_process(false)
 	for old in convoy.vehicles:
-		old.body.queue_free()
+		convoy.rest(old)
 	convoy.vehicles.clear()
 	var follower = convoy.build()
 	follower.at = 1590.0
@@ -104,6 +105,44 @@ func run() -> void:
 	if not failed:
 		print("Traffic passed: left lanes, safe gaps, both directions and room around a stopped taxi.")
 	quit(int(failed))
+
+
+# Every wheel must turn in place about a level axle, whatever model it came from.
+func check_wheels(world: Node3D) -> void:
+	var garage: Node3D = preload("res://scenes/traffic/traffic.gd").new()
+	garage.layout = world.layout
+	garage.world = world
+	root.add_child(garage)
+	garage.rng.seed = 5
+	var seen := {}
+	for k in 60:
+		var vehicle = garage.build()
+		vehicle.at = 600.0
+		garage.add_child(vehicle.body)
+		var model: Node3D = vehicle.body.get_child(0)
+		if not seen.has(model.scene_file_path):
+			seen[model.scene_file_path] = true
+			var spans: Array = []
+			for turn in 8:
+				vehicle.spin = turn * TAU / 8.0
+				garage.place(vehicle, 0.0)
+				for i in vehicle.wheels.size():
+					var box := AABB()
+					var first := true
+					var parts: Array = vehicle.wheels[i].find_children("*", "MeshInstance3D", true, false)
+					if vehicle.wheels[i] is MeshInstance3D:
+						parts.append(vehicle.wheels[i])
+					for part: MeshInstance3D in parts:
+						var there: AABB = garage.pose_in(model, part) * part.get_aabb()
+						box = there if first else box.merge(there)
+						first = false
+					if turn == 0:
+						spans.append(box)
+					check(box.get_center().distance_to(spans[i].get_center()) < 0.05, "A wheel wobbles on %s." % model.scene_file_path)
+					check(absf(box.size.x - spans[i].size.x) < 0.03, "A wheel tilts as it turns on %s." % model.scene_file_path)
+		vehicle.body.free()
+	check(seen.size() >= 8, "Not every traffic model was checked: %d." % seen.size())
+	garage.free()
 
 
 func inspect(traffic: Node3D, vehicle: Object, label: String) -> void:

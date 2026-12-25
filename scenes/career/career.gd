@@ -134,6 +134,9 @@ func open_garage() -> void:
 
 
 func enable_touch() -> void:
+	# Phones have far more pixels than detail needs; the HUD stays sharp.
+	if OS.has_feature("android"):
+		get_viewport().scaling_3d_scale = 0.8
 	touch = preload("res://scenes/career/mobile_controls.gd").new()
 	touch.name = "Touch"
 	world.get_node("HUD").add_child(touch)

@@ -107,4 +107,22 @@ The Kumarakodi area is the pattern for the rest of the map. It covers x −70 to
 - `plant_kit.gd` lists the plants. Each becomes one mesh a metre tall. Trees switch to flat pictures past 62 m, and the same pictures cast the near trees' shadows. That cut the area's typical frame from 14.3 ms to about 10 ms.
 - Run `tools/bake_far_plants.gd` after changing a tree, then `tests/lanes.gd` and `tests/crash.gd`.
 
-Not done here yet: potholes and worn patches, sourced shops and buses, light traffic on the lanes, and a check on the S23. Loading takes about 7 seconds on the laptop, so the whole map can't be built this way at once. It needs to load in pieces.
+Not done here yet: potholes and worn patches, sourced shops and buses, and light traffic on the lanes. Loading takes about 7 seconds on the laptop and 11 on the S23, so the whole map can't be built this way at once. It needs to load in pieces.
+
+## Measured on the Galaxy S23
+
+Benchmark build, 2026-12-25, full 2340×1080, with traffic. 60 fps needs 16.7 ms.
+
+| Stretch | Day, typical / 95th percentile | Night, typical / 95th percentile |
+| --- | --- | --- |
+| Kumarakodi lanes | 14.1 / 23.3 ms | 10.1 / 14.8 ms |
+| Kumarakodi Road | 13.5 / 20.3 ms | 10.2 / 15.4 ms |
+| Pallana | 11.7 / 18.2 ms | 9.9 / 14.3 ms |
+| Coast | 10.9 / 16.8 ms | 9.3 / 13.0 ms |
+| NH66 | 9.0 / 12.6 ms | 8.0 / 12.0 ms |
+
+At 75% 3D resolution the lanes by day drop to 11.0 / 15.9 ms, so phones now draw the 3D view at 80%. That exact setting, long drives and heat still need checking. Dense planting is about as heavy as it should get at full quality: roughly 950,000 triangles in view.
+
+Vehicles are built once and reused. Building them while driving caused pauses of up to 0.6 seconds on the phone.
+
+To measure again, add `custom_features="benchmark"` to the Android preset, export, install and read `adb logcat -s godot`. That build opens `scenes/test/benchmark.tscn` and doesn't touch the career save. Remove the tag and reinstall afterwards.

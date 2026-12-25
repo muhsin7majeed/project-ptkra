@@ -3,6 +3,7 @@ config_version=5
 [application]
 config/name="PTKR — Coast Road"
 run/main_scene="res://scenes/career/career.tscn"
+run/main_scene.benchmark="res://scenes/test/benchmark.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [display]
