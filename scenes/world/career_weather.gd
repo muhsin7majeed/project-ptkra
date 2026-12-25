@@ -28,7 +28,7 @@ func _init(world: Node3D) -> void:
 	environment.sky = Sky.new()
 	environment.sky.radiance_size = Sky.RADIANCE_SIZE_32
 	environment.sky.sky_material = sky
-	for part in ["ArabianSea", "Pallanayaar"]:
+	for part in ["ArabianSea", "Pallanayaar", "InlandPonds"]:
 		water.append(world.get_node(part).get_active_material(0))
 	road = world.get_node("NetworkRoad").get_active_material(0)
 	lane = world.get_node("CoastalPocketRoad").get_active_material(0)

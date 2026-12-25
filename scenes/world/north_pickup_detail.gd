@@ -29,11 +29,7 @@ func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float, l
 	build_tea_shop(shop, "THOTTAPPALLY TEA")
 	frontage(office, Color("887963"))
 	frontage(shop, Color("917a62"))
-	var tiled_material: BaseMaterial3D
-	var lots := Node3D.new()
-	lots.name = "CoastalLots"
-	add_child(lots)
-	for entry: Array in [
+	build_lots(layout, ground_y, [
 		[22, 14.0, COTTAGE], [29, 22.0, TILED], [42, -15.0, HOUSE],
 		[49, -11.0, COTTAGE], [55, 13.0, BRICK], [61, 14.0, TILED],
 		[70, -10.5, KIOSK], [76, 16.0, HOUSE], [86, -13.0, TILED],
@@ -50,13 +46,23 @@ func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float, l
 		[397, -15.0, HOUSE], [405, -9.0, KIOSK], [407, 15.5, BRICK],
 		[417, 14.5, COTTAGE], [424, -13.0, TILED], [432, 16.0, HOUSE],
 		[448, -11.5, COTTAGE], [457, 14.0, TILED],
-	]:
+	])
+
+
+func build_lots(layout: RefCounted, ground_y: float, entries: Array, inland := false) -> void:
+	var tiled_material: BaseMaterial3D
+	var lots := Node3D.new()
+	lots.name = "Lots" if inland else "CoastalLots"
+	add_child(lots)
+	var road: PackedVector3Array = layout.connector if inland else layout.ring
+	for entry: Array in entries:
 		var index: int = entry[0]
 		var offset: float = entry[1]
-		var across: Vector3 = layout.lateral(layout.ring, index, true)
+		var half_width: float = layout.CONNECTOR_HALF_WIDTH if inland else layout.widths[index]
+		var across: Vector3 = layout.lateral(road, index, not inland)
 		var lot := Node3D.new()
 		lot.name = "Lot%d" % index
-		lot.position = layout.ring[index] + across * offset
+		lot.position = road[index] + across * offset
 		lot.position.y = ground_y
 		lot.basis = Basis.looking_at(across * signf(offset), Vector3.UP)
 		lots.add_child(lot)
@@ -81,7 +87,7 @@ func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float, l
 			var local := lot.global_transform.affine_inverse() * geometry.global_transform
 			bounds = bounds.merge(local * geometry.get_aabb())
 		collision_box(lot, bounds.get_center(), bounds.size)
-		var length: float = absf(offset) - layout.widths[index] - 1.0 - bounds.end.z
+		var length: float = absf(offset) - half_width - 1.0 - bounds.end.z
 		if length > 0.0 and length < 12.0:
 			var path := piece(lot, Color("a2957a"), Vector3(0, 0.006, bounds.end.z + length * 0.5), Vector3(2.2, 0.012, length))
 			driveways.append(path)
@@ -90,8 +96,8 @@ func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float, l
 			gravel.uv1_triplanar = true
 			gravel.uv1_world_triplanar = true
 			gravel.uv1_scale = Vector3.ONE * 0.4
-			if index > layout.pocket_junctions[1] and length > 4.5 and entry[2] != BRICK and entry[2] != KIOSK:
-				build_boundary(lot, absf(offset) - layout.widths[index] - 3.0, entry[2] == HOUSE)
+			if (inland or index > layout.pocket_junctions[1]) and length > 4.5 and entry[2] != BRICK and entry[2] != KIOSK:
+				build_boundary(lot, absf(offset) - half_width - 3.0, entry[2] == HOUSE)
 
 
 func build_boundary(lot: Node3D, depth: float, tall: bool) -> void:

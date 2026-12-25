@@ -31,6 +31,14 @@ The career crossing uses edge lines, alternating kerbs and amber markers to show
 
 Run `tests/first_pickup_detail.gd`, `tests/north_pocket_roads.gd` and `tests/kumarakodi_bridge.gd`. Run the first check with rendering enabled as well: the headless renderer doesn't reliably report individual plant transforms. Drive both ways in chase and cockpit views to check sightlines, access and the transition onto the bridge.
 
+## Editing the Kanakaalipalam connector
+
+`scenes/world/kanakaalipalam.gd` dresses the career connector. House and shop rows use the same format as the coast, with samples along `layout.connector` (0 at Kumarakodi Road, 392 at NH66). The spur leaves at sample 83.
+
+Ponds and the rice paddy across NH66 follow mapped outlines. The ground has no holes, so pond water sits just above it behind a low bank. Keep banks within 0.5 m of the outline: the pond near sample 215 is only 1.2 m from the shoulder. Ponds are visual and don't trigger water recovery. Tall plants stay out of the view between each pond and its nearest road; check that new buildings do too. `OPENINGS` lists stretches without roadside trees, including the approach to NH66.
+
+Pond water needs its material registered in `career_weather.gd` to darken at night. Run `tests/kanakaalipalam.gd` headless and with rendering enabled, since only the rendered run checks individual plants.
+
 ## Art, rights and performance
 
 Reuse existing 3D assets before building new ones. Check the game and local library first, then look online for models and materials that fit the district. Adapt scale, orientation, materials and detail as needed. Make new geometry only for a specific gap, such as terrain that must follow the road or a mapped shoreline. Record the source, licence and edits, and verify that the source files can be redistributed in the public repository. Mix sources if scale, materials and lighting agree. Test one stretch at driving height first, and budget repeated foliage for material count, transparency/shadows and distant detail, not just triangles. Preserve recognizable junctions while designing artwork independently. No Street View screenshots in Git or in the product, or as textures, geometry or map inputs. Keep rights and attribution beside any third-party source asset. [Poly Haven license](https://polyhaven.com/license) is a useful example of an asset license that permits redistribution in the public repo. Preview images and store pages can have different terms from game assets.

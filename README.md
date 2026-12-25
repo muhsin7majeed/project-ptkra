@@ -50,6 +50,7 @@ godot --headless --path . --script tests/career.gd
 godot --headless --path . --script tests/career_weather.gd
 godot --headless --path . --script tests/first_pickup_detail.gd
 godot --headless --path . --script tests/north_pocket_roads.gd
+godot --headless --path . --script tests/kanakaalipalam.gd
 ```
 
 Quickstep's source and license are in `assets/vehicles/quickstep/`. Kiri ’86 is by Daniel Zhabotinsky, licensed under CC BY 4.0; see [`assets/vehicles/kiri86/SOURCE.md`](assets/vehicles/kiri86/SOURCE.md). The earlier car comparison page is a separate tool in `tools/model-review/`.

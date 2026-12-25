@@ -6,6 +6,7 @@ const ORIGIN_LON := 76.388063
 const ORIGIN_LAT := 9.3160575
 const MAP_SCALE := 0.365
 const ROAD_Y := 0.12
+const CONNECTOR_HALF_WIDTH := 2.35
 const TARGET_SPACING := 2.2
 
 var ring := PackedVector3Array()

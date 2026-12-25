@@ -53,6 +53,10 @@ func _ready() -> void:
 		detail.decorate(bay_at(FARE_STOPS[0]), bay_at(CAREER_PICKUP), LAND_Y, layout)
 		build_pickup_grass()
 		build_coastal_banks()
+		var village := preload("res://scenes/world/kanakaalipalam.gd").new()
+		village.name = "Kanakaalipalam"
+		add_child(village)
+		village.build_connector(self)
 	build_scenery()
 	if career_mode:
 		build_streetlights()
@@ -268,14 +272,14 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 		var b := points[j]
 		var ai := layout.lateral(points, i, closed)
 		var bi := layout.lateral(points, j, closed)
-		var wi: float = layout.widths[i] if closed else 2.35
-		var wj: float = layout.widths[j] if closed else 2.35
+		var wi: float = layout.widths[i] if closed else Layout.CONNECTOR_HALF_WIDTH
+		var wj: float = layout.widths[j] if closed else Layout.CONNECTOR_HALF_WIDTH
 		var junction := near_intersection(i) if closed else (i < 4 or i > points.size() - 5)
 		var roadside_tint := Color.WHITE
 		if closed and not junction:
 			roadside_tint = Color("e4e0cf") if layout.kind[i] == 1 else Color.WHITE
-		var detail := road_surface_weight(i) if closed else 0.0
-		var next_detail := road_surface_weight(j) if closed else 0.0
+		var detail := road_surface_weight(i) if closed else float(career_mode)
+		var next_detail := road_surface_weight(j) if closed else detail
 		var left_width_a := wi + (fare_extension(i) if closed else 0.0)
 		var left_width_b := wj + (fare_extension(j) if closed else 0.0)
 		var left_a := a - ai * left_width_a
@@ -543,10 +547,7 @@ func build_scenery() -> void:
 	batch(shrub, green, hedges)
 	if career_mode:
 		plant_coastal_groves(pickup_palms)
-		var palm_paint := paint(Color.WHITE)
-		palm_paint.albedo_texture = preload("res://assets/environment/first_pickup/palm_tree.png")
-		palm_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		palm_paint.alpha_scissor_threshold = 0.45
+		var palm_paint := foliage(preload("res://assets/environment/first_pickup/palm_tree.png"))
 		batch_groves("PickupPalms", preload("res://assets/environment/first_pickup/palm_tree.obj"), palm_paint, pickup_palms)
 
 	for i in range(32, layout.ring.size() - 20, 32):
@@ -620,10 +621,7 @@ func plant_coastal_groves(palms: Array[Transform3D]) -> void:
 			base.y = LAND_Y
 			var size := 0.011 + 0.004 * sin(i + j)
 			shrubs.append(Transform3D(Basis(Vector3.UP, j * 1.4).scaled_local(Vector3.ONE * size), base))
-	var leaves := paint(Color("b0c59c"))
-	leaves.albedo_texture = preload("res://assets/environment/first_pickup/trop_shrub_05.png")
-	leaves.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	leaves.alpha_scissor_threshold = 0.45
+	var leaves := foliage(preload("res://assets/environment/first_pickup/trop_shrub_05.png"), Color("b0c59c"))
 	batch_groves("CoastalShrubs", preload("res://assets/environment/first_pickup/trop_shrub_05.obj"), leaves, shrubs)
 
 
@@ -638,9 +636,9 @@ func batch_groves(label: String, mesh: Mesh, material: Material, transforms: Arr
 	for cell in cells:
 		var section := batch(mesh, material, cells[cell])
 		section.name = "%s%d_%d" % [label, cell.x, cell.y]
-		var palms := label == "PickupPalms"
+		var palms := label in ["PickupPalms", "InlandPalms", "InlandCanopy"]
 		section.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if palms else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		section.visibility_range_end = 260.0 if palms else (75.0 if label == "PickupGrass" else 135.0)
+		section.visibility_range_end = 260.0 if palms else (75.0 if label.ends_with("Grass") else (90.0 if label == "InlandShrubs" else 135.0))
 		section.visibility_range_end_margin = 12.0
 
 
@@ -674,10 +672,10 @@ func build_coastal_banks() -> void:
 
 
 func build_pickup_grass() -> void:
-	var grass_paint := paint(Color("d0d5b4"))
-	grass_paint.albedo_texture = preload("res://assets/environment/first_pickup/grass_05.png")
-	grass_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	grass_paint.alpha_scissor_threshold = 0.42
+	batch_grass("PickupGrass", foliage(preload("res://assets/environment/first_pickup/grass_05.png"), Color("d0d5b4"), 0.42), pickup_grass_transforms())
+
+
+func batch_grass(label: String, grass_paint: Material, clumps: Array[Transform3D]) -> void:
 	var grass := surface(grass_paint)
 	for blade in 3:
 		var turn := Basis(Vector3.UP, blade * PI / 3.0)
@@ -687,7 +685,7 @@ func build_pickup_grass() -> void:
 			grass.set_uv(uvs[corner])
 			grass.add_vertex(tips[corner])
 	grass.generate_normals()
-	batch_groves("PickupGrass", grass.commit(), grass_paint, pickup_grass_transforms())
+	batch_groves(label, grass.commit(), grass_paint, clumps)
 
 
 func pickup_grass_transforms() -> Array[Transform3D]:
@@ -729,6 +727,8 @@ func build_field_banks() -> void:
 			if site.distance_to(closest) < 48.0:
 				continue
 			var width := random.randf_range(58.0, 72.0)
+			if career_mode and site.distance_to(layout.connector[layout.closest_index(layout.connector, site)]) < 95.0:
+				continue
 			var transform_at := Transform3D(Basis(Vector3.UP, -0.13).scaled_local(Vector3(width, 0.012, 40.0)), site)
 			if (x + z) % 3 == 0:
 				paddies.append(transform_at)
@@ -847,6 +847,14 @@ func paint(color: Color, unshaded: bool = false) -> StandardMaterial3D:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if unshaded:
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return material
+
+
+func foliage(texture: Texture2D, tint := Color.WHITE, cutoff := 0.45) -> StandardMaterial3D:
+	var material := paint(tint)
+	material.albedo_texture = texture
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	material.alpha_scissor_threshold = cutoff
 	return material
 
 
