@@ -10,6 +10,10 @@ const LOOK_SPEED := 0.003
 @onready var seat := car.get_node_or_null("DriverEye") as Marker3D
 @onready var chase_fov := fov
 
+# Player settings.
+static var look_scale := 1.0
+static var shaking := true
+
 var compact_hud := false
 var cockpit := false
 var looking := false
@@ -50,7 +54,7 @@ func _input(event: InputEvent) -> void:
 
 
 func look_by(motion: Vector2) -> void:
-	glance -= motion * LOOK_SPEED
+	glance -= motion * LOOK_SPEED * look_scale
 	if cockpit:
 		glance.x = clampf(glance.x, -1.92, 1.92)
 		glance.y = clampf(glance.y, -0.6, 0.5)
@@ -60,6 +64,8 @@ func look_by(motion: Vector2) -> void:
 
 
 func shake(amount: float, speed: float) -> void:
+	if not shaking:
+		return
 	trauma = minf(1.0, trauma + amount)
 	rattle = speed
 	shake_time = randf() * 50.0

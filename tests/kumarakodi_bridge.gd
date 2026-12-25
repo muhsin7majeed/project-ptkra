@@ -32,10 +32,12 @@ func run() -> void:
 					for height in [0.10, 0.67, 0.96]:
 						var start: Vector3 = point + Vector3.UP * height
 						var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(start, start + outward * (layout.widths[i] + 0.5)))
-						if improved:
-							check(not hit.is_empty() and absf(start.distance_to(hit.position) - 2.85) < 0.02, "Barrier gap or reduced clearance: %d side %d height %.2f" % [i, side, height])
 						# The divided highway has a low median on its bridges.
-						elif height != 0.67 and not (career and layout.widths[i] > 7.0 and height < 0.3):
+						if career and layout.widths[i] > 7.0 and height < 0.3:
+							continue
+						if career:
+							check(not hit.is_empty() and absf(start.distance_to(hit.position) - layout.widths[i] + 0.10) < 0.03, "Barrier gap or reduced clearance: %d side %d height %.2f" % [i, side, height])
+						elif height != 0.67:
 							check(hit.is_empty(), "Changed a comparison rail at %d." % i)
 					if improved:
 						var lane := point + outward * 2.70

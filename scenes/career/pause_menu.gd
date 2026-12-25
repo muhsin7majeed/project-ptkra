@@ -19,6 +19,7 @@ const CONTROLS := [
 ]
 
 var resume := Button.new()
+var settings := preload("res://scenes/career/settings_screen.gd").new()
 
 
 func _ready() -> void:
@@ -57,13 +58,16 @@ func _ready() -> void:
 	column.add_child(grid)
 	var leave := Button.new()
 	var garage := Button.new()
-	for item: Array in [[resume, "Resume", toggle], [garage, "Garage", garage_requested.emit], [leave, "Save and quit", quit_game]]:
+	var adjust := Button.new()
+	for item: Array in [[resume, "Resume", toggle], [adjust, "Settings", settings.open], [garage, "Garage", garage_requested.emit], [leave, "Save and quit", quit_game]]:
 		var button: Button = item[0]
 		button.text = item[1]
 		button.custom_minimum_size.y = 44.0
 		button.add_theme_font_size_override("font_size", 19)
 		button.pressed.connect(item[2])
 		column.add_child(button)
+	add_child(settings)
+	settings.closed.connect(adjust.grab_focus)
 	hide()
 
 

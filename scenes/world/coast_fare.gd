@@ -56,6 +56,7 @@ func configure(pickup: Transform3D, dropoff: Transform3D) -> void:
 		animation.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	animation.play(look.idle)
 	door = AudioStreamPlayer3D.new()
+	door.bus = &"Vehicles"
 	door.stream = DOOR_LATCH
 	door.unit_size = 4.0
 	door.volume_db = -7.0

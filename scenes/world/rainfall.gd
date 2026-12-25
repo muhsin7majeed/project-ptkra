@@ -58,6 +58,12 @@ func scatter(label: String, look: ShaderMaterial, spots: Array[Transform3D]) -> 
 	add_child(view)
 
 
+# Fewer drops on lower graphics settings.
+func thin(share: float) -> void:
+	for view: MultiMeshInstance3D in get_children():
+		view.multimesh.visible_instance_count = roundi(view.multimesh.instance_count * share)
+
+
 func pour(amount: float, daylight: float, flash: float) -> void:
 	visible = amount > 0.0
 	for look: ShaderMaterial in [drops, splashes]:

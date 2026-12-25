@@ -21,6 +21,8 @@ func restore() -> Error:
 	var result := file.load(path)
 	if result != OK:
 		return result
+	if not file.has_section_key("career", "registered"):
+		return ERR_FILE_CORRUPT
 	var registration: Variant = file.get_value("career", "registered", null)
 	var cash: Variant = file.get_value("career", "balance", null)
 	var loan: Variant = file.get_value("career", "debt", null)

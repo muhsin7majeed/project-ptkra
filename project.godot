@@ -2,6 +2,7 @@ config_version=5
 
 [application]
 config/name="PTKR — Coast Road"
+config/version="0.4.0"
 run/main_scene="res://scenes/career/career.tscn"
 run/main_scene.benchmark="res://scenes/test/benchmark.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -81,3 +82,10 @@ common/physics_interpolation=true
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+
+[shader_globals]
+
+plant_reach={
+"type": "float",
+"value": 1.0
+}

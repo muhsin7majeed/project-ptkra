@@ -6,14 +6,16 @@ PTKR is a single-player taxi simulator about weighty driving and relaxed explora
 
 ## Playable now
 
-- **Career:** choose one of four used cars on a provisional loan, register it, then take two repeating fares. The inland fare has two routes with the same payout. Purchase, registration, earnings and repayments are saved. Quitting mid-fare drops that fare without payment.
-- **Garage:** Kiri ’86 and three modern cars, Myna, Heron and Gaur, with a turntable, prices and measured speed, acceleration and braking. Later cars are bought from the wallet, and owned cars can be swapped. Older saves keep Kiri.
-- **Driving:** chase and right-hand driver's seat views, a turning steering wheel, live gauges, working lights, keyboard and gamepad input. An Android preview has touch controls.
-- **Day and weather:** a saved two-hour day with dusk, streetlights, clouds, rain and drying roads.
-- **World:** the 4.9 km loop with shop streets at Pallana, Karuvatta and Thottappally, homes, trees, power lines and road signs, plus a coastal pocket lane, the Kanakaalipalam connector and a gravel spur. NH66 is a divided highway. Shops and streets light up after dark.
-- **Screen:** a turning map with the route, speed, wallet, clock, fare requests to accept or decline, and a pause screen listing the controls. Works with keyboard, gamepad and touch.
-- **Traffic:** cars, private buses and autorickshaws keep left on the loop in both directions, slow for bends, queue behind a stopped taxi and pass when it is safe. The driver's seat has a live centre mirror.
-- **Edges:** NH66, the coastal road and four side roads continue past the playable area behind police barricades, with the mapped estuary, rivers and streams around them. See [roads beyond the playable area](alappuzha-world.md#roads-beyond-the-playable-area).
+- **Career:** choose one of four used cars on a loan, register it, then pick from four open passenger requests between 18 named stops. Fares follow distance, with more at night and in rain and a tip for a clean ride. Purchase, registration, earnings and repayments are saved. Quitting mid-fare drops that fare without payment.
+- **Menus:** title screen, garage, settings with four graphics levels, and a credits page read from `CREDITS.md`. All work with keyboard, mouse and gamepad. A new career sets the old one aside instead of deleting it.
+- **Garage:** Kiri ’86 and three modern cars, Myna, Heron and Gaur, with a turntable, prices and measured speed, acceleration and braking.
+- **Driving:** chase and right-hand driver's seat views, a turning steering wheel, live gauges, working lights, potholes that can be felt, and crashes with varied sound, sparks and shake. An Android preview has touch controls.
+- **Day and weather:** a saved two-hour day with dusk, streetlights, clouds, rain, puddles, lightning and drying roads.
+- **World:** the 4.9 km loop and 20.7 km of real small streets, planted throughout, with 750 homes, sourced shop streets, boats, parked scooters and people on the footpaths. NH66 is a divided highway.
+- **Screen:** a turning map with the route, a big map with every request, speed, wallet, clock, and a pause screen listing the controls.
+- **Sound:** an engine for each car, traffic engines and horns, birds, insects, wind, water, surf, rain, thunder and rough ground.
+- **Traffic:** cars, a farm truck, buses and autorickshaws keep left on the loop, queue behind a stopped taxi and pass when it is safe. A few slow vehicles use the small streets.
+- **Edges:** NH66, the coastal road and four side roads continue past the playable area behind road blocks. See [roads beyond the playable area](alappuzha-world.md#roads-beyond-the-playable-area).
 
 Quickstep remains in standalone free drive.
 
@@ -26,22 +28,21 @@ Concept images supplied on 2026-12-25 set the direction: a bright, slightly pain
 | Taxi | Yellow, with a lit TAXI roof sign and plates | Red car with nothing marking it as a taxi. Deferred; Kiri stays as it is for now |
 | Cars | Modern hatchback, sedan, compact SUV and van | All but the van; paint colours are fixed |
 | Cockpit | Clear gauges, centre and side mirrors, visible dashboard | Side mirrors don't reflect; the new cars share one dashboard |
-| Fares | A request card with the passenger's face | Card has route, price and distance; no passenger shown |
-| People | Varied passengers waiting at shelters, people in towns | One passenger model, nobody else |
-| Traffic | Cars, buses, autorickshaws, motorcycles and cyclists | No two-wheelers; the connector and lanes have no traffic |
-| Menu | Logo, garage with car stats, job list | Garage with stats; no logo or job list |
+| Fares | A request card with the passenger's face | Card and map list route, price and distance; no face |
+| People | Varied passengers waiting at shelters, people in towns | One passenger, three kinds of people in towns |
+| Traffic | Cars, buses, autorickshaws, motorcycles and cyclists | No two-wheelers with riders |
+| Menu | Logo, garage with car stats, job list | All there; the logo is plain lettering |
 
 ## Development order
 
-Each step should leave a playable build. Compare it with the target from the driver's seat and chase view, and measure frame times on Iris Xe on mains power before moving on.
+The six desktop milestones agreed on 2026-12-25 are built: the whole loop, quick loading, better details, weather and sound, more to do, and the desktop release parts. What stands between this and a release:
 
-1. **Bring in the real road network, area by area.** Desktop comes first. Kumarakodi and the coast from Thottappally to Pallana are done. Next is Kumarakodi Road from the bridge through Pallana East to Karuvatta. Junctions, navigation and light traffic should work on any road. Let mapped building outlines and land use decide where houses, groves and fields go.
-2. **Keep the desktop game quick.** Save plant and building positions instead of working them out on every load, and load close detail in pieces once the finished areas need it. Watch loading time and the slowest frames on the laptop.
-3. **Spread the look across the map.** Give each new area the Kumarakodi treatment as its lanes go in, comparing it with aerial and street images. Add potholes and worn patches. Replace the shops, vehicles and props built in code with sourced ones.
-4. **Make it sound alive.** Give each car its own engine. Add impacts with effects, tyre sounds by surface, traffic engines and horns, wind, rain, birds and water. This doesn't depend on the other steps, so parts can be done at any time.
-5. **Widen traffic and weather.** Add more sourced vehicles and light traffic on the lanes. Add rain that looks good from the driver's seat, then thunder and lightning.
-6. **Put people into the trips.** Only with detailed characters. Add destinations and a short job list. Keep basic navigation free. Tune fares, car prices and repayment against real trip times.
-7. **Prepare the releases.** Finish the title screen, settings and a credits screen that shows everyone in [CREDITS.md](../CREDITS.md). The credits screen comes sooner if the game is shared widely before then. Also check saves and recovery, test every input method, profile representative drives, verify credits and play through exported builds. Use the acceptance criteria below to decide whether it ships.
+1. **The owner's play-through.** Light, sounds, rain, fares and prices need a person's judgement. See [what needs the owner's eye or ear](direction.md#open-requests).
+2. **A real Windows machine.** The Windows build exports, but it has never been started on Windows. Check first start, saves, sound, fullscreen and a real gamepad.
+3. **RTX 3060 Ti timing**, to name minimum and recommended specs.
+4. **An icon**, then a version number and a release page.
+
+After that, the open requests in the direction document, or a larger map.
 
 **On hold: phones.** The owner chose on 2026-12-25 to finish the desktop game first. The S23 long-drive test, phone quality levels and the mid-range target are written up in the [performance plan](direction.md#performance-plan). Keep the Android build working, but don't spend time on it until the owner asks.
 

@@ -9,6 +9,10 @@ extends Node
 func _ready() -> void:
 	if car.engine_sound:
 		engine.stream = car.engine_sound
+	if AudioServer.get_bus_index(&"Vehicles") >= 0:
+		engine.bus = &"Vehicles"
+		if surf:
+			surf.bus = &"World"
 	if DisplayServer.get_name() == "headless":
 		set_process(false)
 		return

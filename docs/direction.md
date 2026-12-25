@@ -1,6 +1,6 @@
 # Direction and open requests
 
-This is the running record of what the owner has asked for. Read it before planning. Add new requests here, and move finished ones to the [roadmap](roadmap.md). Last updated 2026-12-25.
+This is the running record of what the owner has asked for. Read it before planning. Add new requests here, and move finished ones to the [roadmap](roadmap.md). Last updated 2026-12-26.
 
 ## What the game should feel like
 
@@ -24,7 +24,7 @@ A peaceful, good-looking tropical place that is a pleasure to drive around. The 
 
 ## What the real place looks like
 
-From the owner's Street View screenshots and aerial images, compared with the game on 2026-12-25:
+From the owner's Street View screenshots and aerial images, compared with the game on 2026-12-25, before the whole loop was planted and its lanes added:
 
 | Real place | Game now |
 | --- | --- |
@@ -42,34 +42,19 @@ Reference images stay in `.scratch/`. Don't commit them, trace them or use them 
 
 ## Open requests
 
-**World**
-- Add the real pocket roads and connecting lanes, drivable, not only the main loop. **Done around Kumarakodi and down the coast from Thottappally** (4.1 km). Next: Pallana East to Karuvatta, the Kanakaalipalam side and NH66.
-- Make the vegetation much denser and more varied. **Done around Kumarakodi and on the Thottappally coast.**
-- Bring the plain stretches up to the level of the shop streets.
-- Add potholes and worn patches. Put them on chosen stretches, not everywhere.
-- Compare each area with aerial and street images.
+Done by 2026-12-26: real small streets and dense planting around the whole loop, potholes, rain from the driver's seat, thunder and lightning, the big map, nature sounds, light traffic on small streets, sourced shops, buses, boats and road blocks.
 
-**Light and mood**
-- Improve lighting and overall mood in the direction above. First pass done: warmer low sun, softer shadows, light mist, glow and richer colour. Get the owner's view before going further.
-- Better rain from the driver's seat. The old droplet effect was removed on 2026-12-25 because it looked bad.
-- Thunder and lightning, later.
+**Needs the owner's eye or ear**
+- Overall light and mood, the rain and the lightning.
+- Every sound. They were chosen and levelled by measurement, not by listening.
+- Fares and car prices. A careful scripted driver takes 1 min 40 s for a 1.3 km fare worth ₹100. At that rate the first loan takes about 20 minutes, and all four cars about three hours. The hours are estimates, not measured play.
 
-**Map**
-- Clicking the minimap opens a large map. Can come later.
-
-**Sound**
-- Impact effects: done, using 16 sounds mixed with sparks and camera shake. Needs the owner's ear.
-- A different engine sound for each car: done with recorded loops tuned by measurement. Needs the owner's ear.
-- Engine and horn sounds for traffic: done.
-- Better sound overall: tyres by surface, wind, rain, birds, insects and water.
-
-**Traffic**
-- More kinds of vehicle, sourced.
-- Vehicles that are hit switch on their hazard lights: done.
-- Traffic on the smaller roads, kept light. Kumarakodi Road now has half as much as the highway.
-
-**Replace what was built in code**
-- Buses, shopfronts, road blocks, boats, power poles and the shared dashboard of the three new cars.
+**Still open**
+- Motorbikes and scooters with riders. None of the models found so far is good enough. Parked scooters are in.
+- More kinds of people. One sourced man rides as the passenger, and three stroll in the towns. No woman was found that suits the style.
+- Power poles and the shared dashboard of the three new cars are still built in code, and so is the tea shop by the first pickup.
+- A game icon.
+- Compare each area with aerial and street images again.
 
 ## Sourcing models
 
@@ -77,13 +62,11 @@ Search Sketchfab for downloadable models under CC BY or CC0. Search needs no key
 
 For each model, check the preview, triangle and texture size, any real brands or logos, and signs that it was taken from another game. Keep the credit beside the file.
 
-Found on 2026-12-25 and not yet inspected as files:
+Found on 2026-12-25 and not used yet:
 
 | Use | Model | Triangles |
 | --- | --- | ---: |
-| Shop with shutter | [Low Poly Shop](https://sketchfab.com/3d-models/none-19dd73f779cd49709ceafd92a6f12850) by Samad.Ahmed | 15,880 |
 | Tiled house | [Traditional House Designing](https://sketchfab.com/3d-models/none-a6318786f4d040b8b7c6f12929cf3fce) by ALEXMOt | 9,993 |
-| Barricades | [Barricade Set](https://sketchfab.com/3d-models/none-209e7dc032de483cae12eb5c3e7f1bcf) by TampaJoey | 8,157 |
 | Boat | [Traditional Bangladeshi Boat](https://sketchfab.com/3d-models/none-45ab977c53aa44c3b9c81052dcf19b57) by xamir | 114,608 |
 | Bus shelter | [Yatri Pratikshalaya](https://sketchfab.com/3d-models/none-2075e96d84a0409fbb20a0eb23e2fffd) by kinggop134 | 5,227 |
 | Person | [Indian Man In Dhoti](https://sketchfab.com/3d-models/none-54b9e050d0d6424b848a04bec02a85d0) by anandmohan662 | 21,604 |
@@ -101,16 +84,27 @@ The Compatibility renderer [supports](https://docs.godotengine.org/en/latest/tut
 
 ## The finished areas
 
-The Kumarakodi square (x −70 to 450, z 395 to 870 in game metres) is the pattern for the rest of the map. The coast from Thottappally (x −340 to 130, z 4 to 395) follows it, with only a few palms on the seaward side so the water stays in view.
+The whole loop now follows the pattern first tried at Kumarakodi: 20.7 km of real small streets, about 97,000 plants and 750 homes on mapped plots.
 
-- `tools/extract_northern_loop.py` writes `lanes.json`: small roads cut at every junction, plus the middle, angle and size of each mapped building.
-- `north_layout.gd` loads the lanes, widens the playable edge around them and answers `lane_gap()` for anything that needs to keep clear. A lane that meets the raised bridge passes under it.
-- `lanes.gd` builds their surfaces. `minimap.gd` draws them and routes along them.
-- `grove.gd` plants the area and puts sourced homes on mapped plots. To finish another area, add it to `AREAS` in both the extract tool and `grove.gd`. The tool leaves out a street when more than 40% of it runs within 17 m beside a road already kept, as many do in the Thottappally grid at this scale.
-- `plant_kit.gd` lists the plants. Each becomes one mesh a metre tall. Trees switch to flat pictures past 62 m, and the same pictures cast the near trees' shadows. That cut the area's typical frame from 14.3 ms to about 10 ms.
-- Run `tools/bake_far_plants.gd` after changing a tree, then `tests/lanes.gd` and `tests/crash.gd`.
+- `tools/extract_northern_loop.py` writes `lanes.json`: small roads cut at every junction, mapped building plots and fields. Add a box to its `AREAS` to cover more of the map. It leaves out a street when more than 40% of it runs within 17 m beside a road already kept.
+- `north_layout.gd` loads the lanes, widens the playable edge around them and answers `lane_gap()` for anything that needs to keep clear.
+- `road_map.gd` holds every drivable road and finds routes. Both maps and the fares use it.
+- `grove.gd` decides where plants and homes go. `tools/bake_grove.gd` saves the result in `grove.res`, so loading only reads it. **Run it again after changing lanes, stops, planting, towns or homes.** The game warns and works them out slowly if the file is stale.
+- Close plants load in 36 m squares around the car, a little each frame, and homes within 230 m. Distant trees are flat pictures over the whole map. Each plant changes between the two at its own distance.
+- Run `tools/bake_far_plants.gd` after changing a tree.
 
-Not done here yet: potholes and worn patches, sourced shops and buses, and light traffic on the lanes. Loading takes about 8 seconds on the laptop with both areas, so the whole map can't be built this way at once. It needs to load in pieces.
+## Measured on the laptop
+
+Iris Xe on mains power, 2026-12-26, with traffic, typical / 95th percentile in ms. 60 fps needs 16.7 ms.
+
+| 1920×1080, fullscreen | Coast | Pallana | Kumarakodi Road | NH66 |
+| --- | --- | --- | --- | --- |
+| High, day | 8.3 / 12.2 | 10.9 / 14.5 | 14.3 / 17.5 | 11.0 / 13.3 |
+| High, storm at night | 7.8 / 11.6 | 8.4 / 11.2 | 10.0 / 12.8 | 8.4 / 10.6 |
+| Medium, day | 8.6 / 11.1 | 9.5 / 11.9 | 11.1 / 14.0 | 8.7 / 10.9 |
+| Low, day | 7.4 / 9.9 | 8.3 / 10.7 | 9.0 / 11.9 | 8.2 / 10.4 |
+
+Loading the district takes 2.3 seconds in an exported build.
 
 ## Measured on the Galaxy S23
 
@@ -135,9 +129,9 @@ To measure again, add `custom_features="benchmark"` to the Android preset, expor
 The 60 fps budget is 16.7 ms a frame and the 30 fps budget is 33.3 ms. Aim for 12 ms and 25 ms so a warm phone still has room.
 
 1. **Find the drops first.** Record frame times during real drives on the S23, with what was on screen, for at least 10 minutes so heat shows. The current benchmark covers short camera flights only.
-2. **Work out placements ahead of time.** The game now decides where every plant, house and shop goes each time it loads, which takes about 11 seconds on the S23. Save those positions in files instead.
-3. **Load in pieces without it showing.** Keep the ground, roads, water and flat distant trees for the whole map in memory, since they are cheap. Load only close detail, well ahead of the car, in the background and a little each frame. Swap near and far versions at distances where the change can't be seen, and test at top speed in every car.
-4. **Quality levels.** Low for mid-range phones, medium for phones like the S23, high for laptops and ultra for desktops. Each sets draw distance, plant density, shadows, 3D resolution, traffic count, mirror and glow. Pick one from the device at first start and let the player change it.
+2. **Work out placements ahead of time.** Done for plants and homes on 2026-12-26. Loading took about 11 seconds on the S23 before that and has not been timed there since.
+3. **Load in pieces without it showing.** Done on desktop. Keep the ground, roads, water and flat distant trees for the whole map in memory, since they are cheap. Load only close detail, well ahead of the car, in the background and a little each frame. Swap near and far versions at distances where the change can't be seen, and test at top speed in every car.
+4. **Quality levels.** Desktop has four. Phones still need their own: low for mid-range phones, medium for phones like the S23, high for laptops and ultra for desktops. Each sets draw distance, plant density, shadows, 3D resolution, traffic count, mirror and glow. Pick one from the device at first start and let the player change it.
 5. **Lighter building blocks for phones.** Smaller compressed textures, merged small objects to cut the 500 to 1,000 draw calls, and the cheapest shadows that still look good.
 
 A mid-range phone is needed to check the 30 fps target. None has been tested.

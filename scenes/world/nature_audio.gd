@@ -3,6 +3,7 @@ extends Node
 # Birds by day, insects by night, wind, water, rain and rough ground. Everything
 # goes through the Nature bus, which is muffled inside the car.
 const FOLDER := "res://assets/audio/nature/%s.ogg"
+const Settings := preload("res://scenes/career/settings.gd")
 const LOOPS := ["birds", "insects", "wind", "stream", "rain", "rain_roof", "rough_road"]
 
 var world: Node3D
@@ -16,11 +17,9 @@ var until_look := 0.0
 
 
 static func bus() -> int:
-	var index := AudioServer.get_bus_index(&"Nature")
-	if index < 0:
-		index = AudioServer.bus_count
-		AudioServer.add_bus(index)
-		AudioServer.set_bus_name(index, &"Nature")
+	Settings.bus(&"World")
+	var index: int = Settings.bus(&"Nature", &"World")
+	if AudioServer.get_bus_effect_count(index) == 0:
 		AudioServer.add_bus_effect(index, AudioEffectLowPassFilter.new())
 	return index
 
@@ -36,7 +35,7 @@ func setup(owner_world: Node3D) -> void:
 		player.name = label.to_pascal_case()
 		player.stream = load(FOLDER % label)
 		(player.stream as AudioStreamOggVorbis).loop = true
-		player.bus = &"Nature" if not label in ["rain_roof", "rough_road"] else &"Master"
+		player.bus = &"Nature" if not label in ["rain_roof", "rough_road"] else &"World"
 		player.volume_db = -80.0
 		add_child(player)
 		players[label] = player

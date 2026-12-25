@@ -5,6 +5,7 @@ const District := preload("res://scenes/world/north_alappuzha.tscn")
 const Hud := preload("res://scenes/career/driving_hud.gd")
 const Cars := preload("res://scenes/career/cars.gd")
 const Garage := preload("res://scenes/career/garage.gd")
+const Settings := preload("res://scenes/career/settings.gd")
 
 var save_path := "user://career.cfg"
 var save: Save
@@ -16,6 +17,8 @@ var unsaved_fares := 0
 var touch: Control
 var garage := Garage.new()
 var loaded := false
+var title := preload("res://scenes/career/title_screen.gd").new()
+var back_button := Button.new()
 
 @onready var buy_button: Button = $Menu/Options/Buy
 @onready var continue_button: Button = $Menu/Options/Continue
@@ -23,6 +26,17 @@ var loaded := false
 
 
 func _ready() -> void:
+	enable_pad_menus()
+	Settings.restore()
+	Settings.apply(get_tree())
+	add_child(title)
+	title.drive_requested.connect(start_drive)
+	title.garage_requested.connect(show_garage)
+	title.restart_requested.connect(restart)
+	back_button.text = "Title screen"
+	back_button.custom_minimum_size.y = 40.0
+	back_button.pressed.connect(show_title)
+	$Menu/Options.add_child(back_button)
 	save = Save.new(save_path)
 	buy_button.pressed.connect(buy)
 	continue_button.pressed.connect(start_drive)
@@ -37,11 +51,52 @@ func _ready() -> void:
 			continue_button.disabled = true
 			message.text = "Could not read the career save: %s" % error_string(error)
 			garage.changed.disconnect(garage.changed.get_connections()[0].callable)
+			show_title()
 			return
 		loaded = true
 		garage.show_car(save.car)
 	refresh_menu()
+	show_title()
+
+
+# The engine's own menu actions have no gamepad buttons.
+static func enable_pad_menus() -> void:
+	for pair: Array in [[&"ui_accept", JOY_BUTTON_A], [&"ui_cancel", JOY_BUTTON_B]]:
+		var press := InputEventJoypadButton.new()
+		press.button_index = pair[1]
+		press.device = -1
+		if not InputMap.action_has_event(pair[0], press):
+			InputMap.action_add_event(pair[0], press)
+
+
+func show_title() -> void:
+	title.greet(FileAccess.file_exists(save_path), loaded)
+
+
+func show_garage() -> void:
+	title.hide()
 	(continue_button if continue_button.visible else buy_button).grab_focus()
+
+
+# Keeps the old career beside the new one instead of deleting it.
+func restart() -> void:
+	if world != null:
+		return
+	var error := DirAccess.rename_absolute(save_path, save_path + ".old")
+	if error != OK:
+		message.text = "Could not set the old career aside: %s" % error_string(error)
+		show_garage()
+		return
+	get_tree().paused = false
+	save = Save.new(save_path)
+	loaded = false
+	buy_button.show()
+	buy_button.disabled = false
+	continue_button.disabled = false
+	if garage.changed.get_connections().is_empty():
+		garage.changed.connect(func(_id: String) -> void: refresh_menu())
+	garage.show_car(Cars.FIRST)
+	show_garage()
 
 
 func refresh_menu() -> void:
@@ -96,13 +151,16 @@ func start_drive() -> void:
 			message.text = "Could not save the change: %s" % error_string(error)
 			return
 	$Menu.hide()
+	title.hide()
 	world = District.instantiate()
 	world.vehicle_scene = load(Cars.LIST[save.car].scene)
 	world.career_mode = true
 	world.needs_registration = not save.registered
 	world.registration_requested.connect(register_car)
 	world.fare_paid.connect(credit_fare)
+	world.add_to_group(&"career_world")
 	add_child(world)
+	Settings.apply_world(world)
 	var traffic := preload("res://scenes/traffic/traffic.gd").new()
 	traffic.name = "Traffic"
 	world.add_child(traffic)
@@ -198,6 +256,9 @@ func credit_fare(amount: int) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if world == null and not title.visible and event.is_action_pressed(&"ui_cancel"):
+		show_title()
+		get_viewport().set_input_as_handled()
 	if world != null and event.is_action_pressed(&"career_repay"):
 		repay()
 		get_viewport().set_input_as_handled()

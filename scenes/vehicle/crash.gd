@@ -32,6 +32,7 @@ func setup(owner_car: RigidBody3D, view: Camera3D) -> void:
 			sounds[kind].append(load(FOLDER % [kind, i]))
 	for i in 5:
 		var voice := AudioStreamPlayer3D.new()
+		voice.bus = &"Vehicles"
 		voice.unit_size = 9.0
 		voice.max_polyphony = 1
 		add_child(voice)

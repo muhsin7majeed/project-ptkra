@@ -32,6 +32,7 @@ const AMBER := Color("ff9a1f")
 const HEAD := Color("fff0cc")
 const TAIL := Color("ff2a1c")
 const ENGINES := [preload("res://assets/audio/car/engine_small.ogg"), preload("res://assets/audio/car/engine_smooth.ogg"), preload("res://assets/audio/car/engine_deep.ogg")]
+const Shade := preload("res://scenes/vehicle/contact_shadow.gd")
 const HORN := preload("res://assets/audio/car/horn.ogg")
 const TINTS := [Color.WHITE, Color(0.75, 0.75, 0.8), Color(0.55, 0.6, 0.72), Color(0.9, 0.72, 0.6)]
 
@@ -64,6 +65,10 @@ class Vehicle:
 	var horn := AudioStreamPlayer3D.new()
 	var next_horn := 0.0
 	var voice := 1.0
+
+	func _init() -> void:
+		engine.bus = &"Vehicles"
+		horn.bus = &"Vehicles"
 
 
 var world: Node3D
@@ -394,6 +399,7 @@ func build(roll := -1.0) -> Vehicle:
 	vehicle.rear = lamp(model, look.rear, bounds, -1.0, TAIL)
 	vehicle.length = bounds.size.z
 	vehicle.width = minf(bounds.size.x, 2.4)
+	Shade.add(vehicle.body, vehicle.width, vehicle.length)
 	for part: Node3D in model.find_children(look.wheels if look.wheels else "no wheels", "Node3D", true, false):
 		# Skip the meshes inside a wheel; turning their parent is enough.
 		if vehicle.wheels.any(func(wheel: Node3D) -> bool: return wheel.is_ancestor_of(part)):

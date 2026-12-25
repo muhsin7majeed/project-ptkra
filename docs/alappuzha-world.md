@@ -20,11 +20,10 @@ The concept images described in the [roadmap](roadmap.md#visual-target) set mood
 | Place | Target | Still to do |
 | --- | --- | --- |
 | Thottappally coast | Sea beside the road, guard rail, boats, warm sunsets over water | The mapped sea is farther from the road than in the images; brighter low sun on the water |
-| Pallana | Shops and houses, trees over the road, wires, signs, people | People, parked vehicles, more variety in the shopfronts |
+| Pallana | Shops and houses, trees over the road, wires, signs, people | More kinds of people and shopfronts |
 | Kumarakodi Bridge | Wide blue river, visible piers, boats, black and yellow kerbs | Heavier concrete detail on the deck and piers |
-| Kanakaalipalam | Shaded village lane | A few people |
-| Karuvatta | Small town with shops | People, a real landmark |
-| NH66 | Marked highway, route shields, buses | Traffic |
+| Kanakaalipalam | Shaded village lane | A few people away from the shops |
+| Karuvatta | Small town with shops | A real landmark |
 
 What makes the target feel full is layering: verge plants, then a wall or shopfront, then broadleaf trees, with palms above. Add the middle layers before more palms. Shade the road in towns, but keep openings to water and fields.
 
@@ -47,7 +46,7 @@ The current loop and its side roads stay the playable area. The world should sti
 | Kumarakodi Junction, coast side | Coastal road south to Panoor and Thrikkunnappuzha | about 4.4 km | 50924262 |
 | Karuvatta High School Junction | NH66 south to Haripad | about 2.4 km | 254643078 |
 
-- `layout.boundary` is the edge of the playable area, 70 m outside the loop. A solid wall follows it, with a wire fence on dry land. Each road gets police barricades where it crosses. To open more of the map, widen the boundary; the barricades and fence move with it.
+- `layout.boundary` is the edge of the playable area, 70 m outside the loop. A solid wall follows it, with a wire fence on dry land. Each road gets striped blocks and a road closed sign where it crosses. To open more of the map, widen the boundary; the blocks and fence move with it.
 - The roads run well past the block so distance and haze hide their ends. Keep it that way, and don't end the ground or water in view.
 - The Thottappally spillway estuary, Pamba channels, nearby ponds and small streams come from the map. The main river is the mapped Pallanayaar outline (332872272); canal way 50831986 is its centre line, not separate water.
 - Call `layout.is_wet()` before placing anything. Rivers and the sea reset the car; ponds and streams are visual.
@@ -65,7 +64,7 @@ The registration office and tea shop mark the two starting bays. The surrounding
 
 Past the second Thottappally Lane junction (sample 166), the road continues along the sea and turns inland at sample 353. Keep the seaward side open on the approach to that turn. The coastal planting ends at sample 468. Road textures cover the whole career loop. The standalone Quickstep loop keeps its original scenery.
 
-The career crossing uses edge lines, alternating kerbs and amber markers to show the bend at night. Both railings follow the ramps. A continuous collision surface follows the inside face of each rail, 2.85 m from the centre, so individual posts do not catch the car. Keep the mapped alignment, road elevation and tyre grip unchanged when adjusting these visuals.
+The career crossing uses edge lines, alternating kerbs and amber markers to show the bend at night. Both railings follow the ramps. A continuous collision surface follows the inside face of each rail, 2.85 m from the centre, so individual posts do not catch the car. The three smaller bridges have the same smooth wall, because a bumper could wedge over their thin rail. `tests/bridges.gd` pushes a car along every railing. Keep the mapped alignment, road elevation and tyre grip unchanged when adjusting these visuals.
 
 `north_pickup_detail.gd` adds concrete walls and planting to completed homes with enough space for a driveway on this stretch. Wall panels have collision; leave the centre open for the entrance. `north_alappuzha.gd` groups palms, shrubs and grass in 60 m squares so the long east–west approach doesn't render as a single row. `thottappally_ground.gdshader` blends grass and soil across the coastal and inland stretches. The two low roadside banks are visual only; the road geometry and grip are unchanged.
 
@@ -84,10 +83,13 @@ Pond water needs its material registered in `career_weather.gd` to darken at nig
 `scenes/world/roadside.gd` dresses the career loop. It builds from fixed seeds, so the same code always gives the same district.
 
 - `TOWNS` lists the shop streets as ring samples. They sit where the map has clusters of shops. Shop names in `shop_row.gd` are made up in local patterns (an owner, a family house, a deity, a saint or a cheerful word), checked against the map and local listings so they sound right. They are not real businesses. A name never repeats within a street.
-- `shop_row.gd` builds the shopfronts, because no available model suits a Kerala shop street. Each street is one mesh. Open shops glow after dark through `shop_glow`.
-- `build_homes()` places the sourced houses between towns. It skips junctions, water, fare bays and other roads.
+- `shop_row.gd` sets out four sourced shops and hangs our own name boards on them. The boards glow after dark.
+- `strollers.gd` sends a few people up and down the footpaths. They have no collision and stop when the car comes close.
+- `grove.gd` plants the whole map and puts sourced homes on mapped plots. See [the finished areas](direction.md#the-finished-areas).
+- `potholes.gd` digs potholes on chosen stretches and some small streets. The drive script reads the same positions, so wheels drop into what you see.
+- `career_stops.gd` lists the fare stops. A stop on the loop widens the road; a stop on a small street uses its edge.
 - `build_median()` divides NH66 from sample 1231. `median_gap()` keeps openings at junctions, side roads, fare stops and regular U-turns. The road is 8.2 m wide on each side of its centre line, narrowing at both ends.
-- `lamp_sites()` spaces town lamps 48 m apart. The renderer lights at most eight lamps per mesh and the whole road is one mesh, so don't pack them closer.
+- `lamp_sites()` spaces town lamps 48 m apart. The renderer lights at most eight lamps per mesh and the whole road is one mesh, so `career_weather.gd` lights only the five nearest. More than that leaves none for the headlights.
 - Signs use mapped Malayalam names and the Noto font in `assets/fonts`.
 
 Run `tests/roadside.gd` headless and rendered. It drives a ray along every lane and checks buildings, plants and water.
@@ -105,7 +107,15 @@ On 2026-12-25 at 2880×1620 on Iris Xe, a daytime camera sweep of each stretch h
 
 On 2026-12-25 at 2880×1620 on Iris Xe, traffic added up to 1.2 ms to the median frame and the mirror up to 0.8 ms. The slowest measured case, Pallana by day from the seat, had a median of 11.0 ms and a 95th percentile of 15.7 ms. Check that place again before adding side mirrors. Android has not been measured.
 
-Run `tests/traffic.gd` with `--fixed-fps 60`.
+`lane_traffic.gd` keeps up to four slow vehicles on the small streets. Each follows joined lanes to the end of the street and stops. No two routes share a street, since they could not pass each other.
+
+Run `tests/traffic.gd` and `tests/streets.gd` with `--fixed-fps 60`, or both through `tools/run_checks.sh`.
+
+## Weather and sound
+
+- `rainfall.gd` keeps drops still in the world while a box of them follows the camera, so rain rushes at the windscreen at speed. Nothing falls under the car's roof.
+- `storm.gd` adds lightning in heavy showers. Flickers stay at least a third of a second apart. Thunder arrives at the speed of sound.
+- `nature_audio.gd` mixes birds, insects, wind, water, rain and rough ground. The cabin muffles them. Dry asphalt stays quiet on purpose: a constant tyre hiss was removed earlier because it was tiring.
 
 ## Art, rights and performance
 

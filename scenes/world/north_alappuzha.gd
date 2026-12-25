@@ -94,6 +94,8 @@ func _ready() -> void:
 		weather = Weather.new(self)
 	place_car()
 	if career_mode:
+		var hull: Vector3 = $Car/ChassisCollision.shape.size
+		preload("res://scenes/vehicle/contact_shadow.gd").add($Car, hull.x, hull.z)
 		var crash := preload("res://scenes/vehicle/crash.gd").new()
 		crash.name = "Crash"
 		add_child(crash)
@@ -497,6 +499,7 @@ func build_bridge_edges() -> void:
 	var metal := paint(Color("7e8279"))
 	var rails := surface(rail_paint)
 	var posts: Array[Transform3D] = []
+	var guard := PackedVector3Array()
 	for bridge: Dictionary in layout.bridges:
 		var index: int = bridge.index
 		var centre: Vector3 = layout.ring[index]
@@ -515,10 +518,32 @@ func build_bridge_edges() -> void:
 				var a: Vector3 = layout.ring[i] + side * side_i * (layout.widths[i] - 0.10)
 				var b: Vector3 = layout.ring[j] + side * side_j * (layout.widths[j] - 0.10)
 				quad(rails, a + Vector3.UP * 0.56, b + Vector3.UP * 0.56, b + Vector3.UP * 0.78, a + Vector3.UP * 0.78)
+				var up := Vector3.UP * 1.02
+				guard.append_array([a, b, b + up, a, b + up, a + up])
 				if i % 2 == 0:
 					posts.append(Transform3D(Basis.from_scale(Vector3(0.14, 0.79, 0.16)), a + Vector3.UP * 0.37))
 	finish(rails, "BridgeRails", 0.64)
 	batch(box, metal, posts)
+	if career_mode:
+		# The rail is a thin strip that a bumper can hook over.
+		for body: StaticBody3D in $BridgeRails.find_children("*", "StaticBody3D", true, false):
+			body.free()
+		add_barrier("BridgeBarrier", guard)
+
+
+# A smooth wall along the inside of the railings. Cars slide along it.
+func add_barrier(label: String, faces: PackedVector3Array) -> void:
+	var barrier := StaticBody3D.new()
+	barrier.name = label
+	barrier.physics_material_override = PhysicsMaterial.new()
+	barrier.physics_material_override.friction = 0.08
+	var collision := CollisionShape3D.new()
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	collision.shape = shape
+	barrier.add_child(collision)
+	add_child(barrier)
 
 
 func build_kumarakodi(middle: int, span: int) -> void:
@@ -559,15 +584,7 @@ func build_kumarakodi(middle: int, span: int) -> void:
 	batch(box, paint(Color("d6cdb6")), concrete)
 	batch(box, paint(Color("e3b022")), dark)
 	batch(box, paint(Color("ffb841"), true), reflectors)
-	var barrier := StaticBody3D.new()
-	barrier.name = "KumarakodiBarrier"
-	var collision := CollisionShape3D.new()
-	var shape := ConcavePolygonShape3D.new()
-	shape.backface_collision = true
-	shape.set_faces(faces)
-	collision.shape = shape
-	barrier.add_child(collision)
-	add_child(barrier)
+	add_barrier("KumarakodiBarrier", faces)
 	for direction: int in [-1, 1]:
 		add_sign(middle - direction * (span + 3), "KUMARAKODI BRIDGE\nകുമാരകോടി പാലം", direction)
 
