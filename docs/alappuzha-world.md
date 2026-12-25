@@ -19,11 +19,15 @@ The playable **Thottappally Lane** uses parts of [956609041](https://www.openstr
 
 The Kumarakodi side loop [1234774161](https://www.openstreetmap.org/way/1234774161) and the connector-to-highway link [632716363](https://www.openstreetmap.org/way/632716363) are still candidates. Give any future fare stop room to turn. Use concrete or gravel on verified examples, or record the chosen surface as fictionalized.
 
-## Editing the first career route
+## Editing the career coast through Pallana
 
 The registration office and tea shop mark the two starting bays. The surrounding [houses and kiosks](../assets/environment/thottappally/SOURCE.md) are separate from the road builder. In `scenes/world/north_pickup_detail.gd`, each row places a model at a ring sample and a signed distance in metres from its centre. Positive and negative offsets face opposite sides of the road. Use a unique sample for each lot. Check orientation, scale and the collision box against the actual mesh when adding a model. Recheck placements if the road is resampled.
 
-`scenes/world/north_alappuzha.gd` groups palms and undergrowth into local batches. Planting clears the lots and leaves an opening toward the coast at the bend. `thottappally_ground.gdshader` blends grass and gravel into the original ground color outside the opening area; grip is unchanged. Run `tests/first_pickup_detail.gd` and `tests/north_pocket_roads.gd`, then drive both ways to check sightlines and access.
+Past the second Thottappally Lane junction (sample 166), the road continues along the sea and turns inland at sample 353. Keep the seaward side open on the approach to that turn. The textured asphalt and shoulders fade out at sample 468, before the Kumarakodi Bridge deck. The standalone Quickstep loop keeps its original scenery.
+
+`north_pickup_detail.gd` adds concrete walls and planting to completed homes with enough space for a driveway on this stretch. Wall panels have collision; leave the centre open for the entrance. `north_alappuzha.gd` groups palms, shrubs and grass in 60 m squares so the long east–west approach doesn't render as a single row. `thottappally_ground.gdshader` blends grass and soil across the coastal and inland stretches. The two low roadside banks are visual only; the road geometry and grip are unchanged.
+
+Run `tests/first_pickup_detail.gd` and `tests/north_pocket_roads.gd`. Run the first check with rendering enabled as well: the headless renderer doesn't reliably report individual plant transforms. Drive both ways in chase and cockpit views to check sightlines, access and the transition onto the bridge.
 
 ## Art, rights and performance
 

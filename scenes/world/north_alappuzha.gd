@@ -11,6 +11,7 @@ const PickupDetail := preload("res://scenes/world/north_pickup_detail.gd")
 # Road samples for the pickup and drop-off of each fare, in travel order.
 const FARE_STOPS := [35, 383, 742, 1919]
 const CAREER_PICKUP := 78
+const COAST_DETAIL_END := 468
 const POCKET_DROPOFF := 20
 const POCKET_HALF_WIDTH := 2.05
 const SPUR_HALF_WIDTH := 1.9
@@ -51,6 +52,7 @@ func _ready() -> void:
 		add_child(detail)
 		detail.decorate(bay_at(FARE_STOPS[0]), bay_at(CAREER_PICKUP), LAND_Y, layout)
 		build_pickup_grass()
+		build_coastal_banks()
 	build_scenery()
 	if career_mode:
 		build_streetlights()
@@ -362,7 +364,7 @@ func branch_sign(points: PackedVector3Array, index: int, side: float, text: Stri
 
 
 func pickup_surface_weight(index: int) -> float:
-	return smoothstep(10.0, 21.0, index) * (1.0 - smoothstep(174.0, 189.0, index)) if career_mode else 0.0
+	return smoothstep(10.0, 21.0, index) * (1.0 - smoothstep(COAST_DETAIL_END - 12.0, COAST_DETAIL_END, index)) if career_mode else 0.0
 
 
 func road_quad(mesh: SurfaceTool, vertices: Array[Vector3], tint: Color, start: float, end: float, uv: Array[Vector2] = []) -> void:
@@ -455,13 +457,13 @@ func build_scenery() -> void:
 		var scale := random.randf_range(0.55, 1.2)
 		if reserved_for_branch(base, 1.0) or reserved_for_branch(base + offset * 1.4, 1.0):
 			continue
-		if pickup_surface_weight(i) > 0.5:
-			if near_coastal_lot(base):
+		if pickup_surface_weight(i) > 0.0:
+			if near_coastal_lot(base) or open_coast(base):
 				continue
 			var palm_basis := (tilt * Basis(Vector3.UP, i * 2.4)).scaled_local(Vector3.ONE * (height / 439.74))
 			pickup_palms.append(Transform3D(palm_basis, base))
 			var back := base + offset * 3.2 + offset.cross(Vector3.UP) * 3.6
-			if back.x > shoreline(back.z) + 1.0 and not near_coastal_lot(back) and not reserved_for_branch(back, 1.0):
+			if back.x > shoreline(back.z) + 1.0 and not open_coast(back) and not near_coastal_lot(back) and not reserved_for_branch(back, 1.0):
 				pickup_palms.append(Transform3D(palm_basis.rotated(Vector3.UP, 2.8).scaled_local(Vector3.ONE * scale), back))
 			continue
 		trunks.append(Transform3D(tilt.scaled_local(Vector3(0.24, height, 0.22)), base + tilt.y * height * 0.5))
@@ -512,13 +514,17 @@ func build_scenery() -> void:
 		add_sign(i - 9, "KANAKAALIPALAM\nLocal connector")
 
 
+func open_coast(point: Vector3) -> bool:
+	return point.x < 34.0 and point.z > 592.0 and point.z < 691.0
+
+
 func plant_coastal_groves(palms: Array[Transform3D]) -> void:
 	var shrubs: Array[Transform3D] = []
 	var rng := RandomNumberGenerator.new()
-	for i in range(20, 181, 4):
+	for i in range(20, COAST_DETAIL_END, 4):
 		var across := layout.lateral(layout.ring, i, true)
 		for side: int in [-1, 1]:
-			if side < 0 and i >= 108 and i <= 136:
+			if side < 0 and ((i >= 108 and i <= 136) or (i >= 310 and i <= 352)):
 				continue
 			rng.seed = 447 + 3 * i + side
 			var anchor := layout.ring[i] + across * side * rng.randf_range(13.0, 42.0)
@@ -530,6 +536,8 @@ func plant_coastal_groves(palms: Array[Transform3D]) -> void:
 				var nearest := layout.nearest_index(base)
 				if base.distance_to(layout.ring[nearest]) < layout.widths[nearest] + fare_extension(nearest) + 3.0:
 					continue
+				if open_coast(base) or Geometry2D.is_point_in_polygon(Vector2(base.x, base.z), layout.river):
+					continue
 				if base.x < shoreline(base.z) + 2.0 or reserved_for_branch(base, 2.0) or near_coastal_lot(base):
 					continue
 				var tilt := Basis(Vector3.FORWARD, 0.12 * sin(angle))
@@ -537,6 +545,14 @@ func plant_coastal_groves(palms: Array[Transform3D]) -> void:
 				for k in 3:
 					var turn := Basis(Vector3.UP, angle + k * 2.1)
 					shrubs.append(Transform3D(turn.scaled_local(Vector3.ONE * (0.009 + 0.002 * k)), base + turn.z * 1.1))
+	shrubs.append_array($FirstPickupDetail.garden_shrubs)
+	for i in [258, 264, 317, 320, 336, 345]:
+		var side := layout.lateral(layout.ring, i, true)
+		for j in 7:
+			var base := layout.ring[i] - side * (12.5 + 1.4 * cos(j + i)) + side.cross(Vector3.UP) * (j - 3)
+			base.y = LAND_Y
+			var size := 0.011 + 0.004 * sin(i + j)
+			shrubs.append(Transform3D(Basis(Vector3.UP, j * 1.4).scaled_local(Vector3.ONE * size), base))
 	var leaves := paint(Color("b0c59c"))
 	leaves.albedo_texture = preload("res://assets/environment/first_pickup/trop_shrub_05.png")
 	leaves.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
@@ -547,21 +563,23 @@ func plant_coastal_groves(palms: Array[Transform3D]) -> void:
 func batch_groves(label: String, mesh: Mesh, material: Material, transforms: Array[Transform3D]) -> void:
 	var cells := {}
 	for pose in transforms:
-		var cell := floori(pose.origin.z / 60.0)
+		var cell := Vector2i(floori(pose.origin.x / 60.0), floori(pose.origin.z / 60.0))
 		if not cells.has(cell):
 			var group: Array[Transform3D] = []
 			cells[cell] = group
 		cells[cell].append(pose)
 	for cell in cells:
 		var section := batch(mesh, material, cells[cell])
-		section.name = label + str(cell)
+		section.name = "%s%d_%d" % [label, cell.x, cell.y]
 		var palms := label == "PickupPalms"
 		section.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if palms else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		section.visibility_range_end = 260.0 if palms else 135.0
+		section.visibility_range_end = 260.0 if palms else (75.0 if label == "PickupGrass" else 135.0)
 		section.visibility_range_end_margin = 12.0
 
 
 func near_coastal_lot(point: Vector3) -> bool:
+	if $FirstPickupDetail.on_driveway(point):
+		return true
 	for landmark: Node3D in [$FirstPickupDetail/RegistrationOffice, $FirstPickupDetail/TeaShop]:
 		if landmark.position.distance_squared_to(point) < 49.0:
 			return true
@@ -569,6 +587,23 @@ func near_coastal_lot(point: Vector3) -> bool:
 		if lot.position.distance_squared_to(point) < 49.0:
 			return true
 	return false
+
+
+func build_coastal_banks() -> void:
+	var banks := surface($Ground.material_override)
+	for span: Vector2i in [Vector2i(255, 268), Vector2i(312, 347)]:
+		var last := PackedVector3Array()
+		for i in range(span.x, span.y + 1):
+			var side := layout.lateral(layout.ring, i, true)
+			var anchor := layout.ring[i] - side * (9.0 + 1.6 * sin(i * 0.32))
+			anchor.y = LAND_Y - 0.04
+			var crest := anchor + Vector3.UP * (0.25 + 0.14 * sin(i * 0.56)) * smoothstep(0.0, 4.0, mini(i - span.x, span.y - i))
+			var row := PackedVector3Array([anchor - side * 3.0, crest, anchor + side * 2.4])
+			if not last.is_empty():
+				for j in 2:
+					quad(banks, last[j], last[j + 1], row[j + 1], row[j])
+			last = row
+	finish(banks, "CoastalBanks")
 
 
 func build_pickup_grass() -> void:
@@ -585,20 +620,20 @@ func build_pickup_grass() -> void:
 			grass.set_uv(uvs[corner])
 			grass.add_vertex(tips[corner])
 	grass.generate_normals()
-	var verge := batch(grass.commit(), grass_paint, pickup_grass_transforms())
-	verge.name = "PickupGrass"
-	verge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	batch_groves("PickupGrass", grass.commit(), grass_paint, pickup_grass_transforms())
 
 
 func pickup_grass_transforms() -> Array[Transform3D]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 183
 	var clumps: Array[Transform3D] = []
-	for i in range(15, 189, 2):
+	for i in range(15, COAST_DETAIL_END, 2):
+		if near_intersection(i):
+			continue
 		var centre: Vector3 = layout.ring[i]
 		var side := layout.lateral(layout.ring, i, true)
 		for direction: float in [-1.0, 1.0]:
-			if direction < 0.0 and (layout.wrapped_distance(i, FARE_STOPS[0]) < 12.0 or layout.wrapped_distance(i, CAREER_PICKUP) < 12.0):
+			if direction < 0.0 and (layout.wrapped_distance(i, FARE_STOPS[0]) < 12.0 or layout.wrapped_distance(i, CAREER_PICKUP) < 12.0 or layout.wrapped_distance(i, FARE_STOPS[1]) < 12.0):
 				continue
 			var edge: float = layout.widths[i] + (fare_extension(i) if direction < 0.0 else 0.0)
 			for s in 4:

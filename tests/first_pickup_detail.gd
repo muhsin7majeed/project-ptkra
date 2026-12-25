@@ -24,16 +24,20 @@ func run() -> void:
 	for surface: String in ["NetworkRoad", "Verge"]:
 		var material := world.get_node(surface).get_active_material(0) as ShaderMaterial
 		check(material != null and material.get_shader_parameter("detail_albedo") is Texture2D, "The pilot needs sourced textures on %s." % surface)
-	var grass := world.get_node_or_null("PickupGrass") as MultiMeshInstance3D
-	check(grass != null and grass.multimesh.instance_count > 0 and grass.material_override.albedo_texture != null, "The road verge needs instanced textured grass.")
-	for pattern in ["PickupPalms*", "CoastalShrubs*"]:
+	var grass_count := 0
+	for pattern in ["PickupPalms*", "CoastalShrubs*", "PickupGrass*"]:
 		var groups := world.find_children(pattern, "MultiMeshInstance3D", false, false)
 		check(groups.size() > 1, "Split %s into local batches." % pattern)
 		for group: MultiMeshInstance3D in groups:
 			check(group.multimesh.instance_count > 0 and group.material_override.albedo_texture != null, "Empty or untextured grove.")
 			check(group.visibility_range_end > 0.0 and group.visibility_range_end_margin > 0.0, "Unlimited grove draw distance: %s" % group.name)
+			if pattern == "PickupGrass*":
+				grass_count += group.multimesh.instance_count
 			for i in group.multimesh.instance_count:
 				var base := group.multimesh.get_instance_transform(i).origin
+				if pattern == "PickupPalms*":
+					check(not detail.on_driveway(base), "Palm in driveway at %s." % base)
+					check(not world.open_coast(base), "Palm blocking the coastal view at %s." % base)
 				check(not world.reserved_for_branch(base, 0.0), "Plant on the pocket road at %s." % base)
 	var lots := detail.get_node_or_null("CoastalLots")
 	if lots == null:
@@ -43,10 +47,28 @@ func run() -> void:
 	var ground := world.get_node("Ground").material_override as ShaderMaterial
 	check(ground != null and ground.get_shader_parameter("grass") is Texture2D, "Career yards need textured ground.")
 	var bays: Array[Transform3D] = [world.registration_bay, world.bay_at(world.CAREER_PICKUP), world.pocket_dropoff_bay()]
+	bays.insert(2, world.bay_at(world.FARE_STOPS[1]))
+	for i in [175, 216, 330, 383, 455]:
+		check(world.pickup_surface_weight(i) > 0.95, "Missing continuous coastal texture at %d." % i)
+	check(world.pickup_surface_weight(world.layout.bridges[0].index) == 0.0, "Keep the bridge deck unchanged.")
 	var clumps: Array[Transform3D] = world.pickup_grass_transforms()
-	check(clumps.size() == grass.multimesh.instance_count, "Grass placement changed between builds.")
+	check(clumps.size() == grass_count, "Grass placement changed between builds.")
 	var variants := {}
+	var sections := {}
+	var compounds := 0
 	for lot: Node3D in lots.get_children():
+		var index := int(str(lot.name).trim_prefix("Lot"))
+		if index > 180:
+			sections[index < 353] = true
+			check(not (index >= 316 and index <= 352 and lot.position.x < world.layout.ring[index].x), "Keep the seaward bend open.")
+		if lot.has_node("Boundary"):
+			compounds += 1
+			for wall: MeshInstance3D in lot.get_node("Boundary").get_children():
+				var edge := wall.transform * wall.get_aabb()
+				check(edge.end.x < -1.1 or edge.position.x > 1.1, "Boundary blocks entrance at %s." % lot.name)
+				for i in range(index - 8, index + 9):
+					var lane_width: float = world.layout.widths[i] + world.fare_extension(i) + 0.9
+					check(not edge.grow(lane_width).has_point(lot.to_local(world.layout.ring[i])), "Wall at %s encroaches on road or bay at %d." % [lot.name, i])
 		variants[lot.get_child(0).scene_file_path] = true
 		for path: MeshInstance3D in lot.find_children("*", "MeshInstance3D", false, false):
 			var footprint := (path.transform * path.get_aabb()).grow(0.32)
@@ -56,7 +78,7 @@ func run() -> void:
 			var facade := mesh.get_active_material(0) as BaseMaterial3D
 			check(facade != null and facade.albedo_texture != null and facade.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED, "%s needs a textured, lit facade." % lot.name)
 			var bounds := mesh.global_transform * mesh.get_aabb()
-			for i in range(10, 200):
+			for i in range(10, world.layout.bridges[0].index):
 				var road: Vector3 = world.layout.ring[i]
 				check(not bounds.grow(world.layout.widths[i] + 0.75).has_point(road), "%s obstructs road at %d" % [lot.name, i])
 			for point: Vector3 in world.layout.coastal_pocket:
@@ -64,6 +86,7 @@ func run() -> void:
 			for bay in bays:
 				for z in [-4, 0, 4]:
 					check(not bounds.grow(2.5).has_point(bay * Vector3(-1, 0, z)), "%s obstructs bay access" % lot.name)
+	check(sections.size() == 2 and compounds > 0, "Missing compounds or sourced frontage on the Pallana approach.")
 	check(variants.size() >= 3, "Use varied sourced frontage.")
 	var rebuilt := detail.get_script().new() as Node3D
 	world.add_child(rebuilt)

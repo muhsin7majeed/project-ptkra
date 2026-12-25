@@ -9,6 +9,7 @@ const KIOSK := preload("res://assets/environment/thottappally/indian_street_shop
 
 
 var driveways: Array[MeshInstance3D] = []
+var garden_shrubs: Array[Transform3D] = []
 
 
 func on_driveway(site: Vector3) -> bool:
@@ -39,6 +40,16 @@ func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float, l
 		[92, -11.5, COTTAGE], [100, 12.0, KIOSK], [106, 16.0, BRICK],
 		[122, 22.0, HOUSE], [133, 12.0, COTTAGE], [142, -13.0, TILED],
 		[151, 27.0, COTTAGE], [158, 29.0, HOUSE], [172, -12.0, BRICK],
+		[186, 15.5, HOUSE], [194, -12.0, COTTAGE], [199, 13.0, TILED],
+		[206, 9.0, KIOSK], [210, -17.0, HOUSE], [218, 11.0, COTTAGE],
+		[235, -14.0, TILED], [243, 15.5, BRICK], [251, -12.5, COTTAGE],
+		[270, 18.5, HOUSE], [277, 12.5, COTTAGE], [281, -13.5, TILED],
+		[290, -10.0, KIOSK], [298, 15.0, HOUSE], [308, -14.5, BRICK],
+		[322, 13.5, TILED], [332, 10.5, COTTAGE], [344, 16.0, HOUSE],
+		[365, -9.5, KIOSK], [372, 13.5, TILED], [381, 11.0, COTTAGE],
+		[397, -15.0, HOUSE], [405, -9.0, KIOSK], [407, 15.5, BRICK],
+		[417, 14.5, COTTAGE], [424, -13.0, TILED], [432, 16.0, HOUSE],
+		[448, -11.5, COTTAGE], [457, 14.0, TILED],
 	]:
 		var index: int = entry[0]
 		var offset: float = entry[1]
@@ -65,6 +76,8 @@ func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float, l
 					tiled_material = geometry.get_active_material(0).duplicate()
 					tiled_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 				geometry.set_surface_override_material(0, tiled_material)
+			geometry.visibility_range_end = 250.0
+			geometry.visibility_range_end_margin = 15.0
 			var local := lot.global_transform.affine_inverse() * geometry.global_transform
 			bounds = bounds.merge(local * geometry.get_aabb())
 		collision_box(lot, bounds.get_center(), bounds.size)
@@ -77,6 +90,34 @@ func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float, l
 			gravel.uv1_triplanar = true
 			gravel.uv1_world_triplanar = true
 			gravel.uv1_scale = Vector3.ONE * 0.4
+			if index > layout.pocket_junctions[1] and length > 4.5 and entry[2] != BRICK and entry[2] != KIOSK:
+				build_boundary(lot, absf(offset) - layout.widths[index] - 3.0, entry[2] == HOUSE)
+
+
+func build_boundary(lot: Node3D, depth: float, tall: bool) -> void:
+	var wall := Node3D.new()
+	wall.name = "Boundary"
+	lot.add_child(wall)
+	var height := 1.35 if tall else 0.86
+	var plaster := Color("d4c5a6") if tall else Color("b0a189")
+	for side: float in [-1.0, 1.0]:
+		var center := Vector3(side * 3.55, height * 0.5, depth)
+		var size := Vector3(4.0, height, 0.18)
+		var panel := piece(wall, plaster, center, size)
+		var concrete := panel.material_override as StandardMaterial3D
+		concrete.albedo_texture = preload("res://assets/environment/first_pickup/concrete_floor_02_diff_1k.jpg")
+		concrete.uv1_triplanar = true
+		concrete.uv1_world_triplanar = true
+		piece(wall, Color("716757"), center + Vector3.UP * height * 0.5, Vector3(4.0, 0.1, 0.24))
+		piece(wall, plaster, Vector3(side * 1.55, height * 0.5 + 0.12, depth), Vector3(0.32, height + 0.24, 0.32))
+		collision_box(lot, center, size)
+		for k in 4:
+			var yard := lot.transform * Vector3(side * (2.1 + k * 0.88), 0, depth - 0.65)
+			var scale_factor := 0.012 + 0.004 * sin(yard.x + yard.z)
+			garden_shrubs.append(Transform3D(Basis(Vector3.UP, k * 2.1).scaled_local(Vector3.ONE * scale_factor), yard))
+	for part: MeshInstance3D in wall.get_children():
+		part.visibility_range_end = 125.0
+		part.visibility_range_end_margin = 10.0
 
 
 func build_office(office: Node3D) -> void:
