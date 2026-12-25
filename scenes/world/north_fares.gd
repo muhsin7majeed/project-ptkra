@@ -90,6 +90,10 @@ func update_guidance(where: Vector3) -> void:
 	var pickup := trip.stage == Fare.Stage.PICKUP
 	var bay := trip.pickup_bay if pickup else trip.dropoff_bay
 	map.update_positions(where, bay.origin, trip.stage != Fare.Stage.COMPLETE, pickup)
+	var switch := status.get_node_or_null("../Touch/fare_switch") as Button
+	if switch:
+		switch.visible = trip.stage != Fare.Stage.COMPLETE
+		switch.text = "Skip" if pickup else "Cancel"
 	if trip.stage == Fare.Stage.COMPLETE:
 		status.text = "FARE PAID  +₹%d  ·  Session ₹%d\nFree to drive · next pickup shortly" % [PRICES[offer], balance]
 		return
@@ -103,7 +107,8 @@ func update_guidance(where: Vector3) -> void:
 			action = "Follow the coast road, then turn into the signed lane"
 	if trip.boarding:
 		action = "Boarding · keep the car stopped"
-	var control := "Skip pickup" if pickup else "Cancel fare"
-	status.text = "%s  ₹%d  ·  Session ₹%d\n%s  ·  %d m away\n%s\nX / B  %s" % [stage_name, PRICES[offer], balance, location, metres, action, control]
+	status.text = "%s  ₹%d  ·  Session ₹%d\n%s  ·  %d m away\n%s" % [stage_name, PRICES[offer], balance, location, metres, action]
+	if not switch:
+		status.text += "\nX / B  " + ("Skip pickup" if pickup else "Cancel fare")
 	if notice_time > 0.0:
 		status.text += "\n" + notice

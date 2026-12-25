@@ -11,6 +11,7 @@ var clock: Label
 var checkpoint_elapsed := 0.0
 var ledger: Label
 var unsaved_fares := 0
+var touch: Control
 
 @onready var buy_button: Button = $Menu/Options/Buy
 @onready var continue_button: Button = $Menu/Options/Continue
@@ -71,7 +72,23 @@ func start_drive() -> void:
 	ledger.position = Vector2(26.0, 249.0)
 	ledger.label_settings = trip_status.label_settings
 	trip_status.get_parent().add_child(ledger)
+	if OS.has_feature("android"):
+		enable_touch()
 	update_ledger("Follow the marked route to registration" if not save.registered else "Unfinished fares are not resumed")
+
+
+func enable_touch() -> void:
+	touch = preload("res://scenes/career/mobile_controls.gd").new()
+	touch.name = "Touch"
+	world.get_node("HUD").add_child(touch)
+	world.get_node("Camera").compact_hud = true
+	world.get_node("HUD/Status").position = Vector2(54, 20)
+	world.get_node("HUD/TripStatus").position = Vector2(54, 56)
+	ledger.position = Vector2(54, 182)
+	var attribution := world.get_node("HUD/Attribution") as Label
+	attribution.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	attribution.position.y -= 12
+	update_ledger()
 
 
 func _process(delta: float) -> void:
@@ -143,8 +160,12 @@ func repay() -> void:
 
 func update_ledger(notice := "") -> void:
 	ledger.text = "Wallet ₹%d   ·   Loan ₹%d" % [save.balance + unsaved_fares, save.debt]
-	if save.debt > 0:
-		ledger.text += "   ·   P / D-pad ↓ repay"
-	ledger.text += "\nH / LB headlights"
+	if touch:
+		touch.get_node("fare_switch").visible = save.registered
+		touch.get_node("career_repay").visible = save.debt > 0 and save.balance + unsaved_fares > 0
+	else:
+		if save.debt > 0:
+			ledger.text += "   ·   P / D-pad ↓ repay"
+		ledger.text += "\nH / LB headlights"
 	if not notice.is_empty():
 		ledger.text += "\n" + notice

@@ -10,6 +10,7 @@ const LOOK_SPEED := 0.003
 @onready var seat := car.get_node_or_null("DriverEye") as Marker3D
 @onready var chase_fov := fov
 
+var compact_hud := false
 var cockpit := false
 var looking := false
 var glance := Vector2.ZERO
@@ -42,13 +43,17 @@ func _input(event: InputEvent) -> void:
 		else:
 			end_look()
 	elif event is InputEventMouseMotion and looking:
-		glance -= event.screen_relative * LOOK_SPEED
-		if cockpit:
-			glance.x = clampf(glance.x, -1.92, 1.92)
-			glance.y = clampf(glance.y, -0.6, 0.5)
-		else:
-			glance.x = wrapf(glance.x, -PI, PI)
-			glance.y = clampf(glance.y, -0.32, 1.05)
+		look_by(event.screen_relative)
+
+
+func look_by(motion: Vector2) -> void:
+	glance -= motion * LOOK_SPEED
+	if cockpit:
+		glance.x = clampf(glance.x, -1.92, 1.92)
+		glance.y = clampf(glance.y, -0.6, 0.5)
+	else:
+		glance.x = wrapf(glance.x, -PI, PI)
+		glance.y = clampf(glance.y, -0.32, 1.05)
 
 
 func _notification(what: int) -> void:
@@ -73,6 +78,9 @@ func _process(delta: float) -> void:
 	else:
 		update_chase(pose, delta)
 	var gear_label := "R" if car.reversing else str(car.gear)
+	if compact_hud:
+		status.text = "%.0f km/h  ·  %s  ·  %.0f RPM" % [car.linear_velocity.length() * 3.6, gear_label, car.engine_rpm]
+		return
 	status.text = "%s\n%3.0f km/h  |  %s  |  %4.0f RPM  |  %d/4 wheels grounded\nWASD / arrows or stick + triggers · R / Y reset · Hold RMB to look" % [title, car.linear_velocity.length() * 3.6, gear_label, car.engine_rpm, car.grounded_wheels]
 	if seat != null:
 		status.text += " · C / R3 view"
