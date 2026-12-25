@@ -12,7 +12,10 @@ A peaceful, good-looking tropical place that is a pleasure to drive around. The 
 - **The theme is open.** Buildings, plants, vehicles and props can come from any tropical place. Mix what blends together. Nothing has to be Indian or Keralan.
 - **Source models, don't make them.** Browse Sketchfab and similar sites, and look at pictures before downloading. Ask before modelling anything in code. Roads, banks and water that must follow the map are the exception.
 - **People only if they are detailed.** No blocky characters. Leaving people out is better than bad ones.
-- **It must run on phones.** Prefer models and effects that work everywhere. Measure on a phone, not only on the laptop.
+- **It must run on phones.** The Galaxy S23 should hold 60 fps. Prefer models and effects that work everywhere. Measure on the phone, not only on the laptop. Low, medium and high graphics options come later.
+- **Mixed look.** Softer, flatter colours on plants and land; fairly detailed cars.
+- **Crashes stay light.** Sound, sparks and camera shake, with no damage or repair costs. Vary the mix so no two hits feel the same.
+- **Keep the map scale.** Leave out real lanes that don't fit at 0.365.
 - **No taxi livery for now.** Kiri keeps its paint.
 - **The loop is the playable area for now.** Main roads continue past road blocks, and the map will grow outward along them.
 
@@ -37,29 +40,33 @@ Reference images stay in `.scratch/`. Don't commit them, trace them or use them 
 ## Open requests
 
 **World**
-- Add the real pocket roads and connecting lanes, drivable, not only the main loop.
-- Make the vegetation much denser and more varied.
+- Add the real pocket roads and connecting lanes, drivable, not only the main loop. **Done around Kumarakodi** (2.3 km, 48 pieces); the rest of the loop is next.
+- Make the vegetation much denser and more varied. **Done around Kumarakodi.**
 - Bring the plain stretches up to the level of the shop streets.
 - Add potholes and worn patches. Put them on chosen stretches, not everywhere.
 - Compare each area with aerial and street images.
 
 **Light and mood**
-- Improve lighting and overall mood in the direction above.
+- Improve lighting and overall mood in the direction above. First pass done: warmer low sun, softer shadows, light mist, glow and richer colour. Get the owner's view before going further.
 - Better rain from the driver's seat. The old droplet effect was removed on 2026-12-25 because it looked bad.
 - Thunder and lightning, later.
 
+**Map**
+- Clicking the minimap opens a large map. Can come later.
+
 **Sound**
-- Impact sounds and effects when the car hits something.
-- A different engine sound for each car.
-- Engine and horn sounds for traffic.
+- Impact effects: done, using 16 sounds mixed with sparks and camera shake. Needs the owner's ear.
+- A different engine sound for each car: done with recorded loops tuned by measurement. Needs the owner's ear.
+- Engine and horn sounds for traffic: done.
 - Better sound overall: tyres by surface, wind, rain, birds, insects and water.
 
 **Traffic**
 - More kinds of vehicle, sourced.
+- Vehicles that are hit switch on their hazard lights: done.
 - Traffic on the smaller roads, kept light. Kumarakodi Road now has half as much as the highway.
 
 **Replace what was built in code**
-- Autorickshaw, buses, shopfronts, road blocks, boats, power poles and the shared dashboard of the three new cars.
+- Buses, shopfronts, road blocks, boats, power poles and the shared dashboard of the three new cars.
 
 ## Sourcing models
 
@@ -71,7 +78,6 @@ Found on 2026-12-25 and not yet inspected as files:
 
 | Use | Model | Triangles |
 | --- | --- | ---: |
-| Autorickshaw | [Low Poly Autorickshaw](https://sketchfab.com/3d-models/none-c7c87455ad014b3f9fc8c9fb2d164a61) by Nirmal.Justin | 4,800 |
 | Shop with shutter | [Low Poly Shop](https://sketchfab.com/3d-models/none-19dd73f779cd49709ceafd92a6f12850) by Samad.Ahmed | 15,880 |
 | Tiled house | [Traditional House Designing](https://sketchfab.com/3d-models/none-a6318786f4d040b8b7c6f12929cf3fce) by ALEXMOt | 9,993 |
 | Barricades | [Barricade Set](https://sketchfab.com/3d-models/none-209e7dc032de483cae12eb5c3e7f1bcf) by TampaJoey | 8,157 |
@@ -89,3 +95,16 @@ The Compatibility renderer [supports](https://docs.godotengine.org/en/latest/tut
 4. Leaves lit from behind, softer foliage normals and gentle wind.
 5. Fake light shafts and cloud shadows drawn as simple textures.
 6. Contact shade painted under trees, buildings and cars instead of ambient occlusion on phones.
+
+## The finished area
+
+The Kumarakodi area is the pattern for the rest of the map. It covers x −70 to 450 and z 395 to 870 in game metres.
+
+- `tools/extract_northern_loop.py` writes `lanes.json`: small roads cut at every junction, plus the middle, angle and size of each mapped building.
+- `north_layout.gd` loads the lanes, widens the playable edge around them and answers `lane_gap()` for anything that needs to keep clear. A lane that meets the raised bridge passes under it.
+- `lanes.gd` builds their surfaces. `minimap.gd` draws them and routes along them.
+- `grove.gd` plants the area and puts sourced homes on mapped plots. To finish another area, extend the lane extract and `AREA`.
+- `plant_kit.gd` lists the plants. Each becomes one mesh a metre tall. Trees switch to flat pictures past 62 m, and the same pictures cast the near trees' shadows. That cut the area's typical frame from 14.3 ms to about 10 ms.
+- Run `tools/bake_far_plants.gd` after changing a tree, then `tests/lanes.gd` and `tests/crash.gd`.
+
+Not done here yet: potholes and worn patches, sourced shops and buses, light traffic on the lanes, and a check on the S23. Loading takes about 7 seconds on the laptop, so the whole map can't be built this way at once. It needs to load in pieces.

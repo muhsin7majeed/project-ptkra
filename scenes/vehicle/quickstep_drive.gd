@@ -14,6 +14,9 @@ const SHIFT_SECONDS := 0.30
 
 @export var wheel_names: Array[String] = ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]
 @export var torque_scale := 1.0
+@export var engine_sound: AudioStream
+# Engine speed at which the recording plays unchanged.
+@export var engine_reference := 1500.0
 
 var grounded_wheels := 0
 var loose_wheels := 0

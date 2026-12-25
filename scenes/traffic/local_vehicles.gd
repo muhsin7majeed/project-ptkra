@@ -1,7 +1,7 @@
 extends RefCounted
 
-# Autorickshaw and private bus. No model with a suitable licence was found.
-# Both face +Z and stand on Y = 0, with the same node names as the pack cars.
+# Private bus, built here until a sourced model replaces it.
+# It faces +Z and stands on Y = 0, with the same node names as the pack cars.
 const BUS_BOARDS := ["ഹരിപ്പാട്", "ആലപ്പുഴ", "കരുവാറ്റ", "തോട്ടപ്പള്ളി"]
 
 
@@ -85,47 +85,6 @@ static func wheel(label: String, at: Vector3, width: float) -> Node3D:
 	hub.mesh = tyre.mesh
 	tyre.free()
 	return hub
-
-
-static func rickshaw() -> Node3D:
-	var root := Node3D.new()
-	var body := Shape.new()
-	var black := Color("1d2022")
-	var yellow := Color("efb81f")
-	var tub: Array[Vector2] = [Vector2(1.28, 0.3), Vector2(1.36, 0.62), Vector2(1.12, 0.98), Vector2(0.96, 0.98), Vector2(0.86, 0.34), Vector2(0.2, 0.3), Vector2(0.1, 0.62), Vector2(-1.15, 0.72), Vector2(-1.3, 0.62), Vector2(-1.3, 0.28)]
-	body.extrude(tub, 0.6, black, Color("26292b"))
-	body.box(Vector3(0, 0.29, -0.05), Vector3(1.2, 0.06, 2.3), black)
-	# Hood: yellow canvas over a rounded frame.
-	var hood: Array[Vector2] = [Vector2(0.82, 1.62), Vector2(0.62, 1.74), Vector2(-0.9, 1.76), Vector2(-1.2, 1.6), Vector2(-1.3, 0.72), Vector2(-1.22, 0.72), Vector2(-1.12, 1.54), Vector2(-0.88, 1.68), Vector2(0.62, 1.66)]
-	body.extrude(hood, 0.62, yellow)
-	for side: float in [-1.0, 1.0]:
-		body.face([Vector3(side * 0.61, 0.72, -1.28), Vector3(side * 0.61, 1.62, -1.16), Vector3(side * 0.61, 1.7, -0.62), Vector3(side * 0.61, 0.68, -0.62)], yellow)
-		body.face([Vector3(side * 0.56, 0.98, 1.05), Vector3(side * 0.56, 1.64, 0.78), Vector3(side * 0.5, 1.64, 0.76), Vector3(side * 0.5, 0.98, 1.03)], black)
-		body.box(Vector3(side * 0.58, 1.15, 0.16), Vector3(0.05, 1.0, 0.05), black)
-		body.box(Vector3(side * 0.66, 1.2, 0.98), Vector3(0.12, 0.09, 0.03), Color("9aa3a8"))
-	# Rear window, black lower panel and plate.
-	body.box(Vector3(0, 1.36, -1.245), Vector3(0.62, 0.26, 0.03), Color("20282c"))
-	body.box(Vector3(0, 0.86, -1.305), Vector3(1.24, 0.3, 0.03), black)
-	body.box(Vector3(0, 0.5, -1.32), Vector3(0.36, 0.13, 0.02), Color("e9c33a"))
-	body.box(Vector3(0, 1.08, -1.29), Vector3(1.25, 0.05, 0.03), Color("c4362a"))
-	body.box(Vector3(0, 0.62, -0.62), Vector3(1.05, 0.16, 0.5), Color("6a2f2a"))
-	body.box(Vector3(0, 0.98, -0.92), Vector3(1.05, 0.55, 0.12), Color("6a2f2a"))
-	body.box(Vector3(0, 0.66, 0.3), Vector3(0.5, 0.1, 0.36), Color("3a3230"))
-	body.box(Vector3(0, 0.98, 0.72), Vector3(0.62, 0.04, 0.04), Color("777d80"))
-	root.add_child(body.build("body"))
-	var glass := Shape.new()
-	glass.face([Vector3(-0.52, 1.0, 1.05), Vector3(-0.52, 1.62, 0.79), Vector3(0.52, 1.62, 0.79), Vector3(0.52, 1.0, 1.05)], Color("b9d2dc"))
-	var pane := glass.build("glass", 0.1)
-	var clear := pane.mesh.surface_get_material(0) as StandardMaterial3D
-	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	clear.albedo_color.a = 0.22
-	root.add_child(pane)
-	root.add_child(lamp("lamps_front", [Vector3(0, 0.76, 1.3)], Vector3(0.2, 0.18, 0.06), Color("fff1cc")))
-	root.add_child(lamp("lamps_rear", [Vector3(-0.5, 0.52, -1.32), Vector3(0.5, 0.52, -1.32)], Vector3(0.12, 0.12, 0.05), Color("c81f16")))
-	root.add_child(wheel("wheel_f", Vector3(0, 0.22, 1.05), 0.12))
-	root.add_child(wheel("wheel_rl", Vector3(0.54, 0.22, -0.82), 0.12))
-	root.add_child(wheel("wheel_rr", Vector3(-0.54, 0.22, -0.82), 0.12))
-	return root
 
 
 static func bus(style: int) -> Node3D:

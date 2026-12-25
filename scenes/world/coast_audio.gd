@@ -7,6 +7,8 @@ extends Node
 
 
 func _ready() -> void:
+	if car.engine_sound:
+		engine.stream = car.engine_sound
 	if DisplayServer.get_name() == "headless":
 		set_process(false)
 		return
@@ -25,7 +27,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	var blend := 1.0 - exp(-8.0 * delta)
-	engine.pitch_scale = lerpf(engine.pitch_scale, clampf(car.engine_rpm / 1500.0, 0.6, 4.25), blend)
+	engine.pitch_scale = lerpf(engine.pitch_scale, clampf(car.engine_rpm / car.engine_reference, 0.45, 4.25), blend)
 	var shift_dip: float = (1.0 - car.shift_engagement) * 5.0
 	engine.volume_db = lerpf(engine.volume_db, -17.0 + car.throttle * 8.0 - shift_dip, blend)
 	if surf != null:

@@ -1,9 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="PackedScene" path="res://assets/vehicles/pack/hatchback.glb" id="1_model"]
 [ext_resource type="Script" path="res://scenes/vehicle/quickstep_drive.gd" id="2_drive"]
 [ext_resource type="Script" path="res://scenes/vehicle/pack_lights.gd" id="3_lights"]
 [ext_resource type="Script" path="res://scenes/vehicle/cabin.gd" id="4_cabin"]
+[ext_resource type="AudioStream" path="res://assets/audio/car/engine_small.ogg" id="5_engine"]
 
 [sub_resource type="BoxShape3D" id="ChassisShape"]
 size = Vector3(1.55, 0.62, 3.45)
@@ -17,6 +18,8 @@ can_sleep = false
 continuous_cd = true
 script = ExtResource("2_drive")
 torque_scale = 0.52
+engine_sound = ExtResource("5_engine")
+engine_reference = 1750.0
 
 [node name="ChassisCollision" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.58, 0)

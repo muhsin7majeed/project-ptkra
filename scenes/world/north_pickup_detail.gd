@@ -15,6 +15,8 @@ var garden_shrubs: Array[Transform3D] = []
 func on_driveway(site: Vector3) -> bool:
 	for path in driveways:
 		var lot := path.get_parent() as Node3D
+		if lot.position.distance_squared_to(site) > 1600.0:
+			continue
 		if (path.transform * path.get_aabb()).grow(0.32).has_point(lot.transform.affine_inverse() * site):
 			return true
 	return false
@@ -57,6 +59,8 @@ func build_lots(layout: RefCounted, ground_y: float, entries: Array, inland := f
 	for entry: Array in entries:
 		var index: int = entry[0]
 		var offset: float = entry[1]
+		if crosses_lane(layout, road[index], layout.lateral(road, index, not inland) * offset):
+			continue
 		var half_width: float = layout.CONNECTOR_HALF_WIDTH if inland else layout.widths[index]
 		var across: Vector3 = layout.lateral(road, index, not inland)
 		var lot := Node3D.new()
@@ -97,6 +101,16 @@ func build_lots(layout: RefCounted, ground_y: float, entries: Array, inland := f
 			gravel.uv1_scale = Vector3.ONE * 0.4
 			if (inland or index > layout.pocket_junctions[1]) and length > 4.5 and entry[2] != BRICK and entry[2] != KIOSK:
 				build_boundary(lot, absf(offset) - half_width - 3.0, entry[2] == HOUSE)
+
+
+# Older lots give way to the mapped lanes.
+func crosses_lane(layout: RefCounted, road_point: Vector3, reach: Vector3) -> bool:
+	var along := reach.normalized().cross(Vector3.UP)
+	for depth: float in [0.45, 0.75, 1.0, 1.3]:
+		for side: float in [-5.0, 0.0, 5.0]:
+			if layout.lane_gap(road_point + reach * depth + along * side) < layout.LANE_HALF_WIDTH + 1.6:
+				return true
+	return false
 
 
 func build_boundary(lot: Node3D, depth: float, tall: bool) -> void:

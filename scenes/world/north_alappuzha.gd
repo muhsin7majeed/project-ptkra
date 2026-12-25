@@ -67,9 +67,18 @@ func _ready() -> void:
 		roadside.name = "Roadside"
 		add_child(roadside)
 		roadside.dress(self)
+		var grove := preload("res://scenes/world/grove.gd").new()
+		grove.name = "Grove"
+		add_child(grove)
+		grove.dress(self)
 		build_streetlights()
 		weather = Weather.new(self)
 	place_car()
+	if career_mode:
+		var crash := preload("res://scenes/vehicle/crash.gd").new()
+		crash.name = "Crash"
+		add_child(crash)
+		crash.setup($Car, $Camera)
 	if needs_registration:
 		registration_bay = bay_at(FARE_STOPS[0])
 		registration_marker = Fare.make_marker(self, registration_bay, "REGISTRATION", Color("ffe09b"), -1.0)
@@ -274,6 +283,10 @@ func build_network() -> void:
 		edge.name = "Surroundings"
 		add_child(edge)
 		edge.pave(self, asphalt, shoulders, markings)
+		var lane_network := preload("res://scenes/world/lanes.gd").new()
+		lane_network.name = "Lanes"
+		add_child(lane_network)
+		lane_network.build(self)
 	finish(asphalt, "NetworkRoad", 1.0)
 	finish(shoulders, "Verge", 0.64)
 	finish(markings, "RoadMarkings")
@@ -782,6 +795,8 @@ func field_paint(tint: Color) -> StandardMaterial3D:
 
 
 func reserved_for_branch(site: Vector3, padding: float) -> bool:
+	if career_mode and layout.lane_gap(site) < Layout.LANE_HALF_WIDTH + 0.9 + padding:
+		return true
 	var point := Vector2(site.x, site.z)
 	var bay := pocket_dropoff_bay()
 	var bay_offset := bay.affine_inverse() * site

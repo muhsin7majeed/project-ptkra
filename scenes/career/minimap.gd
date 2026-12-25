@@ -6,8 +6,10 @@ const REACH := 230.0
 
 var roads: Array[PackedVector2Array] = []
 var closed_roads: Array[PackedVector2Array] = []
+var lanes: Array[PackedVector2Array] = []
 var waters: Array[PackedVector2Array] = []
 var graph := AStar2D.new()
+var lane_ends := {}
 var route := PackedVector2Array()
 var target := Vector2.INF
 var pickup := true
@@ -30,6 +32,10 @@ func setup(world: Node3D) -> void:
 		var flat: PackedVector2Array = layout.flatten(line)
 		connect_road(flat, false)
 		roads.append(flat)
+	for lane: Dictionary in layout.lanes:
+		var flat: PackedVector2Array = layout.flatten(lane.points)
+		connect_lane(flat, lane.joins)
+		lanes.append(flat)
 	for road: Dictionary in layout.exits + layout.side_roads:
 		closed_roads.append(layout.flatten(road.points))
 	for outline: PackedVector2Array in [layout.river] + layout.backwaters:
@@ -55,6 +61,26 @@ func connect_road(points: PackedVector2Array, closed: bool) -> void:
 			graph.connect_points(id, join)
 	if closed:
 		graph.connect_points(first, first + points.size() - 1)
+
+
+# Lanes know which ends meet the loop. One that passes under the bridge does not,
+# however close the deck above it is.
+func connect_lane(points: PackedVector2Array, joins: Array[int]) -> void:
+	var first := graph.get_available_point_id()
+	for i in points.size():
+		graph.add_point(first + i, points[i])
+		if i > 0:
+			graph.connect_points(first + i, first + i - 1)
+	for end in 2:
+		var id := first if end == 0 else first + points.size() - 1
+		if joins[end] >= 0:
+			graph.connect_points(id, joins[end])
+			continue
+		var corner := Vector2i((points[0] if end == 0 else points[-1]).round())
+		if lane_ends.has(corner):
+			graph.connect_points(id, lane_ends[corner])
+		else:
+			lane_ends[corner] = id
 
 
 func set_target(point: Vector3, at_pickup: bool) -> void:
@@ -101,6 +127,9 @@ func draw_face(face: Control) -> void:
 		face.draw_colored_polygon(water, Color("4c8193"))
 	for line in closed_roads:
 		stroke(face, line, here, Color("a9ab9c"), 6.0)
+	for line in lanes:
+		stroke(face, line, here, Color("39423f"), 7.0)
+		stroke(face, line, here, Color("d6cdb2"), 5.0)
 	for line in roads:
 		stroke(face, line, here, Color("39423f"), 11.0)
 		stroke(face, line, here, Color("e9e4d2"), 8.0)

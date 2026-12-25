@@ -34,7 +34,12 @@ func run() -> void:
 	check(sun.basis.z.x < 0.0 and sun.light_energy > 0, "Evening sun should face west.")
 	weather.apply_time(0.0)
 	var ambient := world.get_node("WorldEnvironment").environment.ambient_light_energy as float
-	check(sun.light_energy == 0 and ambient > 0 and ambient < 0.4, "Midnight needs dim ambient light without direct sun.")
+	check(sun.light_energy == 0 and ambient > 0, "Midnight has no direct sun.")
+	var night: float = ambient * world.get_node("WorldEnvironment").environment.ambient_light_color.get_luminance()
+	weather.apply_time(12.0 * 3600.0)
+	var noon: float = world.get_node("WorldEnvironment").environment.ambient_light_energy * world.get_node("WorldEnvironment").environment.ambient_light_color.get_luminance()
+	check(night < noon * 0.65, "Nights must be clearly darker than days.")
+	weather.apply_time(0.0)
 	weather.apply_time(86399.9)
 	check(absf(world.get_node("WorldEnvironment").environment.ambient_light_energy - ambient) < 0.001, "Lighting jumps at midnight.")
 	var road := world.get_node("NetworkRoad").get_active_material(0) as ShaderMaterial

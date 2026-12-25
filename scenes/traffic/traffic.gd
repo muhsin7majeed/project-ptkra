@@ -15,6 +15,17 @@ const CARS := [
 	["res://assets/vehicles/pack/suv.glb", 15.0], ["res://assets/vehicles/pack/minivan.glb", 13.5],
 	["res://assets/vehicles/pack/wagon.glb", 14.5], ["res://assets/vehicles/pack/pickup.glb", 13.0],
 ]
+# Sourced models keep their own layout: size, turn to face +Z, and name patterns.
+const RICKSHAW := {"file": "autorickshaw_nirmal", "scale": 0.92, "turn": 0.0, "wheels": "", "front": "", "rear": ""}
+const SOURCED := [
+	{"file": "delivery_van", "scale": 0.0262, "turn": PI * 0.5, "wheels": "wheel_*", "front": "lihgts*", "rear": "", "cruise": 11.5},
+	{"file": "kiri94", "scale": 1.0, "turn": -PI * 0.5, "wheels": "KIRI95_WheelStock_??", "front": "KIRI95_Headlights", "rear": "KIRI95_Brakelights", "cruise": 15.0},
+]
+const AMBER := Color("ff9a1f")
+const HEAD := Color("fff0cc")
+const TAIL := Color("ff2a1c")
+const ENGINES := [preload("res://assets/audio/car/engine_small.ogg"), preload("res://assets/audio/car/engine_smooth.ogg"), preload("res://assets/audio/car/engine_deep.ogg")]
+const HORN := preload("res://assets/audio/car/horn.ogg")
 const TINTS := [Color.WHITE, Color(0.75, 0.75, 0.8), Color(0.55, 0.6, 0.72), Color(0.9, 0.72, 0.6)]
 
 
@@ -33,11 +44,18 @@ class Vehicle:
 	var width := 1.8
 	var wheels: Array[Node3D] = []
 	var rests: Array[Basis] = []
+	var frames: Array[Basis] = [] # Each wheel's parent, seen from the vehicle.
 	var radius := 0.3
 	var spin := 0.0
 	var front: StandardMaterial3D
 	var rear: StandardMaterial3D
 	var braking := false
+	var hazard := 0.0
+	var halted := 0.0
+	var engine := AudioStreamPlayer3D.new()
+	var horn := AudioStreamPlayer3D.new()
+	var next_horn := 0.0
+	var voice := 1.0
 
 
 var world: Node3D
@@ -55,6 +73,8 @@ func setup(owner_world: Node3D) -> void:
 	world = owner_world
 	layout = world.layout
 	player = world.get_node("Car")
+	if world.has_node("Crash"):
+		world.get_node("Crash").struck.connect(was_hit)
 	rng.randomize()
 	locate_player()
 	for i in limit():
@@ -70,6 +90,29 @@ func _physics_process(delta: float) -> void:
 	for vehicle in vehicles:
 		drive(vehicle, delta)
 		place(vehicle, delta)
+		sound(vehicle, delta)
+
+
+# A vehicle that is hit stops, blinks its hazards and complains.
+func was_hit(body: Node, strength: float) -> void:
+	for vehicle in vehicles:
+		if vehicle.body == body:
+			vehicle.hazard = rng.randf_range(6.0, 10.0) + strength * 0.4
+			vehicle.halted = rng.randf_range(1.8, 4.0)
+			vehicle.next_horn = rng.randf_range(0.25, 0.9)
+			vehicle.blocked = 0.0
+			return
+
+
+func sound(vehicle: Vehicle, delta: float) -> void:
+	vehicle.next_horn -= delta
+	var waiting := vehicle.blocked > 1.6 or vehicle.halted > 0.0
+	if waiting and vehicle.next_horn <= 0.0:
+		vehicle.next_horn = rng.randf_range(2.4, 6.5)
+		if DisplayServer.get_name() != "headless":
+			vehicle.horn.pitch_scale = vehicle.voice * rng.randf_range(0.97, 1.03)
+			vehicle.horn.play()
+	vehicle.engine.pitch_scale = vehicle.voice * (0.55 + vehicle.speed * 0.075)
 
 
 func locate_player() -> void:
@@ -172,6 +215,9 @@ func drive(vehicle: Vehicle, delta: float) -> void:
 		if passed and vehicle.shift == 0.0:
 			vehicle.passing = false
 			vehicle.turning = 0.0
+	if vehicle.halted > 0.0:
+		vehicle.halted -= delta
+		target = 0.0
 	vehicle.braking = target < vehicle.speed - 0.4 or (target < 0.2 and vehicle.speed < 0.3)
 	vehicle.speed = move_toward(vehicle.speed, target, delta * (1.9 if target > vehicle.speed else 6.5))
 
@@ -201,11 +247,18 @@ func place(vehicle: Vehicle, delta: float) -> void:
 	vehicle.body.global_transform = Transform3D(Basis.looking_at(tail - nose, Vector3.UP), here)
 	vehicle.spin = fposmod(vehicle.spin + vehicle.speed * delta / vehicle.radius, TAU)
 	for i in vehicle.wheels.size():
-		vehicle.wheels[i].basis = Basis(Vector3.RIGHT, vehicle.spin) * vehicle.rests[i]
+		vehicle.wheels[i].basis = vehicle.frames[i].inverse() * Basis(Vector3.RIGHT, vehicle.spin) * vehicle.frames[i] * vehicle.rests[i]
 	var night: bool = world.weather.streetlights[0].visible
 	vehicle.front.emission_enabled = night
 	vehicle.rear.emission_enabled = night or vehicle.braking
 	vehicle.rear.emission_energy_multiplier = 3.2 if vehicle.braking else 0.8
+	vehicle.hazard = maxf(0.0, vehicle.hazard - delta)
+	var blink := vehicle.hazard > 0.0 and fmod(vehicle.hazard, 0.8) > 0.4
+	for lens: StandardMaterial3D in [vehicle.front, vehicle.rear]:
+		lens.emission = AMBER if blink else (HEAD if lens == vehicle.front else TAIL)
+		if vehicle.hazard > 0.0:
+			lens.emission_enabled = blink or night
+			lens.emission_energy_multiplier = 4.0 if blink else 0.8
 
 
 func recycle() -> void:
@@ -248,12 +301,18 @@ func build() -> Vehicle:
 	var vehicle := Vehicle.new()
 	var roll := rng.randf()
 	var model: Node3D
+	var look := {"wheels": "wheel_*", "front": "lamps_front", "rear": "lamps_rear"}
 	if roll < 0.3:
-		model = Local.rickshaw()
+		look = RICKSHAW
+		model = adopt(RICKSHAW)
 		vehicle.cruise = rng.randf_range(8.5, 10.5)
 	elif roll < 0.42:
 		model = Local.bus(rng.randi() % 4)
 		vehicle.cruise = rng.randf_range(11.0, 13.0)
+	elif roll < 0.6:
+		look = SOURCED[rng.randi() % SOURCED.size()]
+		model = adopt(look)
+		vehicle.cruise = look.cruise * rng.randf_range(0.88, 1.05)
 	else:
 		var choice: Array = CARS[rng.randi() % CARS.size()]
 		model = load(choice[0]).instantiate()
@@ -261,15 +320,19 @@ func build() -> Vehicle:
 		dress(model, TINTS[rng.randi() % TINTS.size()])
 	vehicle.body.sync_to_physics = false
 	vehicle.body.add_child(model)
-	vehicle.front = glow(model, "lamps_front", Color("fff0cc"), 2.4)
-	vehicle.rear = glow(model, "lamps_rear", Color("ff2a1c"), 0.8)
-	var bounds := (model.find_child("body", true, false) as MeshInstance3D).get_aabb()
+	var bounds := extent(model)
+	vehicle.front = lamp(model, look.front, bounds, 1.0, HEAD)
+	vehicle.rear = lamp(model, look.rear, bounds, -1.0, TAIL)
 	vehicle.length = bounds.size.z
 	vehicle.width = minf(bounds.size.x, 2.4)
-	for part in model.find_children("wheel_*", "Node3D", true, false):
+	for part: Node3D in model.find_children(look.wheels if look.wheels else "no wheels", "Node3D", true, false):
+		# Skip the meshes inside a wheel; turning their parent is enough.
+		if part.get_parent() in vehicle.wheels:
+			continue
 		vehicle.wheels.append(part)
 		vehicle.rests.append(part.basis)
-		vehicle.radius = part.position.y
+		vehicle.frames.append(pose_in(model, part.get_parent()).basis.orthonormalized())
+		vehicle.radius = maxf(0.2, pose_in(model, part).origin.y)
 	for part: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
 		if not part is Label3D:
 			part.visibility_range_end = FAR + 20.0
@@ -277,9 +340,83 @@ func build() -> Vehicle:
 	var solid := BoxShape3D.new()
 	solid.size = Vector3(vehicle.width * 0.94, bounds.size.y - 0.15, vehicle.length)
 	shape.shape = solid
-	shape.position = bounds.get_center() + Vector3.UP * 0.08
+	shape.position = Vector3(0, bounds.size.y * 0.5 + 0.08, 0)
 	vehicle.body.add_child(shape)
+	# Bigger vehicles sound deeper.
+	var size := clampf(inverse_lerp(2.6, 9.0, vehicle.length), 0.0, 1.0)
+	vehicle.voice = lerpf(1.35, 0.72, size) * rng.randf_range(0.93, 1.07)
+	var recording: AudioStreamOggVorbis = ENGINES[2 if size > 0.6 else (0 if size < 0.1 else rng.randi() % 3)]
+	recording.loop = true
+	for player_node: AudioStreamPlayer3D in [vehicle.engine, vehicle.horn]:
+		player_node.max_distance = 55.0 if player_node == vehicle.engine else 110.0
+		player_node.unit_size = 4.0 if player_node == vehicle.engine else 9.0
+		player_node.position = Vector3(0, 0.7, vehicle.length * 0.35)
+		vehicle.body.add_child(player_node)
+	vehicle.engine.stream = recording
+	vehicle.engine.volume_db = -11.0
+	vehicle.engine.autoplay = DisplayServer.get_name() != "headless"
+	vehicle.horn.stream = HORN
+	vehicle.horn.volume_db = -4.0
 	return vehicle
+
+
+func pose_in(model: Node3D, node: Node) -> Transform3D:
+	var pose := model.transform
+	var chain: Array[Node3D] = []
+	while node != model and node is Node3D:
+		chain.push_front(node)
+		node = node.get_parent()
+	for link in chain:
+		pose = pose * link.transform
+	return pose
+
+
+func extent(model: Node3D) -> AABB:
+	var bounds := AABB()
+	var first := true
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var box := pose_in(model, part) * part.get_aabb()
+		bounds = box if first else bounds.merge(box)
+		first = false
+	return bounds
+
+
+# Any model, turned to face +Z and set down centred on the road.
+func adopt(look: Dictionary) -> Node3D:
+	var model := load("res://assets/vehicles/traffic/%s.glb" % look.file).instantiate() as Node3D
+	model.transform = Transform3D(Basis(Vector3.UP, look.turn).scaled(Vector3.ONE * float(look.scale)), Vector3.ZERO)
+	var bounds := extent(model)
+	var middle := bounds.get_center()
+	model.position = -Vector3(middle.x, bounds.position.y, middle.z)
+	return model
+
+
+# The model's own lamps, or a pair of small lights where it has none.
+func lamp(model: Node3D, pattern: String, bounds: AABB, end: float, tint: Color) -> StandardMaterial3D:
+	var found: Array[Node] = []
+	if pattern:
+		found = model.find_children(pattern, "Node3D", true, false)
+	if not found.is_empty():
+		var lens: MeshInstance3D = found[0] if found[0] is MeshInstance3D else found[0].find_children("*", "MeshInstance3D", true, false)[0]
+		return glow(lens, tint, 2.4 if end > 0.0 else 0.8)
+	var light := StandardMaterial3D.new()
+	light.albedo_color = Color(tint, 0.0)
+	light.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	light.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	light.emission = tint
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * 0.13
+	var holder := Node3D.new()
+	holder.transform = model.transform.affine_inverse()
+	model.add_child(holder)
+	for side: float in [-1.0, 1.0]:
+		var spark := MeshInstance3D.new()
+		spark.mesh = quad
+		spark.material_override = light
+		spark.position = Vector3(side * bounds.size.x * 0.33, 0.62, end * (bounds.size.z * 0.5 + 0.02))
+		spark.rotation.y = 0.0 if end > 0.0 else PI
+		holder.add_child(spark)
+	return light
 
 
 func dress(model: Node3D, tint: Color) -> void:
@@ -295,8 +432,7 @@ func dress(model: Node3D, tint: Color) -> void:
 	(model.find_child("glass", true, false) as MeshInstance3D).material_override = glass
 
 
-func glow(model: Node3D, part: String, tint: Color, energy: float) -> StandardMaterial3D:
-	var lens := model.find_child(part, true, false) as MeshInstance3D
+func glow(lens: MeshInstance3D, tint: Color, energy: float) -> StandardMaterial3D:
 	var material := lens.get_active_material(0).duplicate() as StandardMaterial3D
 	material.emission = tint
 	material.emission_energy_multiplier = energy

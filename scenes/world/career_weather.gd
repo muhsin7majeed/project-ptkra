@@ -25,6 +25,16 @@ func _init(world: Node3D) -> void:
 	environment = background.environment.duplicate()
 	background.environment = environment
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_white = 1.6
+	environment.adjustment_enabled = true
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.35
+	environment.glow_bloom = 0.04
+	environment.glow_hdr_threshold = 0.95
+	sun.directional_shadow_max_distance = 80.0
+	sun.shadow_blur = 1.6
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sky.shader = preload("res://scenes/world/career_sky.gdshader")
 	environment.sky = Sky.new()
 	environment.sky.radiance_size = Sky.RADIANCE_SIZE_32
@@ -85,14 +95,23 @@ func apply_time(seconds: float) -> void:
 		shop_glow.emission_enabled = lights_on
 	sun.visible = elevation > 0.0
 	sun.basis = Basis.looking_at(-direction)
-	sun.light_energy = 1.12 * smoothstep(0.0, 0.27, elevation) * (1.0 - cloud * 0.9)
-	sun.light_color = Color("fff6e5").lerp(Color("ff9b58"), twilight)
-	environment.ambient_light_energy = lerpf(0.22, 0.62, daylight)
-	environment.ambient_light_color = Color("647dad").lerp(Color("c6dbf4"), daylight)
+	# A low sun is the best light for this place, so golden warmth starts early.
+	var golden := (1.0 - smoothstep(0.12, 0.72, elevation)) * daylight
+	sun.light_energy = lerpf(1.3, 1.55, golden) * smoothstep(0.0, 0.2, elevation) * (1.0 - cloud * 0.88)
+	sun.light_color = Color("fff3dc").lerp(Color("ffc27a"), golden).lerp(Color("ff8a4c"), twilight * 0.7)
+	environment.ambient_light_energy = lerpf(0.5, 0.58, daylight) + 0.12 * cloud * daylight
+	environment.ambient_light_color = Color("5b74ad").lerp(Color("a9c6ee"), daylight).lerp(Color("c4aec4"), golden * 0.3)
 	var horizon := Color("192844").lerp(Color("d2e5eb"), daylight).lerp(Color("ffa569"), twilight * 0.85)
 	horizon = horizon.lerp(Color("24334b").lerp(Color("a0b0c0"), daylight), cloud)
 	environment.fog_light_color = horizon
-	environment.fog_density = 0.00135 + cloud * 0.001 + shower * 0.004
+	environment.fog_density = 0.0011 + cloud * 0.001 + shower * 0.0035 + golden * 0.0011
+	environment.fog_sun_scatter = 0.35 * golden * (1.0 - cloud)
+	# Mist lies low over water and fields at both ends of the day.
+	environment.fog_height = 1.2
+	environment.fog_height_density = 0.012 * maxf(golden, twilight) * (1.0 - shower)
+	environment.adjustment_saturation = 1.12 + 0.08 * golden - 0.18 * cloud
+	environment.adjustment_contrast = 1.05
+	environment.adjustment_brightness = 1.02
 	sky.set_shader_parameter("daylight", daylight)
 	sky.set_shader_parameter("overcast", cloud)
 	sky.set_shader_parameter("drift", angle * 2.0)

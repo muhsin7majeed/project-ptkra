@@ -19,6 +19,9 @@ var sweep := PhysicsShapeQueryParameters3D.new()
 var heading := 0.0
 var last_position := Vector3.INF
 var reach := 1.0
+var trauma := 0.0
+var rattle := 20.0
+var shake_time := 0.0
 
 
 func _ready() -> void:
@@ -56,6 +59,23 @@ func look_by(motion: Vector2) -> void:
 		glance.y = clampf(glance.y, -1.05, 0.32)
 
 
+func shake(amount: float, speed: float) -> void:
+	trauma = minf(1.0, trauma + amount)
+	rattle = speed
+	shake_time = randf() * 50.0
+
+
+func apply_shake(delta: float) -> void:
+	if trauma <= 0.0:
+		return
+	trauma = maxf(0.0, trauma - delta * 1.9)
+	shake_time += delta * rattle
+	var push := trauma * trauma
+	h_offset = push * 0.16 * sin(shake_time * 1.3)
+	v_offset = push * 0.13 * sin(shake_time * 1.7 + 2.0)
+	rotate_object_local(Vector3.BACK, push * 0.045 * sin(shake_time * 1.1 + 4.0))
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_EXIT_TREE:
 		end_look()
@@ -77,6 +97,7 @@ func _process(delta: float) -> void:
 		rotate_object_local(Vector3.RIGHT, glance.y)
 	else:
 		update_chase(pose, delta)
+	apply_shake(delta)
 	var gear_label := "R" if car.reversing else str(car.gear)
 	if compact_hud:
 		status.text = "%.0f km/h  ·  %s  ·  %.0f RPM" % [car.linear_velocity.length() * 3.6, gear_label, car.engine_rpm]

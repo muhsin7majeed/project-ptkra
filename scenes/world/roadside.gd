@@ -18,6 +18,7 @@ const TOWNS: Array[Dictionary] = [
 	{"name": "ThottappallyNH66", "from": 2188, "to": 2208, "side": -1},
 ]
 const FIRST := 470
+const Grove := preload("res://scenes/world/grove.gd")
 const FOOTPATH := 1.9
 const POLE_STEP := 13
 
@@ -41,6 +42,7 @@ func dress(owner_world: Node3D) -> void:
 	add_obstacles(self)
 	build_homes()
 	obstacles.clear()
+	obstacle_cells.clear()
 	for part in [world.get_node("FirstPickupDetail"), world.get_node("Kanakaalipalam"), self]:
 		add_obstacles(part)
 	build_median()
@@ -82,6 +84,10 @@ func leaves_loop(index: int, margin: float) -> bool:
 	for road: Dictionary in layout.exits + layout.side_roads:
 		if layout.ring[index].distance_to(road.points[0]) < margin + road.half_width:
 			return true
+	for lane: Dictionary in layout.lanes:
+		for join: int in lane.joins:
+			if join >= 0 and layout.ring[index].distance_to(layout.ring[join]) < margin + layout.LANE_HALF_WIDTH - 1.0:
+				return true
 	for branch: PackedVector3Array in [layout.connector, layout.coastal_pocket]:
 		for end: Vector3 in [branch[0], branch[-1]]:
 			if layout.ring[index].distance_to(end) < margin + 3.0:
@@ -170,7 +176,7 @@ func build_homes() -> void:
 			var across: Vector3 = layout.lateral(layout.ring, index, true) * side
 			var site: Vector3 = layout.ring[index] + across * (layout.widths[index] + setback)
 			site.y = world.LAND_Y
-			var free := is_clear(world, site, 5.2)
+			var free := is_clear(world, site, 5.2) and not Grove.covers(site)
 			for corner: Vector3 in [across * 6.0, across * -5.0, across.cross(Vector3.UP) * 6.0, across.cross(Vector3.UP) * -6.0]:
 				free = free and not layout.is_wet(Vector2(site.x + corner.x, site.z + corner.z))
 			for other in taken:
@@ -418,9 +424,9 @@ func canoe() -> ArrayMesh:
 	return hull.commit()
 
 
-# Keep the existing sea openings and pond views.
+# Keep the existing sea openings and pond views, and leave finished areas alone.
 func in_view(base: Vector3) -> bool:
-	return world.open_coast(base) or in_any(world.get_node("Kanakaalipalam").views, base)
+	return Grove.covers(base) or world.open_coast(base) or in_any(world.get_node("Kanakaalipalam").views, base)
 
 
 func plant_loop() -> void:

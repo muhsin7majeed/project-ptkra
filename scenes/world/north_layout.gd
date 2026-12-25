@@ -10,6 +10,9 @@ const CONNECTOR_HALF_WIDTH := 2.35
 const TARGET_SPACING := 2.2
 const EDGE_DATA := "res://assets/maps/north_alappuzha/surroundings.json"
 const EDGE_MARGIN := 70.0
+const LANE_DATA := "res://assets/maps/north_alappuzha/lanes.json"
+const LANE_HALF_WIDTH := 1.95
+const LANE_Y := ROAD_Y - 0.018
 const SPILLWAY_DECK := 1.7
 # Shops and houses between the road and the estuary need this much ground.
 const ESTUARY_SETBACK := 24.0
@@ -30,6 +33,8 @@ var widths := PackedFloat32Array()
 var kind := PackedInt32Array()
 var exits: Array[Dictionary] = []
 var side_roads: Array[Dictionary] = []
+var lanes: Array[Dictionary] = []
+var lane_cells := {}
 var backwaters: Array[PackedVector2Array] = []
 var shallows: Array[PackedVector2Array] = []
 var boundary := PackedVector2Array()
@@ -96,6 +101,7 @@ func load_pocket_roads() -> void:
 
 
 func load_surroundings() -> void:
+	load_lanes()
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EDGE_DATA))
 	var outline := PackedVector2Array()
 	for i in range(0, ring.size(), 6):
@@ -107,6 +113,7 @@ func load_surroundings() -> void:
 	for i in range(junctions[2], ring.size()):
 		var from_end := mini(i - junctions[2], ring.size() - i)
 		widths[i] = maxf(widths[i], lerpf(widths[i], HIGHWAY_HALF_WIDTH, smoothstep(6.0, 26.0, from_end)))
+	widen_boundary()
 	for exit: Dictionary in data.exits:
 		exits.append(continuation(exit.name, exit.points, junctions[int(exit.junction)], 4.5 if exit.highway else 3.15, true))
 	for road: Dictionary in data.side_roads:
@@ -138,6 +145,77 @@ func load_surroundings() -> void:
 		add_stream(flatten(project_line(stream.points)))
 	backwater_bounds = bounds_of(backwaters)
 	shallow_bounds = bounds_of(shallows)
+
+
+func load_lanes() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LANE_DATA))
+	for lane: Dictionary in data.lanes:
+		var line := project_line(lane.points)
+		var joins: Array[int] = [-1, -1]
+		for end in 2:
+			var tip := line[0] if end == 0 else line[-1]
+			var i := nearest_index(tip)
+			# Where the bridge is overhead, the lane stays on the ground and passes under it.
+			if lane.joins[end] and ring[i].y < 0.4 and Vector2(ring[i].x - tip.x, ring[i].z - tip.z).length() < 4.0:
+				joins[end] = i
+				line[0 if end == 0 else line.size() - 1] = ring[i]
+		var points := resample(line, false)
+		for i in range(1, points.size() - 1):
+			points[i] = off_river(points[i])
+		points = smooth_path(points, false)
+		for i in points.size():
+			points[i].y = LANE_Y
+		var index := lanes.size()
+		lanes.append({"points": points, "dirt": lane.dirt, "joins": joins, "way": int(lane.way)})
+		for point in points:
+			var cell := Vector2i(floori(point.x / 12.0), floori(point.z / 12.0))
+			for x in range(-1, 2):
+				for z in range(-1, 2):
+					var key := cell + Vector2i(x, z)
+					if not lane_cells.has(key):
+						lane_cells[key] = PackedVector3Array()
+					lane_cells[key].append(point)
+
+
+# Real lanes hug the bank. Ours are wider for their scale, so step back a little.
+func off_river(point: Vector3) -> Vector3:
+	var flat := Vector2(point.x, point.z)
+	var bank := river[0]
+	for i in river.size():
+		var near := Geometry2D.get_closest_point_to_segment(flat, river[i - 1], river[i])
+		if near.distance_squared_to(flat) < bank.distance_squared_to(flat):
+			bank = near
+	var wet := Geometry2D.is_point_in_polygon(flat, river)
+	var gap := bank.distance_to(flat)
+	if gap > 4.2 and not wet:
+		return point
+	var away := (bank - flat if wet else flat - bank).normalized()
+	flat = bank + away * 4.2
+	return Vector3(flat.x, point.y, flat.y)
+
+
+# Distance from a lane's centre line, for points within about 12 m of one.
+func lane_gap(site: Vector3) -> float:
+	var closest := INF
+	for point: Vector3 in lane_cells.get(Vector2i(floori(site.x / 12.0), floori(site.z / 12.0)), PackedVector3Array()):
+		closest = minf(closest, Vector2(site.x - point.x, site.z - point.z).length())
+	return closest
+
+
+# Lanes that leave the loop carry the playable area with them.
+func widen_boundary() -> void:
+	for lane in lanes:
+		for part in Geometry2D.offset_polyline(flatten(lane.points), 42.0, Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND):
+			for merged in Geometry2D.merge_polygons(boundary, part):
+				if not Geometry2D.is_polygon_clockwise(merged) and merged.size() >= 3 and area(merged) >= area(boundary):
+					boundary = merged
+
+
+func area(polygon: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in polygon.size():
+		sum += polygon[i - 1].cross(polygon[i])
+	return absf(sum) * 0.5
 
 
 func bounds_of(waters: Array[PackedVector2Array]) -> Array[Rect2]:

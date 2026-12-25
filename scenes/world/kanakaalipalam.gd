@@ -13,6 +13,7 @@ var ponds: Array[PackedVector2Array] = []
 var views: Array[PackedVector2Array] = []
 var paddy := PackedVector2Array()
 var obstacles: Array[Dictionary] = []
+var obstacle_cells := {}
 
 
 func build_connector(world: Node3D) -> void:
@@ -60,9 +61,20 @@ func build_connector(world: Node3D) -> void:
 
 func add_obstacles(parent: Node) -> void:
 	for shape: CollisionShape3D in parent.find_children("*", "CollisionShape3D", true, false):
-		if shape.shape is BoxShape3D:
-			var size := (shape.shape as BoxShape3D).size
-			obstacles.append({"inverse": shape.global_transform.affine_inverse(), "bounds": AABB(-size * 0.5, size), "at": shape.global_position, "reach": size.length() * 0.5})
+		if not shape.shape is BoxShape3D:
+			continue
+		var size := (shape.shape as BoxShape3D).size
+		var item := {"inverse": shape.global_transform.affine_inverse(), "bounds": AABB(-size * 0.5, size)}
+		obstacles.append(item)
+		# Filed under every cell it could affect, allowing for a plant's padding.
+		var at := shape.global_position
+		var reach := size.length() * 0.5 + 7.5
+		for x in range(floori((at.x - reach) / 16.0), floori((at.x + reach) / 16.0) + 1):
+			for z in range(floori((at.z - reach) / 16.0), floori((at.z + reach) / 16.0) + 1):
+				var cell := Vector2i(x, z)
+				if not obstacle_cells.has(cell):
+					obstacle_cells[cell] = []
+				obstacle_cells[cell].append(item)
 
 
 func outline_of(layout: RefCounted, entry: Dictionary) -> PackedVector2Array:
@@ -207,9 +219,7 @@ func is_clear(world: Node3D, site: Vector3, padding: float) -> bool:
 		return false
 	if Geometry2D.is_point_in_polygon(point, paddy) or layout.is_wet(point):
 		return false
-	for item in obstacles:
-		if site.distance_to(item.at) > item.reach + padding + 2.0:
-			continue
+	for item: Dictionary in obstacle_cells.get(Vector2i(floori(site.x / 16.0), floori(site.z / 16.0)), []):
 		var local: Vector3 = item.inverse * site
 		var bounds: AABB = item.bounds
 		local.y = bounds.get_center().y

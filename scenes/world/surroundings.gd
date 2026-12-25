@@ -1,6 +1,7 @@
 extends Node3D
 
 const Village := preload("res://scenes/world/kanakaalipalam.gd")
+const Grove := preload("res://scenes/world/grove.gd")
 const POND_Y := 0.05
 const WALL_HEIGHT := 8.0
 
@@ -95,7 +96,8 @@ func build_blocks() -> void:
 		var body := StaticBody3D.new()
 		var shape := CollisionShape3D.new()
 		var solid := BoxShape3D.new()
-		solid.size = Vector3(span * 2.0, 3.0, 0.7)
+		# Wide enough to close the verge where the fence meets the road at an angle.
+		solid.size = Vector3(span * 2.0 if points[index].y > 0.3 else 21.0, 3.0, 0.7)
 		shape.shape = solid
 		shape.position = Vector3(0, 1.2, 0.1)
 		body.add_child(shape)
@@ -209,6 +211,8 @@ func plant_roads() -> void:
 func clear_of_roads(base: Vector3) -> bool:
 	var near: int = layout.nearest_index(base)
 	if base.distance_to(layout.ring[near]) < layout.widths[near] + world.fare_extension(near) + 3.5 or world.near_coastal_lot(base):
+		return false
+	if layout.lane_gap(base) < layout.LANE_HALF_WIDTH + 2.0 or Grove.covers(base):
 		return false
 	for road: Dictionary in layout.exits + layout.side_roads:
 		if base.distance_to(road.points[layout.closest_index(road.points, base)]) < road.half_width + 3.0:
