@@ -20,8 +20,7 @@ func run() -> void:
 		var colors: PackedColorArray = world.get_node("NetworkRoad").mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 		var middle: int = layout.bridges[0].index
 		for i in [middle - 24, middle, middle + 24, layout.bridges[1].index]:
-			var textured: bool = career and i != layout.bridges[1].index
-			check((colors[i * 6].a > 0.95) == textured, "Wrong asphalt coverage at %d (career=%s)." % [i, career])
+			check((colors[i * 6].a > 0.95) == career, "Wrong asphalt coverage at %d (career=%s)." % [i, career])
 		for bridge in layout.bridges:
 			var improved: bool = career and bridge.index == middle
 			var span := 23 if improved else 1
@@ -35,7 +34,8 @@ func run() -> void:
 						var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(start, start + outward * (layout.widths[i] + 0.5)))
 						if improved:
 							check(not hit.is_empty() and absf(start.distance_to(hit.position) - 2.85) < 0.02, "Barrier gap or reduced clearance: %d side %d height %.2f" % [i, side, height])
-						elif height != 0.67:
+						# The divided highway has a low median on its bridges.
+						elif height != 0.67 and not (career and layout.widths[i] > 7.0 and height < 0.3):
 							check(hit.is_empty(), "Changed a comparison rail at %d." % i)
 					if improved:
 						var lane := point + outward * 2.70

@@ -40,7 +40,7 @@ void fragment() {
 		if (!gravel) {
 			float wear_patch = smoothstep(0.13, 0.67, variation);
 			material = mix(material, texture(detail_patch, tile).rgb, wear_patch * 0.92);
-			float edge = 1.0 - smoothstep(0.0, 0.42, min(UV.y, 3.15 - UV.x));
+			float edge = 1.0 - smoothstep(0.0, 0.42, min(UV.x, UV.y));
 			material = mix(material * vec3(0.78, 0.80, 0.82), material * vec3(1.36, 1.13, 0.88), edge * 0.56);
 			vec2 relief = texture(detail_normal, tile).rg * 2.0 - 1.0;
 			vec3 bump = mat3(VIEW_MATRIX) * vec3(relief.x, 0.0, -relief.y);

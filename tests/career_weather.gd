@@ -64,7 +64,7 @@ func run() -> void:
 		return
 	await physics_frame
 	await physics_frame
-	check(lamps.get_child_count() == 5, "Light the three stops and both junctions.")
+	check(lamps.get_child_count() == 5 + world.get_node("Roadside").lamp_sites().size(), "Light the stops, junctions and shop streets.")
 	for pole: Node3D in lamps.get_children():
 		var query := PhysicsRayQueryParameters3D.create(pole.position + Vector3.UP * 3.0, pole.position - Vector3.UP)
 		var hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(query)

@@ -15,16 +15,16 @@ The aim is believable scale and composition, not a replica of every private hous
 
 ## Visual target
 
-The concept images described in the [roadmap](roadmap.md#visual-target) set mood, density and colour. They are not evidence of what stands at a real place. Compared with the career on 2026-12-25:
+The concept images described in the [roadmap](roadmap.md#visual-target) set mood, density and colour. They are not evidence of what stands at a real place. What is left after the 2026-12-25 scenery pass:
 
-| Place | Target | Now | Needed |
-| --- | --- | --- | --- |
-| Thottappally coast | Sea beside the road, low wall or guard rail, fishing nets, boats, warm sunsets over water | Sea is a thin line beyond wide grass; sunset is mostly dark ground | Sea edge closer to the driver's view, wall or rail, a few boats, brighter low sun on the water |
-| Pallana | Continuous shops and houses, trees meeting over the road, wires, signs, people | Scattered lots with grass between | The first reference street: tighter frontage, footpath, poles, canopy |
-| Kumarakodi Bridge | Wide blue river, visible piers, boats, black and yellow kerbs | Clear railings and markings; flat green land and a thin river | Readable water and banks, planted edges, yellow on the kerbs |
-| Kanakaalipalam | Shaded village lane | Sourced houses, ponds, palms and a shelter | More middle-height greenery, poles, a few people |
-| Karuvatta | Small town with shops | Box houses, simple palms, flat ground | Full scenery pass |
-| NH66 | Marked highway, route shields, buses | Plain two-way road | Divided road, markings, signs, then traffic |
+| Place | Target | Still to do |
+| --- | --- | --- |
+| Thottappally coast | Sea beside the road, guard rail, boats, warm sunsets over water | The mapped sea is farther from the road than in the images; brighter low sun on the water |
+| Pallana | Shops and houses, trees over the road, wires, signs, people | People, parked vehicles, more variety in the shopfronts |
+| Kumarakodi Bridge | Wide blue river, visible piers, boats, black and yellow kerbs | Heavier concrete detail on the deck and piers |
+| Kanakaalipalam | Shaded village lane | A few people |
+| Karuvatta | Small town with shops | People, a real landmark |
+| NH66 | Marked highway, route shields, buses | Traffic |
 
 What makes the target feel full is layering: verge plants, then a wall or shopfront, then broadleaf trees, with palms above. Add the middle layers before more palms. Shade the road in towns, but keep openings to water and fields.
 
@@ -63,7 +63,7 @@ The Kumarakodi side loop [1234774161](https://www.openstreetmap.org/way/12347741
 
 The registration office and tea shop mark the two starting bays. The surrounding [houses and kiosks](../assets/environment/thottappally/SOURCE.md) are separate from the road builder. In `scenes/world/north_pickup_detail.gd`, each row places a model at a ring sample and a signed distance in metres from its centre. Positive and negative offsets face opposite sides of the road. Use a unique sample for each lot. Check orientation, scale and the collision box against the actual mesh when adding a model. Recheck placements if the road is resampled.
 
-Past the second Thottappally Lane junction (sample 166), the road continues along the sea and turns inland at sample 353. Keep the seaward side open on the approach to that turn. The coastal planting ends at sample 468. Road textures continue across Kumarakodi Bridge (sample 490) and fade out between samples 516 and 528. The standalone Quickstep loop keeps its original scenery.
+Past the second Thottappally Lane junction (sample 166), the road continues along the sea and turns inland at sample 353. Keep the seaward side open on the approach to that turn. The coastal planting ends at sample 468. Road textures cover the whole career loop. The standalone Quickstep loop keeps its original scenery.
 
 The career crossing uses edge lines, alternating kerbs and amber markers to show the bend at night. Both railings follow the ramps. A continuous collision surface follows the inside face of each rail, 2.85 m from the centre, so individual posts do not catch the car. Keep the mapped alignment, road elevation and tyre grip unchanged when adjusting these visuals.
 
@@ -78,6 +78,21 @@ Run `tests/first_pickup_detail.gd`, `tests/north_pocket_roads.gd` and `tests/kum
 Ponds and the rice paddy across NH66 follow mapped outlines. The ground has no holes, so pond water sits just above it behind a low bank. Keep banks within 0.5 m of the outline: the pond near sample 215 is only 1.2 m from the shoulder. Ponds are visual and don't trigger water recovery. Tall plants stay out of the view between each pond and its nearest road; check that new buildings do too. `OPENINGS` lists stretches without roadside trees, including the approach to NH66.
 
 Pond water needs its material registered in `career_weather.gd` to darken at night. Run `tests/kanakaalipalam.gd` headless and with rendering enabled, since only the rendered run checks individual plants.
+
+## Editing the rest of the loop
+
+`scenes/world/roadside.gd` dresses the career loop. It builds from fixed seeds, so the same code always gives the same district.
+
+- `TOWNS` lists the shop streets as ring samples. They sit where the map has clusters of shops. Shop boards name trades, not real businesses.
+- `shop_row.gd` builds the shopfronts, because no available model suits a Kerala shop street. Each street is one mesh. Open shops glow after dark through `shop_glow`.
+- `build_homes()` places the sourced houses between towns. It skips junctions, water, fare bays and other roads.
+- `build_median()` divides NH66 from sample 1231. `median_gap()` keeps openings at junctions, side roads, fare stops and regular U-turns. The road is 8.2 m wide on each side of its centre line, narrowing at both ends.
+- `lamp_sites()` spaces town lamps 48 m apart. The renderer lights at most eight lamps per mesh and the whole road is one mesh, so don't pack them closer.
+- Signs use mapped Malayalam names and the Noto font in `assets/fonts`.
+
+Run `tests/roadside.gd` headless and rendered. It drives a ray along every lane and checks buildings, plants and water.
+
+On 2026-12-25 at 2880×1620 on Iris Xe, a daytime camera sweep of each stretch had medians of 4.7–6.5 ms and 95th percentiles of 9.2–12.6 ms.
 
 ## Art, rights and performance
 

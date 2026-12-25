@@ -7,7 +7,7 @@ PTKR is a single-player taxi simulator about weighty driving and relaxed explora
 - **Career:** buy Kiri ’86 on a provisional loan, register it, then take two repeating fares. The inland fare has two routes with the same payout. Purchase, registration, earnings and repayments are saved. Quitting mid-fare drops that fare without payment.
 - **Driving:** chase and right-hand driver's seat views, a turning steering wheel, working lights, keyboard and gamepad input. An Android preview has touch controls.
 - **Day and weather:** a saved two-hour day with dusk, streetlights, clouds, rain and drying roads.
-- **World:** the 4.9 km loop, a coastal pocket lane, the Kanakaalipalam connector and a gravel spur. Sourced buildings and planting cover the coast from registration to the bridge approach, and the connector. The rest of the loop still has flat ground, box houses and simple palms.
+- **World:** the 4.9 km loop with shop streets at Pallana, Karuvatta and Thottappally, homes, trees, power lines and road signs, plus a coastal pocket lane, the Kanakaalipalam connector and a gravel spur. NH66 is a divided highway. Shops and streets light up after dark.
 - **Screen:** a turning map with the route, speed, wallet, clock, fare requests to accept or decline, and a pause screen listing the controls. Works with keyboard, gamepad and touch.
 - **Edges:** NH66, the coastal road and four side roads continue past the playable area behind police barricades, with the mapped estuary, rivers and streams around them. See [roads beyond the playable area](alappuzha-world.md#roads-beyond-the-playable-area).
 
@@ -25,18 +25,16 @@ Concept images supplied on 2026-12-25 set the direction: a bright, slightly pain
 | Fares | A request card with the passenger's face | Card has route, price and distance; no passenger shown |
 | People | Varied passengers waiting at shelters, people in towns | One passenger model, nobody else |
 | Traffic | Cars, buses, autorickshaws, motorcycles and cyclists | No traffic |
-| Roadside | Layered trees, walls, footpaths, poles and wires | Palms over open grass; no poles or footpaths |
 | Menu | Logo, garage with car stats, job list | Title and one button |
 
 ## Development order
 
 Each step should leave a playable build. Compare it with the target from the driver's seat and chase view, and measure frame times on Iris Xe on mains power before moving on.
 
-1. **Fill in one reference street, then the loop.** Use Pallana as the test: layered broadleaf trees behind the palms, shopfronts close to the road, footpaths, compound walls, poles with wires, and green direction signs in English and Malayalam. Check its frame time, then carry the kit through Kumarakodi Bridge, Pallana East, Karuvatta and the Thottappally sea edge. Build divided NH66 as its own pass. Replace every box house and simple palm on the career loop.
-2. **Offer a choice of used cars.** Fix Kiri's dashboard lighting and gauges first. Then add at least two cars that pass the cockpit, driving and rights checks in [vehicle candidates](vehicle-candidates.md). Build the garage around cars that exist: preview, price and measured stats. Existing saves keep Kiri.
-3. **Introduce light left-hand traffic.** Start with cars on one stable route. Check turns, oncoming vehicles and cars following a stopped taxi without blocking fare bays. Then add an autorickshaw, a bus and two-wheelers. Prototype a live centre mirror alongside following traffic, and measure its cost on desktop and Android before adding side mirrors.
-4. **Put people into the trips.** Add varied passengers waiting at shelters and shops, and a few people in towns. Add destinations and a short job list. Keep basic navigation free. Tune fares, car prices and repayment against real trip times so free driving stays rewarding.
-5. **Prepare the Windows build.** Finish the title screen and settings, check saves and recovery, test both input methods, profile representative drives, verify credits and play through an exported build. Use the acceptance criteria below to decide whether it ships.
+1. **Offer a choice of used cars.** Fix Kiri's dashboard lighting and gauges first. Then add at least two cars that pass the cockpit, driving and rights checks in [vehicle candidates](vehicle-candidates.md). Build the garage around cars that exist: preview, price and measured stats. Existing saves keep Kiri.
+2. **Introduce light left-hand traffic.** Start with cars on one stable route. Check turns, oncoming vehicles and cars following a stopped taxi without blocking fare bays. Then add an autorickshaw, a bus and two-wheelers. Prototype a live centre mirror alongside following traffic, and measure its cost on desktop and Android before adding side mirrors.
+3. **Put people into the trips.** Add varied passengers waiting at shelters and shops, and a few people in towns. Add destinations and a short job list. Keep basic navigation free. Tune fares, car prices and repayment against real trip times so free driving stays rewarding.
+4. **Prepare the Windows build.** Finish the title screen and settings, check saves and recovery, test both input methods, profile representative drives, verify credits and play through an exported build. Use the acceptance criteria below to decide whether it ships.
 
 ## V1 acceptance
 

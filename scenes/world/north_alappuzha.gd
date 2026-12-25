@@ -19,6 +19,7 @@ const BRANCH_INSET := 0.018
 const WATER := preload("res://scenes/world/north_water.gdshader")
 const GRAIN := preload("res://scenes/world/coast_grain.gdshader")
 const LAND_Y := -0.18
+const SIGN_FONT := preload("res://assets/fonts/NotoSansMalayalam-Bold.ttf")
 const WATER_Y := -0.07
 
 var vehicle_scene := preload("res://scenes/vehicle/quickstep.tscn")
@@ -62,6 +63,10 @@ func _ready() -> void:
 	build_scenery()
 	if career_mode:
 		$Surroundings.build()
+		var roadside := preload("res://scenes/world/roadside.gd").new()
+		roadside.name = "Roadside"
+		add_child(roadside)
+		roadside.dress(self)
 		build_streetlights()
 		weather = Weather.new(self)
 	place_car()
@@ -89,6 +94,7 @@ func build_streetlights() -> void:
 			frame.basis = frame.basis.rotated(Vector3.UP, PI)
 		frame.origin = layout.ring[index] - frame.basis.x * (layout.widths[index] + 1.5)
 		sites.append(frame)
+	sites.append_array($Roadside.lamp_sites())
 	var steel := paint(Color("596565"))
 	var bulb := paint(Color("fff0c6"))
 	bulb.emission = Color("ffe5ac")
@@ -188,7 +194,6 @@ func build_terrain() -> void:
 	if career_mode:
 		var yard := ShaderMaterial.new()
 		yard.shader = preload("res://scenes/world/thottappally_ground.gdshader")
-		yard.set_shader_parameter("ground_color", Color("667a52"))
 		yard.set_shader_parameter("grass", preload("res://assets/environment/thottappally/Grass110.jpg"))
 		yard.set_shader_parameter("soil", preload("res://assets/environment/first_pickup/gravel_road_diff_1k.jpg"))
 		ground.material_override = yard
@@ -296,7 +301,7 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 		var right_a := a + ai * wi
 		var right_b := b + bi * wj
 		road_quad(asphalt, [left_a, right_a, right_b, left_b], roadside_tint, detail, next_detail,
-			[Vector2(-left_width_a, 0.0), Vector2(wi, wi + left_width_a), Vector2(wj, wj + left_width_b), Vector2(-left_width_b, 0.0)])
+			[Vector2(wi + left_width_a, 0.0), Vector2(0.0, wi + left_width_a), Vector2(0.0, wj + left_width_b), Vector2(wj + left_width_b, 0.0)])
 		if not junction and maxf(a.y, b.y) < 0.25:
 			var drop := Vector3.UP * 0.24
 			road_quad(shoulders, [left_a - ai * 0.9 - drop, left_a, left_b, left_b - bi * 0.9 - drop], Color.WHITE, detail, next_detail)
@@ -306,9 +311,24 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 				var edge_a := a + side * ai * (wi - 0.34) + Vector3.UP * 0.013
 				var edge_b := b + side * bi * (wj - 0.34) + Vector3.UP * 0.013
 				quad(markings, edge_a - ai * 0.05, edge_a + ai * 0.05, edge_b + bi * 0.05, edge_b - bi * 0.05)
-		if closed and not junction and (layout.kind[i] != 1 or a.y > 0.8) and i % 5 == 2 or not closed and half_width > 3.0 and i % 5 == 2 and i > 6:
+		if closed and wi > 7.0:
+			if not junction:
+				mark_highway(markings, a, b, ai, bi, wi, wj, i)
+		elif closed and not junction and (layout.kind[i] != 1 or a.y > 0.8) and i % 5 == 2 or not closed and half_width > 3.0 and i % 5 == 2 and i > 6:
 			var rise := Vector3.UP * 0.013
 			quad(markings, a - ai * 0.06 + rise, a + ai * 0.06 + rise, b + bi * 0.06 + rise, b - bi * 0.06 + rise)
+
+
+func mark_highway(markings: SurfaceTool, a: Vector3, b: Vector3, ai: Vector3, bi: Vector3, wi: float, wj: float, index: int) -> void:
+	var rise := Vector3.UP * 0.013
+	for side: float in [-1.0, 1.0]:
+		var lines: Array[Vector2] = [Vector2(wi - 0.3, wj - 0.3), Vector2(1.0, 1.0)]
+		if index % 5 < 2:
+			lines.append(Vector2.ONE * (wi * 0.5 + 0.35))
+		for line in lines:
+			var p := a + ai * side * line.x + rise
+			var q := b + bi * side * line.y + rise
+			quad(markings, p - ai * 0.06, p + ai * 0.06, q + bi * 0.06, q - bi * 0.06)
 
 
 func pocket_dropoff_bay() -> Transform3D:
@@ -381,11 +401,8 @@ func branch_sign(points: PackedVector3Array, index: int, side: float, text: Stri
 	marker.add_child(label)
 
 
-func road_surface_weight(index: int) -> float:
-	if not career_mode:
-		return 0.0
-	var middle: int = layout.bridges[0].index
-	return smoothstep(10.0, 21.0, index) * (1.0 - smoothstep(middle + 26.0, middle + 38.0, index))
+func road_surface_weight(_index: int) -> float:
+	return float(career_mode)
 
 
 func pickup_surface_weight(index: int) -> float:
@@ -495,7 +512,7 @@ func build_kumarakodi(middle: int, span: int) -> void:
 					concrete.append(Transform3D(basis.scaled_local(Vector3(0.16, 0.14, 1.0)), centre + Vector3.UP * height))
 			previous = edge
 	batch(box, paint(Color("d6cdb6")), concrete)
-	batch(box, paint(Color("393c39")), dark)
+	batch(box, paint(Color("e3b022")), dark)
 	batch(box, paint(Color("ffb841"), true), reflectors)
 	var barrier := StaticBody3D.new()
 	barrier.name = "KumarakodiBarrier"
@@ -507,7 +524,7 @@ func build_kumarakodi(middle: int, span: int) -> void:
 	barrier.add_child(collision)
 	add_child(barrier)
 	for direction: int in [-1, 1]:
-		add_sign(middle - direction * (span + 3), "KUMARAKODI\nBRIDGE", direction)
+		add_sign(middle - direction * (span + 3), "KUMARAKODI BRIDGE\nകുമാരകോടി പാലം", direction)
 
 
 func build_scenery() -> void:
@@ -544,6 +561,8 @@ func build_scenery() -> void:
 			var back := base + offset * 3.2 + offset.cross(Vector3.UP) * 3.6
 			if back.x > shoreline(back.z) + 1.0 and not open_coast(back) and not near_coastal_lot(back) and not reserved_for_branch(back, 1.0):
 				pickup_palms.append(Transform3D(palm_basis.rotated(Vector3.UP, 2.8).scaled_local(Vector3.ONE * scale), back))
+			continue
+		if career_mode:
 			continue
 		trunks.append(Transform3D(tilt.scaled_local(Vector3(0.24, height, 0.22)), base + tilt.y * height * 0.5))
 		for j in 6:
@@ -582,10 +601,11 @@ func build_scenery() -> void:
 			if site.distance_to(closest) > 7.6:
 				build_house(site, yaw_at(i) + PI * 0.5, i)
 
+	if career_mode:
+		return
 	add_sign(layout.junctions[0] + 30, "THOTTAPPALLY\nCoastal road")
 	add_sign(layout.junctions[1] - 12, "PALLANA / KUMARAKODI\nBridge ahead")
-	if not career_mode:
-		add_sign(layout.bridges[0].index - 12, "KUMARAKODI BRIDGE")
+	add_sign(layout.bridges[0].index - 12, "KUMARAKODI BRIDGE")
 	add_sign(layout.junctions[2] - 12, "KARUVATTA\nNH66 return")
 	for i: int in layout.connector_junctions:
 		add_sign(i - 9, "KANAKAALIPALAM\nLocal connector")
@@ -743,8 +763,22 @@ func build_field_banks() -> void:
 				paddies.append(transform_at)
 			else:
 				plots.append(transform_at)
-	batch(box, paint(Color("718858")), paddies)
-	batch(box, paint(Color("7a804e")), plots)
+	var rice: Material = paint(Color("718858"))
+	var fallow: Material = paint(Color("7a804e"))
+	if career_mode:
+		rice = field_paint(Color("8fc24c"))
+		fallow = field_paint(Color("b9c46e"))
+	batch(box, rice, paddies)
+	batch(box, fallow, plots)
+
+
+func field_paint(tint: Color) -> StandardMaterial3D:
+	var material := paint(tint)
+	material.albedo_texture = preload("res://assets/environment/thottappally/Grass110.jpg")
+	material.uv1_triplanar = true
+	material.uv1_world_triplanar = true
+	material.uv1_scale = Vector3.ONE / 5.0
+	return material
 
 
 func reserved_for_branch(site: Vector3, padding: float) -> bool:
@@ -768,7 +802,7 @@ func reserved_for_branch(site: Vector3, padding: float) -> bool:
 
 
 func build_house(site: Vector3, yaw: float, index: int) -> void:
-	if pickup_surface_weight(index) > 0.5 or reserved_for_branch(site, 3.6):
+	if career_mode or pickup_surface_weight(index) > 0.5 or reserved_for_branch(site, 3.6):
 		return
 	var house := Node3D.new()
 	house.position = Vector3(site.x, LAND_Y, site.z)
@@ -814,9 +848,15 @@ func add_sign(index: int, text: String, bridge_direction := 0) -> void:
 	label.text = text
 	label.position = Vector3(0.0, 2.31, 0.049)
 	label.font_size = 74
+	label.font = SIGN_FONT
 	label.outline_size = 0
-	label.pixel_size = 0.0055
+	var widest := 1.0
+	for line in text.split("\n"):
+		widest = maxf(widest, SIGN_FONT.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 74).x)
+	label.line_spacing = -18.0
+	label.pixel_size = minf(0.0055, 3.9 / widest)
 	label.modulate = Color("ffefd7")
+	marker.add_to_group(&"road_signs")
 	marker.add_child(label)
 
 

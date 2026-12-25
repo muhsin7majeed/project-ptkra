@@ -41,18 +41,17 @@ func decorate(registration: Transform3D, pickup: Transform3D, ground_y: float, l
 		[235, -14.0, TILED], [243, 15.5, BRICK], [251, -12.5, COTTAGE],
 		[270, 18.5, HOUSE], [277, 12.5, COTTAGE], [281, -13.5, TILED],
 		[290, -10.0, KIOSK], [298, 15.0, HOUSE], [308, -14.5, BRICK],
-		[322, 13.5, TILED], [332, 10.5, COTTAGE], [344, 16.0, HOUSE],
-		[365, -9.5, KIOSK], [372, 13.5, TILED], [381, 11.0, COTTAGE],
-		[397, -15.0, HOUSE], [405, -9.0, KIOSK], [407, 15.5, BRICK],
+		[322, 13.5, TILED],
+		[405, -9.0, KIOSK], [407, 15.5, BRICK],
 		[417, 14.5, COTTAGE], [424, -13.0, TILED], [432, 16.0, HOUSE],
 		[448, -11.5, COTTAGE], [457, 14.0, TILED],
 	])
 
 
-func build_lots(layout: RefCounted, ground_y: float, entries: Array, inland := false) -> void:
+func build_lots(layout: RefCounted, ground_y: float, entries: Array, inland := false, group := "") -> void:
 	var tiled_material: BaseMaterial3D
 	var lots := Node3D.new()
-	lots.name = "Lots" if inland else "CoastalLots"
+	lots.name = group if group else ("Lots" if inland else "CoastalLots")
 	add_child(lots)
 	var road: PackedVector3Array = layout.connector if inland else layout.ring
 	for entry: Array in entries:

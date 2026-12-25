@@ -13,6 +13,7 @@ const EDGE_MARGIN := 70.0
 const SPILLWAY_DECK := 1.7
 # Shops and houses between the road and the estuary need this much ground.
 const ESTUARY_SETBACK := 24.0
+const HIGHWAY_HALF_WIDTH := 8.2
 
 var ring := PackedVector3Array()
 var connector := PackedVector3Array()
@@ -102,6 +103,10 @@ func load_surroundings() -> void:
 	for candidate in Geometry2D.offset_polygon(outline, EDGE_MARGIN, Geometry2D.JOIN_ROUND):
 		if candidate.size() > boundary.size():
 			boundary = candidate
+	# NH66 is a divided road. It narrows at both ends to meet the two-lane junctions.
+	for i in range(junctions[2], ring.size()):
+		var from_end := mini(i - junctions[2], ring.size() - i)
+		widths[i] = maxf(widths[i], lerpf(widths[i], HIGHWAY_HALF_WIDTH, smoothstep(6.0, 26.0, from_end)))
 	for exit: Dictionary in data.exits:
 		exits.append(continuation(exit.name, exit.points, junctions[int(exit.junction)], 4.5 if exit.highway else 3.15, true))
 	for road: Dictionary in data.side_roads:
@@ -282,14 +287,25 @@ func nearest_index(point: Vector3) -> int:
 
 
 func closest_index(points: PackedVector3Array, point: Vector3) -> int:
+	# Samples are 2.2 m apart, so a point within three samples of a coarse one is at
+	# most 7 m nearer. Only refine around coarse samples that could still win.
+	var coarse := PackedFloat32Array()
+	var best := INF
+	for i in range(0, points.size(), 6):
+		var distance := Vector2(point.x - points[i].x, point.z - points[i].z).length()
+		coarse.append(distance)
+		best = minf(best, distance)
 	var closest := 0
 	var lowest := INF
-	for i in points.size():
-		var p := points[i]
-		var distance := Vector2(point.x - p.x, point.z - p.z).length_squared()
-		if distance < lowest:
-			lowest = distance
-			closest = i
+	for k in coarse.size():
+		if coarse[k] > best + 14.5:
+			continue
+		for i in range(maxi(0, k * 6 - 5), mini(points.size(), k * 6 + 6)):
+			var p := points[i]
+			var distance := Vector2(point.x - p.x, point.z - p.z).length_squared()
+			if distance < lowest:
+				lowest = distance
+				closest = i
 	return closest
 
 

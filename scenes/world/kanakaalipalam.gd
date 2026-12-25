@@ -53,11 +53,16 @@ func build_connector(world: Node3D) -> void:
 	collision_box(bench, BENCH.get_aabb().get_center(), BENCH.get_aabb().size)
 	build_water(world)
 	build_paddy(world)
-	for shape: CollisionShape3D in find_children("*", "CollisionShape3D", true, false):
-		var size := (shape.shape as BoxShape3D).size
-		obstacles.append({"inverse": shape.global_transform.affine_inverse(), "bounds": AABB(-size * 0.5, size)})
+	add_obstacles(self)
 	plant_groves(world)
 	plant_verges(world)
+
+
+func add_obstacles(parent: Node) -> void:
+	for shape: CollisionShape3D in parent.find_children("*", "CollisionShape3D", true, false):
+		if shape.shape is BoxShape3D:
+			var size := (shape.shape as BoxShape3D).size
+			obstacles.append({"inverse": shape.global_transform.affine_inverse(), "bounds": AABB(-size * 0.5, size), "at": shape.global_position, "reach": size.length() * 0.5})
 
 
 func outline_of(layout: RefCounted, entry: Dictionary) -> PackedVector2Array:
@@ -194,11 +199,17 @@ func is_clear(world: Node3D, site: Vector3, padding: float) -> bool:
 		var half_width: float = layout.CONNECTOR_HALF_WIDTH if road == layout.connector else layout.widths[i] + world.fare_extension(i)
 		if point.distance_to(Vector2(road[i].x, road[i].z)) < half_width + 1.1 + padding:
 			return false
+	for road: Dictionary in layout.exits + layout.side_roads:
+		var i: int = layout.closest_index(road.points, site)
+		if point.distance_to(Vector2(road.points[i].x, road.points[i].z)) < road.half_width + 1.1 + padding:
+			return false
 	if world.reserved_for_branch(site, padding) or on_driveway(site) or in_any(ponds, site):
 		return false
 	if Geometry2D.is_point_in_polygon(point, paddy) or layout.is_wet(point):
 		return false
 	for item in obstacles:
+		if site.distance_to(item.at) > item.reach + padding + 2.0:
+			continue
 		var local: Vector3 = item.inverse * site
 		var bounds: AABB = item.bounds
 		local.y = bounds.get_center().y
