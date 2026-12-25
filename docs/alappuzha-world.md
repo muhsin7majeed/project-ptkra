@@ -2,7 +2,7 @@
 
 ## Map and atmosphere
 
-The playable district uses a compressed northern Alappuzha loop: Thottappally → Pallana/Kumarakodi Bridge → Karuvatta → NH66 → Thottappally, with the Kanakaalipalam connector as an alternate route. [Map provenance and reproduction](../assets/maps/north_alappuzha/SOURCE.md) explain the OpenStreetMap extract. Use that data for topology and junctions. Distances, road widths, grip, bridge clearance, decorative buildings and some surface choices are game design, not a field survey.
+The playable district uses a compressed northern Alappuzha loop: Thottappally → Pallana/Kumarakodi Bridge → Karuvatta → NH66 → Thottappally, with the Kanakaalipalam connector as an alternate route. [Map provenance and reproduction](../assets/maps/north_alappuzha/SOURCE.md) explain the OpenStreetMap extract. Roads, rivers, canals and the shoreline follow that map, compressed to game scale. Don't invent a road or river to fill a gap. Distances, road widths, grip, bridge clearance, decorative buildings and some surface choices are game design, not a field survey.
 
 Keep distinct foregrounds along the drive:
 
@@ -12,6 +12,46 @@ Keep distinct foregrounds along the drive:
 - **NH66:** depict a completed, divided highway with two lanes in each direction, not the photographed construction condition. Give it smoother asphalt and clearer markings than coastal/local roads. Verify grade, median access, and safe left-hand turns at the connections; don't assume present-day construction imagery or map tags show finished access.
 
 The aim is believable scale and composition, not a replica of every private house. Country roads should feel narrower even without traffic. Use irregular planted banks, walls, and shoulder margins before adding more buildings. Use damaged textures for ordinary wear; physical depressions need shaped surfaces and handling tests. Don't infer the surface of an untagged OSM road from a distant photograph.
+
+## Visual target
+
+The concept images described in the [roadmap](roadmap.md#visual-target) set mood, density and colour. They are not evidence of what stands at a real place. Compared with the career on 2026-12-25:
+
+| Place | Target | Now | Needed |
+| --- | --- | --- | --- |
+| Thottappally coast | Sea beside the road, low wall or guard rail, fishing nets, boats, warm sunsets over water | Sea is a thin line beyond wide grass; sunset is mostly dark ground | Sea edge closer to the driver's view, wall or rail, a few boats, brighter low sun on the water |
+| Pallana | Continuous shops and houses, trees meeting over the road, wires, signs, people | Scattered lots with grass between | The first reference street: tighter frontage, footpath, poles, canopy |
+| Kumarakodi Bridge | Wide blue river, visible piers, boats, black and yellow kerbs | Clear railings and markings; flat green land and a thin river | Readable water and banks, planted edges, yellow on the kerbs |
+| Kanakaalipalam | Shaded village lane | Sourced houses, ponds, palms and a shelter | More middle-height greenery, poles, a few people |
+| Karuvatta | Small town with shops | Box houses, simple palms, flat ground | Full scenery pass |
+| NH66 | Marked highway, route shields, buses | Plain two-way road | Divided road, markings, signs, then traffic |
+
+What makes the target feel full is layering: verge plants, then a wall or shopfront, then broadleaf trees, with palms above. Add the middle layers before more palms. Shade the road in towns, but keep openings to water and fields.
+
+Where the images disagree with earlier decisions or with each other:
+
+- **Bridge:** they show three different designs. Keep the mapped alignment and the modest concrete bridge. Improve its river, banks and kerbs instead of adding towers or arches.
+- **NH66:** they show one lane each way. Keep the divided highway described above; the snapshot also maps separate carriageways on parts of it.
+- **Landmarks:** the church, lighthouse and Chinese fishing nets are unverified at these places. Leave them out unless the map or a local reference confirms them. Prefer real landmarks such as the Kumaran Asan memorial.
+- **Signs:** use real place names and proofread Malayalam. The lettering in the images is not reliable.
+
+Leads to check before drawing new assets: the CC0 [lamp post, bench and bin set](https://opengameart.org/content/lamp-post-bench-trashcan) already used for the village bench, and Kenney's CC0 [City Kit Roads](https://kenney.nl/assets/city-kit-roads) for sign frames and highway lights. Utility poles, an autorickshaw, a bus, boats and people in local clothing still need suitable sources.
+
+## Roads beyond the playable area
+
+The current loop and its side roads stay the playable area. The world should still feel larger, so main roads carry on past it behind road blocks. The [OpenStreetMap snapshot](../assets/maps/north_alappuzha/SOURCE.md) already covers all three continuations. Lengths are real distances; the game uses 0.365 of them.
+
+| Exit | Continues toward | Mapped length available | Main ways |
+| --- | --- | ---: | --- |
+| Thottappally Junction | NH66 north, over the Spillway Bridge | about 2.2 km | 254643080, 1450002780, 1355631276, 1450002778 |
+| Kumarakodi Junction, coast side | Coastal road south to Panoor and Thrikkunnappuzha | about 4.4 km | 50924262 |
+| Karuvatta High School Junction | NH66 south to Haripad | about 2.4 km | 254643078 |
+
+- Lay each road well past the block and let distance and haze hide its end. Bends and trees can help. Don't end the ground or water in view.
+- Use a plausible closure such as a police barricade or roadworks, visible at night. It needs solid collision across the road and verges, and enough room to turn around before it.
+- Mapped side roads need only a short stub and a gate or barrier where they meet the loop. Choose a few that are visible while driving; there are dozens.
+- The main river is the mapped Pallanayaar outline (332872272). Other mapped water is missing from the game, including canal 50831986, which comes within about 10 m of the loop, the Alappuzha to Kollam canal (1031078702), and river polygons 789238668 and 789792500. Check these against the roads before placing scenery.
+- Widening water or moving a bank for play is a design change. Record it in the map's source notes.
 
 ## Nearby side roads
 

@@ -2,6 +2,22 @@
 
 Inspected the downloaded GLBs on 2026-12-25. None are installed in the game. Counts below are for whole files unless noted. Godot geometry checks used no textures; appearance, performance and cockpit visibility still need in-game tests. Keep Kiri ’86 as the career starter.
 
+## Target lineup
+
+The [visual target](roadmap.md#visual-target) shows ordinary modern cars under fictional names, plus a yellow taxi version. The taxi paint and roof sign are deferred. Fill these roles rather than matching a particular model:
+
+| Role | Use | Status |
+| --- | --- | --- |
+| Compact hatchback | Affordable used starter | Needs a rights-cleared model with a usable cabin |
+| Sedan | Main taxi upgrade | Needs a model |
+| Compact SUV | Later upgrade | Needs a model; the two EcoSport models tried were rejected on looks |
+| Van | Larger groups, later | Needs a model; the pack below has a minivan suited to traffic |
+| Autorickshaw, bus, motorcycle | Traffic only | Needs models |
+
+A playable car needs a right-hand cockpit with readable gauges, a steering wheel that can turn, separate wheels, paint that can be recoloured taxi yellow, and a place for the roof sign. Remove real badges and names. Some candidates under local review derive from other games. Keep those out of the repository unless the original authors' permission is confirmed.
+
+## Inspected models
+
 | Source and creator | Triangles | Suggested use |
 | --- | ---: | --- |
 | [Generic passenger car pack](https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5) · Comrade1280 | 69,312 | First choice for parked cars and later traffic. Ten bodies in a rotated display layout. The compact has 7,257 triangles including four separate wheels. Wheel pivots are within 0.027 model units of their bounding-box centres. Extract one car at a time. |
