@@ -8,6 +8,11 @@ const MAP_SCALE := 0.365
 const ROAD_Y := 0.12
 const CONNECTOR_HALF_WIDTH := 2.35
 const TARGET_SPACING := 2.2
+const EDGE_DATA := "res://assets/maps/north_alappuzha/surroundings.json"
+const EDGE_MARGIN := 70.0
+const SPILLWAY_DECK := 1.7
+# Shops and houses between the road and the estuary need this much ground.
+const ESTUARY_SETBACK := 24.0
 
 var ring := PackedVector3Array()
 var connector := PackedVector3Array()
@@ -22,6 +27,13 @@ var junctions: Array[int] = []
 var connector_junctions: Array[int] = []
 var widths := PackedFloat32Array()
 var kind := PackedInt32Array()
+var exits: Array[Dictionary] = []
+var side_roads: Array[Dictionary] = []
+var backwaters: Array[PackedVector2Array] = []
+var shallows: Array[PackedVector2Array] = []
+var boundary := PackedVector2Array()
+var backwater_bounds: Array[Rect2] = []
+var shallow_bounds: Array[Rect2] = []
 var spacing := 0.0
 var length := 0.0
 
@@ -80,6 +92,133 @@ func load_pocket_roads() -> void:
 	gravel_junction = closest_index(connector, spur[0])
 	spur[0] = connector[gravel_junction]
 	gravel_spur = smooth_path(resample(spur, false), false)
+
+
+func load_surroundings() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EDGE_DATA))
+	var outline := PackedVector2Array()
+	for i in range(0, ring.size(), 6):
+		outline.append(Vector2(ring[i].x, ring[i].z))
+	for candidate in Geometry2D.offset_polygon(outline, EDGE_MARGIN, Geometry2D.JOIN_ROUND):
+		if candidate.size() > boundary.size():
+			boundary = candidate
+	for exit: Dictionary in data.exits:
+		exits.append(continuation(exit.name, exit.points, junctions[int(exit.junction)], 4.5 if exit.highway else 3.15, true))
+	for road: Dictionary in data.side_roads:
+		var points := project_line(road.points)
+		side_roads.append(continuation("Side road %d" % int(road.way), road.points, nearest_index(points[0]), 2.35, false))
+	# The coastline in the snapshot stops here. Carry it on at the same distance from NH66.
+	var north: PackedVector3Array = exits[0].points
+	var gap := shore[0].x - north[closest_z(north, shore[0].y)].x
+	for point in north:
+		if point.z < shore[0].y - 8.0:
+			shore.insert(0, Vector2(point.x + gap, point.z))
+	var coast := PackedVector2Array()
+	for i in range(0, junctions[1], 3):
+		coast.append(Vector2(ring[i].x, ring[i].z))
+	var land := Geometry2D.offset_polyline(coast, ESTUARY_SETBACK, Geometry2D.JOIN_ROUND, Geometry2D.END_ROUND)
+	for ring_data: Array in data.rivers:
+		var pieces: Array[PackedVector2Array] = [flatten(project_line(ring_data))]
+		for dry in land:
+			var kept: Array[PackedVector2Array] = []
+			for piece in pieces:
+				for part in Geometry2D.clip_polygons(piece, dry):
+					if not Geometry2D.is_polygon_clockwise(part):
+						kept.append(part)
+			pieces = kept
+		backwaters.append_array(pieces)
+	for pond: Dictionary in data.ponds:
+		add_shallow(flatten(project_line(pond.points)))
+	for stream: Dictionary in data.streams:
+		add_stream(flatten(project_line(stream.points)))
+	backwater_bounds = bounds_of(backwaters)
+	shallow_bounds = bounds_of(shallows)
+
+
+func bounds_of(waters: Array[PackedVector2Array]) -> Array[Rect2]:
+	var result: Array[Rect2] = []
+	for water in waters:
+		var bounds := Rect2(water[0], Vector2.ZERO)
+		for point in water:
+			bounds = bounds.expand(point)
+		result.append(bounds)
+	return result
+
+
+func continuation(label: String, line: Array, junction: int, half_width: float, main: bool) -> Dictionary:
+	var points := project_line(line)
+	points[0] = ring[junction]
+	points = smooth_path(resample(points, false), false)
+	if label == "NH66 north":
+		raise_spillway(points)
+	var block := 1
+	while Geometry2D.is_point_in_polygon(Vector2(points[block].x, points[block].z), boundary):
+		block += 1
+	return {"name": label, "points": points, "half_width": half_width, "main": main, "block": block}
+
+
+func raise_spillway(points: PackedVector3Array) -> void:
+	var walked := 0.0
+	for i in range(1, points.size()):
+		walked += Vector2(points[i].x - points[i - 1].x, points[i].z - points[i - 1].z).length()
+		points[i].y = ROAD_Y + SPILLWAY_DECK * smoothstep(6.0, 40.0, walked) * (1.0 - smoothstep(170.0, 215.0, walked))
+
+
+func closest_z(points: PackedVector3Array, z: float) -> int:
+	var closest := 0
+	for i in points.size():
+		if absf(points[i].z - z) < absf(points[closest].z - z):
+			closest = i
+	return closest
+
+
+func add_shallow(outline: PackedVector2Array) -> void:
+	if Geometry2D.is_polygon_clockwise(outline):
+		outline.reverse()
+	var centre := Vector2.ZERO
+	for point in outline:
+		centre += point / outline.size()
+	# Detailed stretches have their own ponds and lots.
+	var i := nearest_index(Vector3(centre.x, 0, centre.y))
+	var margin := 34.0 if i < 530 else 9.0
+	for point in outline:
+		var at := Vector3(point.x, 0, point.y)
+		var near := nearest_index(at)
+		if Vector2(ring[near].x, ring[near].z).distance_to(point) < margin or point.x < shore_x(point.y) + 10.0:
+			return
+		near = closest_index(connector, at)
+		if Vector2(connector[near].x, connector[near].z).distance_to(point) < 45.0:
+			return
+		for road: Dictionary in exits + side_roads:
+			near = closest_index(road.points, at)
+			if Vector2(road.points[near].x, road.points[near].z).distance_to(point) < 7.0:
+				return
+		for spur: PackedVector3Array in [gravel_spur, coastal_pocket]:
+			near = closest_index(spur, at)
+			if Vector2(spur[near].x, spur[near].z).distance_to(point) < 14.0:
+				return
+	shallows.append(outline)
+
+
+func add_stream(line: PackedVector2Array) -> void:
+	for shape in Geometry2D.offset_polyline(line, 1.3, Geometry2D.JOIN_ROUND, Geometry2D.END_BUTT):
+		if not Geometry2D.is_polygon_clockwise(shape):
+			shallows.append(shape)
+
+
+func in_deep_water(point: Vector2) -> bool:
+	return Geometry2D.is_point_in_polygon(point, river) or in_any_water(backwaters, backwater_bounds, point)
+
+
+func is_wet(point: Vector2) -> bool:
+	return in_deep_water(point) or in_any_water(shallows, shallow_bounds, point)
+
+
+func in_any_water(waters: Array[PackedVector2Array], bounds: Array[Rect2], point: Vector2) -> bool:
+	for i in waters.size():
+		if bounds[i].has_point(point) and Geometry2D.is_point_in_polygon(point, waters[i]):
+			return true
+	return false
 
 
 func project_line(values: Array) -> PackedVector3Array:

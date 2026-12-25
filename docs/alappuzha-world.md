@@ -39,7 +39,7 @@ Leads to check before drawing new assets: the CC0 [lamp post, bench and bin set]
 
 ## Roads beyond the playable area
 
-The current loop and its side roads stay the playable area. The world should still feel larger, so main roads carry on past it behind road blocks. The [OpenStreetMap snapshot](../assets/maps/north_alappuzha/SOURCE.md) already covers all three continuations. Lengths are real distances; the game uses 0.365 of them.
+The current loop and its side roads stay the playable area. The world should still feel larger, so main roads carry on past it behind road blocks. The [OpenStreetMap snapshot](../assets/maps/north_alappuzha/SOURCE.md) covers all three main continuations and four closed side roads. Lengths are real distances; the game uses 0.365 of them.
 
 | Exit | Continues toward | Mapped length available | Main ways |
 | --- | --- | ---: | --- |
@@ -47,10 +47,10 @@ The current loop and its side roads stay the playable area. The world should sti
 | Kumarakodi Junction, coast side | Coastal road south to Panoor and Thrikkunnappuzha | about 4.4 km | 50924262 |
 | Karuvatta High School Junction | NH66 south to Haripad | about 2.4 km | 254643078 |
 
-- Lay each road well past the block and let distance and haze hide its end. Bends and trees can help. Don't end the ground or water in view.
-- Use a plausible closure such as a police barricade or roadworks, visible at night. It needs solid collision across the road and verges, and enough room to turn around before it.
-- Mapped side roads need only a short stub and a gate or barrier where they meet the loop. Choose a few that are visible while driving; there are dozens.
-- The main river is the mapped Pallanayaar outline (332872272). Other mapped water is missing from the game, including canal 50831986, which comes within about 10 m of the loop, the Alappuzha to Kollam canal (1031078702), and river polygons 789238668 and 789792500. Check these against the roads before placing scenery.
+- `layout.boundary` is the edge of the playable area, 70 m outside the loop. A solid wall follows it, with a wire fence on dry land. Each road gets police barricades where it crosses. To open more of the map, widen the boundary; the barricades and fence move with it.
+- The roads run well past the block so distance and haze hide their ends. Keep it that way, and don't end the ground or water in view.
+- The Thottappally spillway estuary, Pamba channels, nearby ponds and small streams come from the map. The main river is the mapped Pallanayaar outline (332872272); canal way 50831986 is its centre line, not separate water.
+- Call `layout.is_wet()` before placing anything. Rivers and the sea reset the car; ponds and streams are visual.
 - Widening water or moving a bank for play is a design change. Record it in the map's source notes.
 
 ## Nearby side roads

@@ -89,7 +89,7 @@ func build_water(world: Node3D) -> void:
 
 
 # The ground plane has no holes, so a low bank hides the raised water's edge.
-func build_bank(world: Node3D, mud: SurfaceTool, pond: PackedVector2Array) -> void:
+static func build_bank(world: Node3D, mud: SurfaceTool, pond: PackedVector2Array) -> void:
 	var rows: Array[PackedVector3Array] = []
 	for i in pond.size():
 		var before := (pond[i] - pond[i - 1]).normalized()
@@ -196,7 +196,7 @@ func is_clear(world: Node3D, site: Vector3, padding: float) -> bool:
 			return false
 	if world.reserved_for_branch(site, padding) or on_driveway(site) or in_any(ponds, site):
 		return false
-	if Geometry2D.is_point_in_polygon(point, paddy) or Geometry2D.is_point_in_polygon(point, layout.river):
+	if Geometry2D.is_point_in_polygon(point, paddy) or layout.is_wet(point):
 		return false
 	for item in obstacles:
 		var local: Vector3 = item.inverse * site

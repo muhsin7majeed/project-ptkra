@@ -42,6 +42,8 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	random.seed = 447
 	layout.load_network()
+	if career_mode:
+		layout.load_surroundings()
 	build_terrain()
 	build_network()
 	build_pocket_roads()
@@ -59,6 +61,7 @@ func _ready() -> void:
 		village.build_connector(self)
 	build_scenery()
 	if career_mode:
+		$Surroundings.build()
 		build_streetlights()
 		weather = Weather.new(self)
 	place_car()
@@ -158,7 +161,7 @@ func _physics_process(delta: float) -> void:
 	var point: Vector3 = $Car.position
 	if needs_registration:
 		advance_registration(point, $Car.linear_velocity.length(), delta)
-	if point.y < -1.2 or (point.y < 0.015 and (point.x < shoreline(point.z) or Geometry2D.is_point_in_polygon(Vector2(point.x, point.z), layout.river))):
+	if point.y < -1.2 or (point.y < 0.015 and (point.x < shoreline(point.z) or layout.in_deep_water(Vector2(point.x, point.z)))):
 		$Car.reset_pending = true
 
 
@@ -260,20 +263,26 @@ func build_network() -> void:
 	var markings := surface(paint(Color("e8dcbf"), true))
 	add_road_strip(layout.ring, true, asphalt, shoulders, markings)
 	add_road_strip(layout.connector, false, asphalt, shoulders, markings)
+	var edge: Node3D
+	if career_mode:
+		edge = preload("res://scenes/world/surroundings.gd").new()
+		edge.name = "Surroundings"
+		add_child(edge)
+		edge.pave(self, asphalt, shoulders, markings)
 	finish(asphalt, "NetworkRoad", 1.0)
 	finish(shoulders, "Verge", 0.64)
 	finish(markings, "RoadMarkings")
 
 
-func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTool, shoulders: SurfaceTool, markings: SurfaceTool) -> void:
+func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTool, shoulders: SurfaceTool, markings: SurfaceTool, half_width := Layout.CONNECTOR_HALF_WIDTH) -> void:
 	for i in range(points.size() - (0 if closed else 1)):
 		var j := (i + 1) % points.size()
 		var a := points[i]
 		var b := points[j]
 		var ai := layout.lateral(points, i, closed)
 		var bi := layout.lateral(points, j, closed)
-		var wi: float = layout.widths[i] if closed else Layout.CONNECTOR_HALF_WIDTH
-		var wj: float = layout.widths[j] if closed else Layout.CONNECTOR_HALF_WIDTH
+		var wi: float = layout.widths[i] if closed else half_width
+		var wj: float = layout.widths[j] if closed else half_width
 		var junction := near_intersection(i) if closed else (i < 4 or i > points.size() - 5)
 		var roadside_tint := Color.WHITE
 		if closed and not junction:
@@ -297,7 +306,7 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 				var edge_a := a + side * ai * (wi - 0.34) + Vector3.UP * 0.013
 				var edge_b := b + side * bi * (wj - 0.34) + Vector3.UP * 0.013
 				quad(markings, edge_a - ai * 0.05, edge_a + ai * 0.05, edge_b + bi * 0.05, edge_b - bi * 0.05)
-		if closed and not junction and (layout.kind[i] != 1 or a.y > 0.8) and i % 5 == 2:
+		if closed and not junction and (layout.kind[i] != 1 or a.y > 0.8) and i % 5 == 2 or not closed and half_width > 3.0 and i % 5 == 2 and i > 6:
 			var rise := Vector3.UP * 0.013
 			quad(markings, a - ai * 0.06 + rise, a + ai * 0.06 + rise, b + bi * 0.06 + rise, b - bi * 0.06 + rise)
 
@@ -519,7 +528,7 @@ func build_scenery() -> void:
 		var side := -1.0 if random.randf() < 0.47 else 1.0
 		var offset := layout.lateral(layout.ring, i, true) * side
 		var base := point + offset * (layout.widths[i] + random.randf_range(3.5, 10.0))
-		if base.x < shoreline(base.z) + 1.0 or Geometry2D.is_point_in_polygon(Vector2(base.x, base.z), layout.river):
+		if base.x < shoreline(base.z) + 1.0 or layout.is_wet(Vector2(base.x, base.z)):
 			continue
 		var height := random.randf_range(4.8, 8.1)
 		var tilt := Basis(Vector3.FORWARD, random.randf_range(-0.12, 0.12))
@@ -555,7 +564,7 @@ func build_scenery() -> void:
 			continue
 		var verge := layout.lateral(layout.ring, i, true)
 		var site: Vector3 = layout.ring[i] + verge * (13.0 if i % 3 == 0 else -13.0)
-		if site.x < shoreline(site.z) + 4.0 or Geometry2D.is_point_in_polygon(Vector2(site.x, site.z), layout.river):
+		if site.x < shoreline(site.z) + 4.0 or layout.is_wet(Vector2(site.x, site.z)):
 			continue
 		build_house(site, yaw_at(i) + PI * 0.5, i)
 
@@ -567,7 +576,7 @@ func build_scenery() -> void:
 				continue
 			var across := layout.lateral(layout.ring, i, true)
 			var site: Vector3 = layout.ring[i] + across * (8.7 if offset % 2 == 0 else -9.8)
-			if site.x < shoreline(site.z) + 4.0 or Geometry2D.is_point_in_polygon(Vector2(site.x, site.z), layout.river):
+			if site.x < shoreline(site.z) + 4.0 or layout.is_wet(Vector2(site.x, site.z)):
 				continue
 			var closest: Vector3 = layout.ring[layout.nearest_index(site)]
 			if site.distance_to(closest) > 7.6:
@@ -604,7 +613,7 @@ func plant_coastal_groves(palms: Array[Transform3D]) -> void:
 				var nearest := layout.nearest_index(base)
 				if base.distance_to(layout.ring[nearest]) < layout.widths[nearest] + fare_extension(nearest) + 3.0:
 					continue
-				if open_coast(base) or Geometry2D.is_point_in_polygon(Vector2(base.x, base.z), layout.river):
+				if open_coast(base) or layout.is_wet(Vector2(base.x, base.z)):
 					continue
 				if base.x < shoreline(base.z) + 2.0 or reserved_for_branch(base, 2.0) or near_coastal_lot(base):
 					continue
@@ -721,7 +730,7 @@ func build_field_banks() -> void:
 	for z in range(145, 615, 44):
 		for x in range(600, 1430, 78):
 			var site := Vector3(x + 0.13 * z, LAND_Y + 0.006, z)
-			if Geometry2D.is_point_in_polygon(Vector2(site.x, site.z), layout.river):
+			if layout.is_wet(Vector2(site.x, site.z)):
 				continue
 			var closest: Vector3 = layout.ring[layout.nearest_index(site)]
 			if site.distance_to(closest) < 48.0:
