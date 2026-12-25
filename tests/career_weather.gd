@@ -57,6 +57,22 @@ func run() -> void:
 	check(is_equal_approx(lane.roughness, dry) and road.get_shader_parameter("wetness") == 0.0 and weather.environment.fog_density < wet_density, "Dry afternoon should restore dry surfaces and visibility.")
 	weather.apply_time(20.5 * 3600.0)
 	check(weather.environment.fog_density == wet_density and world.get_node("Car/Rain").visible, "Restoring time should restore the shower.")
+	var lamps := world.get_node_or_null("Streetlights")
+	if lamps == null:
+		printerr("Missing lamps at the career stops and lane junctions.")
+		quit(1)
+		return
+	await physics_frame
+	await physics_frame
+	check(lamps.get_child_count() == 5, "Light the three stops and both junctions.")
+	for pole: Node3D in lamps.get_children():
+		var query := PhysicsRayQueryParameters3D.create(pole.position + Vector3.UP * 3.0, pole.position - Vector3.UP)
+		var hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(query)
+		check(not hit.is_empty() and hit.collider.get_parent().name == &"Ground", "Lamp %d at %s obstructs %s" % [pole.get_index(), pole.position, hit.collider.get_parent().name if not hit.is_empty() else "missing ground"])
+		check(pole.get_node("Light").visible, "Night fare needs street lighting.")
+	weather.apply_time(7.0 * 3600.0)
+	for pole in lamps.get_children():
+		check(not pole.get_node("Light").visible, "Streetlights must switch off after sunrise.")
 	var other := district.instantiate()
 	other.get_node("Audio").free()
 	root.add_child(other)

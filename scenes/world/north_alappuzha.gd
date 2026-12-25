@@ -53,6 +53,7 @@ func _ready() -> void:
 		build_pickup_grass()
 	build_scenery()
 	if career_mode:
+		build_streetlights()
 		weather = Weather.new(self)
 	place_car()
 	if needs_registration:
@@ -60,6 +61,52 @@ func _ready() -> void:
 		registration_marker = Fare.make_marker(self, registration_bay, "REGISTRATION", Color("ffe09b"), -1.0)
 	else:
 		enable_fares()
+
+
+func build_streetlights() -> void:
+	var group := Node3D.new()
+	group.name = "Streetlights"
+	add_child(group)
+	var sites: Array[Transform3D] = []
+	for bay: Transform3D in [bay_at(FARE_STOPS[0]), bay_at(CAREER_PICKUP)]:
+		sites.append(bay.translated_local(Vector3(-5.0, 0, 6.5)))
+	var dropoff := pocket_dropoff_bay().translated_local(Vector3(7.0, 0, 0))
+	dropoff.basis = dropoff.basis.rotated(Vector3.UP, PI)
+	sites.append(dropoff)
+	for index: int in layout.pocket_junctions:
+		var frame := bay_at(index)
+		var toward_lane: Vector3 = layout.coastal_pocket[POCKET_DROPOFF] - layout.ring[index]
+		if frame.basis.x.dot(toward_lane) < 0.0:
+			frame.basis = frame.basis.rotated(Vector3.UP, PI)
+		frame.origin = layout.ring[index] - frame.basis.x * (layout.widths[index] + 1.5)
+		sites.append(frame)
+	var steel := paint(Color("596565"))
+	var bulb := paint(Color("fff0c6"))
+	bulb.emission = Color("ffe5ac")
+	for site in sites:
+		var pole := Node3D.new()
+		pole.transform = site
+		pole.position.y = LAND_Y
+		group.add_child(pole)
+		local_box(pole, Vector3(0, 3, 0), Vector3(0.12, 6, 0.12), steel)
+		local_box(pole, Vector3(0.95, 6, 0), Vector3(2.0, 0.1, 0.1), steel)
+		local_box(pole, Vector3(1.9, 6, 0), Vector3(0.8, 0.16, 0.38), steel)
+		var lens := local_box(pole, Vector3(1.9, 5.9, 0), Vector3(0.68, 0.06, 0.32), bulb)
+		lens.name = "Lens"
+		var light := SpotLight3D.new()
+		light.name = "Light"
+		light.position = Vector3(1.9, 5.8, 0)
+		light.basis = Basis.looking_at(Vector3(0.45, -1, 0))
+		light.light_color = Color("ffdfa8")
+		light.light_energy = 5.0
+		light.light_specular = 0.4
+		light.distance_fade_enabled = true
+		light.distance_fade_begin = 65.0
+		light.distance_fade_length = 25.0
+		light.spot_range = 17.0
+		light.spot_angle = 62.0
+		light.spot_attenuation = 0.55
+		pole.add_child(light)
 
 
 func bay_at(stop: int) -> Transform3D:
