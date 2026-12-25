@@ -2,7 +2,7 @@ extends Node3D
 
 const Village := preload("res://scenes/world/kanakaalipalam.gd")
 const POND_Y := 0.05
-const WALL_HEIGHT := 8.0
+const WALL_HEIGHT := 14.0
 
 var world: Node3D
 var layout: RefCounted
@@ -86,11 +86,13 @@ func build_blocks() -> void:
 			block.basis = block.basis.rotated(Vector3.UP, PI)
 		group.add_child(block)
 		var span: float = road.half_width + (0.0 if points[index].y > 0.3 else 1.4)
-		var count := maxi(2, roundi(span * 2.0 / 2.3))
+		# Striped blocks across the road with a warning board in the middle.
+		var count := maxi(2, floori(span * 2.0 / 2.5))
 		for k in count:
 			var x := (float(k) + 0.5) / count * span * 2.0 - span
 			var y: float = 0.0 if absf(x) < road.half_width else world.LAND_Y - points[index].y
-			barricade(block, Vector3(x, y, 0.3 * (k % 2)), k == count / 2)
+			set_prop(block, preload("res://assets/environment/props/striped_barrier.glb"), Transform3D(Basis.from_scale(Vector3.ONE * 0.36), Vector3(x, y, 0.0)))
+		set_prop(block, preload("res://assets/environment/props/road_closed.glb"), Transform3D(Basis(Vector3.UP, -PI * 0.5).scaled(Vector3.ONE * 0.115), Vector3(0.0, 0.0, 0.95)))
 		var body := StaticBody3D.new()
 		var shape := CollisionShape3D.new()
 		var solid := BoxShape3D.new()
@@ -102,32 +104,12 @@ func build_blocks() -> void:
 		block.add_child(body)
 
 
-# Steel police barricade, 2.1 m wide. The local kits only had road-cone shapes.
-func barricade(block: Node3D, at: Vector3, signed: bool) -> void:
-	var stand := Node3D.new()
-	stand.position = at
-	block.add_child(stand)
-	var yellow: StandardMaterial3D = world.paint(Color("e8b21c"))
-	var black: StandardMaterial3D = world.paint(Color("22252a"))
-	for side: float in [-1.0, 1.0]:
-		world.local_box(stand, Vector3(side * 1.0, 0.62, 0), Vector3(0.06, 1.24, 0.06), yellow)
-		world.local_box(stand, Vector3(side * 1.0, 0.04, 0), Vector3(0.07, 0.07, 0.7), yellow)
-		var lamp: StandardMaterial3D = world.paint(Color("ff3b24"), true)
-		world.local_box(stand, Vector3(side * 0.93, 1.3, 0.03), Vector3(0.12, 0.12, 0.08), lamp)
-	world.local_box(stand, Vector3(0, 0.85, 0), Vector3(1.96, 0.62, 0.05), yellow)
-	world.local_box(stand, Vector3(0, 0.3, 0), Vector3(1.96, 0.06, 0.05), yellow)
-	for k in 5:
-		var stripe: MeshInstance3D = world.local_box(stand, Vector3(-0.8 + k * 0.4, 0.62, 0.03), Vector3(0.2, 0.14, 0.012), black)
-		stripe.name = "Stripe%d" % k
-	if signed:
-		var sign := Label3D.new()
-		sign.text = "ROAD CLOSED"
-		sign.position = Vector3(0, 0.94, 0.04)
-		sign.font_size = 64
-		sign.pixel_size = 0.0042
-		sign.modulate = Color("1b1d20")
-		sign.outline_size = 0
-		stand.add_child(sign)
+func set_prop(parent: Node3D, scene: PackedScene, pose: Transform3D) -> void:
+	var prop := scene.instantiate() as Node3D
+	prop.transform = pose
+	parent.add_child(prop)
+	for part: MeshInstance3D in prop.find_children("*", "MeshInstance3D", true, false):
+		part.visibility_range_end = 260.0
 
 
 # A wire fence shows the edge near roads; the wall behind it closes the whole district.

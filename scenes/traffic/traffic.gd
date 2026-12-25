@@ -2,7 +2,6 @@ extends Node3D
 
 # Light left-hand traffic on the loop. Vehicles follow the ring's samples, keep
 # their distance and are recycled around the player.
-const Local := preload("res://scenes/traffic/local_vehicles.gd")
 const LIMIT := 14
 # Built once at the start. Making them while driving causes long hitches on phones.
 const POOL := 22
@@ -20,8 +19,13 @@ const CARS := [
 ]
 # Sourced models keep their own layout: size, turn to face +Z, and name patterns.
 const RICKSHAW := {"file": "autorickshaw_nirmal", "scale": 0.92, "turn": 0.0, "wheels": "", "front": "", "rear": ""}
+const BUSES := [
+	{"file": "bus_laz", "scale": 0.86, "turn": 0.0, "wheels": "", "front": "", "rear": ""},
+	{"file": "bus_old", "scale": 0.98, "turn": -PI * 0.5, "wheels": "", "front": "", "rear": ""},
+]
 const SOURCED := [
 	{"file": "delivery_van", "scale": 0.0262, "turn": PI * 0.5, "wheels": "wheel_*", "front": "lihgts*", "rear": "", "cruise": 11.5},
+	{"file": "farm_truck", "scale": 1.0, "turn": 0.0, "wheels": "car_Wheel_*", "front": "", "rear": "", "cruise": 10.5},
 	{"file": "kiri94", "scale": 1.0, "turn": -PI * 0.5, "wheels": "KIRI95_WheelStock_??", "front": "KIRI95_Headlights", "rear": "KIRI95_Brakelights", "cruise": 15.0},
 ]
 const AMBER := Color("ff9a1f")
@@ -111,11 +115,15 @@ func _physics_process(delta: float) -> void:
 func was_hit(body: Node, strength: float) -> void:
 	for vehicle in vehicles:
 		if vehicle.body == body:
-			vehicle.hazard = rng.randf_range(6.0, 10.0) + strength * 0.4
-			vehicle.halted = rng.randf_range(1.8, 4.0)
-			vehicle.next_horn = rng.randf_range(0.25, 0.9)
-			vehicle.blocked = 0.0
+			react(vehicle, strength)
 			return
+
+
+func react(vehicle: Vehicle, strength: float) -> void:
+	vehicle.hazard = rng.randf_range(6.0, 10.0) + strength * 0.4
+	vehicle.halted = rng.randf_range(1.8, 4.0)
+	vehicle.next_horn = rng.randf_range(0.25, 0.9)
+	vehicle.blocked = 0.0
 
 
 func sound(vehicle: Vehicle, delta: float) -> void:
@@ -273,6 +281,11 @@ func place(vehicle: Vehicle, delta: float) -> void:
 	var nose := spot(vehicle, vehicle.at + vehicle.heading * reach, clampf(vehicle.shift + lead, 0.0, 1.0))
 	var tail := spot(vehicle, vehicle.at - vehicle.heading * reach, clampf(vehicle.shift - lead, 0.0, 1.0))
 	vehicle.body.global_transform = Transform3D(Basis.looking_at(tail - nose, Vector3.UP), here)
+	animate(vehicle, delta)
+
+
+# Wheels, lamps and hazards.
+func animate(vehicle: Vehicle, delta: float) -> void:
 	vehicle.spin = fposmod(vehicle.spin + vehicle.speed * delta / vehicle.radius, TAU)
 	for i in vehicle.wheels.size():
 		vehicle.wheels[i].basis = vehicle.frames[i].inverse() * Basis(Vector3.RIGHT, vehicle.spin) * vehicle.frames[i] * vehicle.rests[i]
@@ -362,7 +375,8 @@ func build(roll := -1.0) -> Vehicle:
 		model = adopt(RICKSHAW)
 		vehicle.cruise = rng.randf_range(8.5, 10.5)
 	elif roll < 0.42:
-		model = Local.bus(rng.randi() % 4)
+		look = BUSES[rng.randi() % BUSES.size()]
+		model = adopt(look)
 		vehicle.cruise = rng.randf_range(11.0, 13.0)
 	elif roll < 0.6:
 		look = SOURCED[rng.randi() % SOURCED.size()]

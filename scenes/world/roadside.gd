@@ -21,16 +21,20 @@ const POLE_STEP := 13
 
 var world: Node3D
 var layout: RefCounted
-var shop_glow := StandardMaterial3D.new()
+var board_paints: Array[StandardMaterial3D] = []
 
 
 func dress(owner_world: Node3D) -> void:
 	world = owner_world
 	layout = world.layout
-	shop_glow.cull_mode = BaseMaterial3D.CULL_DISABLED
-	shop_glow.albedo_color = Color("b9ab8c")
-	shop_glow.emission = Color("ffd79a")
-	shop_glow.emission_energy_multiplier = 0.8
+	for tone: Color in Shops.BOARDS:
+		var board := StandardMaterial3D.new()
+		board.albedo_color = tone
+		board.roughness = 0.8
+		# Lit signs after dark.
+		board.emission = tone.lightened(0.15)
+		board.emission_energy_multiplier = 0.9
+		board_paints.append(board)
 	paddy = world.get_node("Kanakaalipalam").paddy
 	for part in ["FirstPickupDetail", "Kanakaalipalam"]:
 		add_obstacles(world.get_node(part))
@@ -46,6 +50,7 @@ func dress(owner_world: Node3D) -> void:
 	build_poles()
 	build_river_banks()
 	build_waterfront()
+	park_scooters()
 
 
 # One lamp per 48 m of street. Compatibility lights at most eight per mesh.
@@ -103,7 +108,8 @@ func build_towns() -> void:
 			build_footpath(row, town.from, town.to, side)
 			var i: int = town.from
 			while i < town.to:
-				var width := rng.randf_range(4.4, 8.2)
+				var kind: int = row.choose(rng)
+				var width: float = Shops.MODELS[kind].width
 				var span := ceili(width / layout.spacing)
 				var middle := i + span / 2
 				if middle >= town.to:
@@ -112,11 +118,10 @@ func build_towns() -> void:
 					var across: Vector3 = layout.lateral(layout.ring, middle, true) * side
 					var front: Vector3 = layout.ring[middle] + across * (road_edge(middle, side) + FOOTPATH + 0.35)
 					front.y = world.LAND_Y
-					row.add_shop(Transform3D(Basis.looking_at(across, Vector3.UP), front), width, rng)
+					row.add_shop(Transform3D(Basis.looking_at(across, Vector3.UP), front), kind, rng, board_paints)
 					i += span + (1 if rng.randf() < 0.3 else 0)
 				else:
 					i += 1
-		row.finish(world, shop_glow)
 
 
 func shop_fits(index: int, side: int, width: float) -> bool:
@@ -339,24 +344,32 @@ func build_waterfront() -> void:
 			if boats.size() < 16 and layout.in_deep_water(flat + bow) and layout.in_deep_water(flat - bow):
 				if boats.is_empty() or boats[-1].origin.distance_to(spot) > 30.0:
 					boats.append(Transform3D(Basis(Vector3.UP, turn), Vector3(spot.x, world.WATER_Y - 0.12, spot.z)))
-	world.batch_groves("CountryBoats", canoe(), world.paint(Color("4a3426")), boats)
+	for pose in boats:
+		var boat := preload("res://assets/environment/props/wooden_boat.glb").instantiate() as Node3D
+		boat.transform = pose.scaled_local(Vector3.ONE * 1.35)
+		boat.position.y = world.WATER_Y + 0.42
+		add_child(boat)
+		for part: MeshInstance3D in boat.find_children("*", "MeshInstance3D", true, false):
+			part.visibility_range_end = 170.0
 
 
-# A narrow vallam with raised ends, about 7.5 m long. No local model fits this shape.
-func canoe() -> ArrayMesh:
-	var hull := SurfaceTool.new()
-	hull.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rows: Array[PackedVector3Array] = []
-	for k in 13:
-		var t := k / 6.0 - 1.0
-		var beam := 0.62 * (1.0 - pow(absf(t), 2.6)) + 0.03
-		var rise := 0.55 * pow(absf(t), 3.0)
-		var z := t * 3.75
-		rows.append(PackedVector3Array([Vector3(-beam, 0.48 + rise, z), Vector3(-beam * 0.6, 0.05 + rise * 0.8, z), Vector3(0, -0.04 + rise * 0.7, z), Vector3(beam * 0.6, 0.05 + rise * 0.8, z), Vector3(beam, 0.48 + rise, z)]))
-	for k in 12:
-		for j in 4:
-			world.quad(hull, rows[k][j], rows[k][j + 1], rows[k + 1][j + 1], rows[k + 1][j])
-	for z: float in [-1.6, 0.3, 1.9]:
-		world.quad(hull, Vector3(-0.55, 0.4, z), Vector3(0.55, 0.4, z), Vector3(0.55, 0.4, z + 0.22), Vector3(-0.55, 0.4, z + 0.22))
-	hull.generate_normals()
-	return hull.commit()
+# Scooters stand outside some shops.
+func park_scooters() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 125
+	for town in TOWNS:
+		for i in range(town.from + 2, town.to - 1, 7):
+			var side := 1.0 if town.side > 0 or (town.side == 0 and rng.randf() < 0.5) else -1.0
+			var across: Vector3 = layout.lateral(layout.ring, i, true) * side
+			var spot: Vector3 = layout.ring[i] + across * (road_edge(i, side) + 0.95)
+			if rng.randf() < 0.35 or leaves_loop(i, 6.5) or not is_clear(world, spot, 0.5):
+				continue
+			var scooter := preload("res://assets/environment/props/old_scooter.glb").instantiate() as Node3D
+			spot.y = layout.ring[i].y + 0.05
+			var facing := atan2(across.x, across.z) + PI + rng.randf_range(-0.45, 0.45)
+			scooter.transform = Transform3D(Basis(Vector3.UP, facing).scaled(Vector3.ONE * 0.0063), spot)
+			add_child(scooter)
+			for part: MeshInstance3D in scooter.find_children("*", "MeshInstance3D", true, false):
+				part.visibility_range_end = 70.0
+				if part.get_aabb().size.y < 2.0:
+					part.hide()

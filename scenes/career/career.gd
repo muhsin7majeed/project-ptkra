@@ -107,6 +107,10 @@ func start_drive() -> void:
 	traffic.name = "Traffic"
 	world.add_child(traffic)
 	traffic.setup(world)
+	var quiet := preload("res://scenes/traffic/lane_traffic.gd").new()
+	quiet.name = "LaneTraffic"
+	world.add_child(quiet)
+	quiet.setup(world, traffic)
 	hud = Hud.new()
 	world.get_node("HUD").add_child(hud)
 	hud.setup(world)

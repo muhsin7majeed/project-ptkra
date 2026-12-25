@@ -16,6 +16,8 @@ var voices: Array[AudioStreamPlayer3D] = []
 var bursts: Array[CPUParticles3D] = []
 var before := Vector3.ZERO
 var resting := 0.0
+var since_bump := 0.0
+var bumps := 0
 var history: Array[Dictionary] = []
 
 
@@ -65,6 +67,7 @@ func spark_burst() -> CPUParticles3D:
 
 func _physics_process(delta: float) -> void:
 	resting = maxf(0.0, resting - delta)
+	bump(delta)
 	var state := PhysicsServer3D.body_get_direct_state(car.get_rid())
 	var change := car.linear_velocity - before
 	before = car.linear_velocity
@@ -75,6 +78,21 @@ func _physics_process(delta: float) -> void:
 	if strength < QUIET:
 		return
 	hit(state.get_contact_local_position(0), state.get_contact_local_normal(0), strength, state.get_contact_collider_object(0))
+
+
+# A pothole gives a dull thump and a small shake, and isn't a crash.
+func bump(delta: float) -> void:
+	since_bump += delta
+	var depth: float = car.jolt
+	car.jolt = 0.0
+	if depth < 0.25 or since_bump < 0.22:
+		return
+	since_bump = 0.0
+	bumps += 1
+	var used: Array[String] = []
+	play(pick("knock", used), car.global_position, lerpf(-24.0, -12.0, depth), randf_range(0.42, 0.6))
+	if camera and camera.has_method("shake"):
+		camera.shake(0.16 + 0.2 * depth, randf_range(16.0, 24.0))
 
 
 func hit(at: Vector3, normal: Vector3, strength: float, other: Object = null) -> void:

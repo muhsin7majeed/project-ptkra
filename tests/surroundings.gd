@@ -46,7 +46,7 @@ func run() -> void:
 		for direction: float in [-1.0, 1.0]:
 			# Above buildings and below the top of the wall.
 			var from: Vector3 = layout.ring[i] + side * direction * 6.0
-			from.y = 6.5
+			from.y = 11.5
 			var hit := space.intersect_ray(ray(from, from + side * direction * 3000.0, car))
 			check(not hit.is_empty() and hit.collider.name == &"Boundary", "Open boundary beside sample %d." % i)
 	var spawn: Vector3 = world.get_node("Car").position

@@ -15,6 +15,9 @@ Roads, rivers, coastline, ponds and building plots: © [OpenStreetMap contributo
 | Delivery van | [French delivery van - Low poly model](https://sketchfab.com/3d-models/french-delivery-van-low-poly-model-a350a422d200485ea57778dc42139edc) | Daniel Zhabotinsky | CC BY 4.0 |
 | Myna, Heron, Gaur and other traffic | [Generic passenger car pack](https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5) | Comrade1280 | CC BY 4.0 |
 | Autorickshaw | [Low Poly Autorickshaw aka TukTuk](https://sketchfab.com/3d-models/low-poly-autorickshaw-aka-tuktuk-c7c87455ad014b3f9fc8c9fb2d164a61) | Nirmal.Justin | CC BY 4.0 |
+| Coach | [LAZ-699 Soviet Bus](https://sketchfab.com/3d-models/laz-699-soviet-bus-5ce9ec9d67fd4160b0dcf1edf5c15452) | spacelynxcanfly | CC BY 4.0 |
+| Bus | [Old american bus](https://sketchfab.com/3d-models/old-american-bus-0390238f86c8436580ce6810db8164a9) | Pavlo Boiko | CC BY 4.0 |
+| Farm truck | [Farm truck stylized](https://sketchfab.com/3d-models/farm-truck-stylized-8fc57a06e2034185ae1431a13c2b1c16) | Nekitron | CC BY 4.0 |
 | Quickstep | [Quickstep](https://github.com/zuujis-cc0/free-game-assets-cars/blob/774cdecea3f40acc16feb795320acf329f13040c/models/quickstep/quickstep.glb) | Zuujis | CC0 |
 
 ## Buildings and roadside
@@ -29,6 +32,15 @@ Roads, rivers, coastline, ponds and building plots: © [OpenStreetMap contributo
 | [Indian House Old](https://sketchfab.com/3d-models/indian-house-old-3beb064c1ae841c5beb556b5aa267036) | bhagathartworks | CC BY 4.0 |
 | [Asian House Style, Part 1](https://sketchfab.com/3d-models/asian-house-style-part-1-903e7b4e587041d380140546d1a73fa9) | elvrbyx | CC BY 4.0 |
 | [\[old\] Indonesian Simple House](https://sketchfab.com/3d-models/old-indonesian-simple-house-ec295239d58d46cabedcce1607bf8135) | untitled.vvti | CC BY 4.0 |
+| [Old Japanese Store](https://sketchfab.com/3d-models/old-japanese-store-d3442a89f7ff43ed9867d305b8951be0) | Frid.blend | CC BY 4.0 |
+| [Asian Shop 3](https://sketchfab.com/3d-models/asian-shop-3-394c12734ffd449db984f2ac6a72aa62) | abhayexe | CC BY 4.0 |
+| [House_03_shop_house](https://sketchfab.com/3d-models/house-03-shop-house-c512ec8523474554a42033ab970f1e9c) | Game developer (Desi_GameDeveloper) | CC BY 4.0 |
+| [Low Poly Shop](https://sketchfab.com/3d-models/low-poly-shop-19dd73f779cd49709ceafd92a6f12850) | Samad.Ahmed | CC BY 4.0 |
+| [ROAD CLOSED SIGN](https://sketchfab.com/3d-models/road-closed-sign-0b8e907e8508406e8560a7adf495d1de) | 3x1S7 | CC BY 4.0 |
+| [Concrete Construction Barrier Lowpoly](https://sketchfab.com/3d-models/concrete-construction-barrier-lowpoly-79e372dbe439477eb8c2da4ee3747019) | Polycat Games | CC BY 4.0 |
+| [wooden boat](https://sketchfab.com/3d-models/wooden-boat-527bc6a2d9c24d969dc940ba4e5d6068) | Anna Khetagurova | CC BY 4.0 |
+| [Street Light](https://sketchfab.com/3d-models/street-light-b7dfecfd2dd34a5d8a67bf3e48666105) | Algirdas Lalys | CC BY 4.0 |
+| [Old Scooter](https://sketchfab.com/3d-models/old-scooter-5e9b5072b2224ba982366490ad5f31d9) | Nadia Ribitis | CC BY 4.0 |
 | [Bus Stop Shelter](https://sketchfab.com/3d-models/bus-stop-shelter-bca23ba2d6794c4aab20c9a3d6e01b6a) | R3indeer | CC BY 4.0 |
 | [Lamp Post Bench TrashCan](https://opengameart.org/content/lamp-post-bench-trashcan) | loafbrr_1 | CC0 |
 

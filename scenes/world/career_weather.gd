@@ -2,7 +2,7 @@ extends RefCounted
 
 var streetlights: Array[SpotLight3D] = []
 var bulb: StandardMaterial3D
-var shop_glow: StandardMaterial3D
+var boards: Array[StandardMaterial3D] = []
 var sun: DirectionalLight3D
 var environment: Environment
 var sky := ShaderMaterial.new()
@@ -19,7 +19,7 @@ func _init(world: Node3D) -> void:
 	for pole in world.get_node("Streetlights").get_children():
 		streetlights.append(pole.get_node("Light"))
 		bulb = pole.get_node("Lens").material_override
-	shop_glow = world.get_node("Roadside").shop_glow
+	boards = world.get_node("Roadside").board_paints
 	sun = world.get_node("Sun")
 	var background := world.get_node("WorldEnvironment") as WorldEnvironment
 	environment = background.environment.duplicate()
@@ -92,7 +92,8 @@ func apply_time(seconds: float) -> void:
 		for light in streetlights:
 			light.visible = lights_on
 		bulb.emission_enabled = lights_on
-		shop_glow.emission_enabled = lights_on
+		for board in boards:
+			board.emission_enabled = lights_on
 	sun.visible = elevation > 0.0
 	sun.basis = Basis.looking_at(-direction)
 	# A low sun is the best light for this place, so golden warmth starts early.

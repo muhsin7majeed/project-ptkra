@@ -35,6 +35,8 @@ var random := RandomNumberGenerator.new()
 
 
 func _enter_tree() -> void:
+	# Only the career world is worn; other scenes share the drive script.
+	preload("res://scenes/vehicle/quickstep_drive.gd").potholes = {}
 	var car := vehicle_scene.instantiate()
 	car.name = "Car"
 	add_child(car)
@@ -71,6 +73,10 @@ func _ready() -> void:
 		grove.name = "Grove"
 		add_child(grove)
 		grove.dress(self)
+		var worn := preload("res://scenes/world/potholes.gd").new()
+		worn.name = "Worn"
+		add_child(worn)
+		worn.dig(self)
 		build_streetlights()
 		weather = Weather.new(self)
 	place_car()
@@ -112,9 +118,13 @@ func build_streetlights() -> void:
 		pole.transform = site
 		pole.position.y = LAND_Y
 		group.add_child(pole)
-		local_box(pole, Vector3(0, 3, 0), Vector3(0.12, 6, 0.12), steel)
-		local_box(pole, Vector3(0.95, 6, 0), Vector3(2.0, 0.1, 0.1), steel)
-		local_box(pole, Vector3(1.9, 6, 0), Vector3(0.8, 0.16, 0.38), steel)
+		var post := preload("res://assets/environment/props/street_light.glb").instantiate() as Node3D
+		post.rotation.y = PI * 0.5
+		post.scale = Vector3.ONE * 0.93
+		pole.add_child(post)
+		for part: MeshInstance3D in post.find_children("*", "MeshInstance3D", true, false):
+			part.material_override = steel
+			part.visibility_range_end = 220.0
 		var lens := local_box(pole, Vector3(1.9, 5.9, 0), Vector3(0.68, 0.06, 0.32), bulb)
 		lens.name = "Lens"
 		var light := SpotLight3D.new()

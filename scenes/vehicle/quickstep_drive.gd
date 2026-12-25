@@ -40,6 +40,10 @@ var brake_was_down := false
 var brake_applied := false
 var reversing := false
 var reset_pending := false
+# Worn patches by 8 m cell: position, with the radius in w. Set by the world.
+static var potholes := {}
+const HOLE_DEPTH := 0.075
+var jolt := 0.0 # Deepest drop since it was last read, 0 to 1.
 
 
 func _ready() -> void:
@@ -125,7 +129,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var travel := SUSPENSION_REST
 		if not contact.is_empty() and contact.normal.dot(up) > 0.4:
 			grounded_wheels += 1
-			travel = maxf(0.0, anchor.distance_to(contact.position) - radius)
+			var hole := hole_at(contact.position)
+			jolt = maxf(jolt, hole * clampf(absf(speed) / 12.0, 0.0, 1.0))
+			travel = clampf(anchor.distance_to(contact.position) - radius + hole * HOLE_DEPTH, 0.0, SUSPENSION_REST)
 			var offset: Vector3 = contact.position - state.transform.origin
 			var velocity := state.linear_velocity + state.angular_velocity.cross(offset - state.transform.basis * center_of_mass)
 			var normal: Vector3 = contact.normal
@@ -145,6 +151,15 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var visual_offset := Vector3.UP * (ANCHOR_LIFT - travel)
 		var visual_basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, wheel_spin[index]) * wheel_bases[index]
 		wheels[index].transform = wheel_parent_inverses[index] * Transform3D(visual_basis, wheel_position + visual_offset)
+
+
+static func hole_at(point: Vector3) -> float:
+	var depth := 0.0
+	for hole: Vector4 in potholes.get(Vector2i(floori(point.x / 8.0), floori(point.z / 8.0)), []):
+		var away := Vector2(point.x - hole.x, point.z - hole.z).length() / hole.w
+		if away < 1.0 and absf(point.y - hole.y) < 0.4:
+			depth = maxf(depth, 1.0 - away * away)
+	return depth
 
 
 func drivetrain_force(speed: float, pedal: float, step: float) -> float:
