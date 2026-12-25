@@ -56,6 +56,10 @@ func run() -> void:
 	var variants := {}
 	var sections := {}
 	var compounds := 0
+	var shrub_radius := 0.0
+	for vertex: Vector3 in preload("res://assets/environment/first_pickup/trop_shrub_05.obj").get_faces():
+		shrub_radius = maxf(shrub_radius, Vector2(vertex.x, vertex.z).length())
+	check(shrub_radius > 0.0, "Missing shrub footprint.")
 	for lot: Node3D in lots.get_children():
 		var index := int(str(lot.name).trim_prefix("Lot"))
 		if index > 180:
@@ -71,9 +75,14 @@ func run() -> void:
 					check(not edge.grow(lane_width).has_point(lot.to_local(world.layout.ring[i])), "Wall at %s encroaches on road or bay at %d." % [lot.name, i])
 		variants[lot.get_child(0).scene_file_path] = true
 		for path: MeshInstance3D in lot.find_children("*", "MeshInstance3D", false, false):
-			var footprint := (path.transform * path.get_aabb()).grow(0.32)
+			var footprint := path.transform * path.get_aabb()
+			var drive := Rect2(Vector2(footprint.position.x, footprint.position.z), Vector2(footprint.size.x, footprint.size.z))
+			for shrub: Transform3D in detail.garden_shrubs:
+				var local := lot.to_local(shrub.origin)
+				var radius := shrub_radius * shrub.basis.x.length()
+				check(not drive.grow(radius).has_point(Vector2(local.x, local.z)), "Shrub reaches driveway at %s." % lot.name)
 			for clump in clumps:
-				check(not footprint.has_point(lot.to_local(clump.origin)), "Grass on driveway at %s." % lot.name)
+				check(not footprint.grow(0.32).has_point(lot.to_local(clump.origin)), "Grass on driveway at %s." % lot.name)
 		for mesh: MeshInstance3D in lot.get_child(0).find_children("*", "MeshInstance3D", true, false):
 			var facade := mesh.get_active_material(0) as BaseMaterial3D
 			check(facade != null and facade.albedo_texture != null and facade.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED, "%s needs a textured, lit facade." % lot.name)

@@ -112,7 +112,7 @@ func build_boundary(lot: Node3D, depth: float, tall: bool) -> void:
 		piece(wall, plaster, Vector3(side * 1.55, height * 0.5 + 0.12, depth), Vector3(0.32, height + 0.24, 0.32))
 		collision_box(lot, center, size)
 		for k in 4:
-			var yard := lot.transform * Vector3(side * (2.1 + k * 0.88), 0, depth - 0.65)
+			var yard := lot.transform * Vector3(side * (2.85 + k * 0.76), 0, depth - 0.65)
 			var scale_factor := 0.012 + 0.004 * sin(yard.x + yard.z)
 			garden_shrubs.append(Transform3D(Basis(Vector3.UP, k * 2.1).scaled_local(Vector3.ONE * scale_factor), yard))
 	for part: MeshInstance3D in wall.get_children():
