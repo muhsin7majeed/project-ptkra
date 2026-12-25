@@ -33,15 +33,6 @@ def encode(name, samples):
     )
 
 
-def engine():
-    for i, (low, high) in enumerate(noise_pair(2, 19)):
-        t = i / RATE
-        turn = math.tau * t
-        pulse = sum(math.sin(turn * 50 * h + h * 1.7) * gain
-                    for h, gain in enumerate((0.0, .30, .16, .085, .055, .038, .022, .02)))
-        yield pulse * (.83 + .1 * math.sin(25 * turn)) + .26 * low + .1 * high
-
-
 def surf():
     for i, (low, high) in enumerate(noise_pair(24, 81)):
         phase = math.tau * i / (RATE * 24)
@@ -62,5 +53,4 @@ def door():
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     encode("door", door())
-    encode("engine", engine())
     encode("surf", surf())
