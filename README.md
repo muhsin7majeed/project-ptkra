@@ -11,7 +11,7 @@ godot --headless --editor --path . --import
 godot --path .
 ```
 
-Buy Kiri ’86 with a ₹600 prototype loan, then drive to the marked registration bay to unlock fares. Press **P** or **D-pad Down** to put your available earnings toward the loan. There is no interest or deadline. Purchase, registration, payments, and repayments save automatically. **Continue** starts from the Thottappally coast with your wallet and loan intact; an unfinished fare is dropped without payment. The career starts on the detailed stretch between the registration office and Thottappally Tea. For standalone Quickstep free drive, run `godot --path . res://scenes/world/north_alappuzha.tscn`.
+Buy Kiri ’86 with a ₹600 prototype loan, then drive to the marked registration bay to unlock fares. Press **Esc** or **Start** to pause and see every control. Press **P** or **D-pad Down** to put your available earnings toward the loan. There is no interest or deadline. Purchase, registration, payments, and repayments save automatically. **Continue** starts from the Thottappally coast with your wallet and loan intact; an unfinished fare is dropped without payment. The career starts on the detailed stretch between the registration office and Thottappally Tea. For standalone Quickstep free drive, run `godot --path . res://scenes/world/north_alappuzha.tscn`.
 
 ### Career clock and weather
 
@@ -25,7 +25,7 @@ Steer with **A/D**, the **arrow keys**, or the **left stick**. Accelerate with *
 
 Hold the **right mouse button** and move the mouse to look around. Release to face forward again. In Kiri ’86, press **C** or **click the right stick** to switch between chase and the driver's seat. Quickstep has chase view only.
 
-The northern loop starts on the Thottappally coast. Follow the road toward Pallana and over Kumarakodi Bridge, then turn back on the inland road at Karuvatta. The signed Kanakaalipalam local connector is an alternate way across the inland half and has a signed gravel dead end with a turnaround. For a fare, follow the map's pickup marker, stop inside the bay, and wait for boarding. The first career fare drops off on **Thottappally Lane**, a short side loop off the coastal road. For the fare from Pallana East to Thottappally NH66, take the Kanakaalipalam connector or continue via Karuvatta; the payout is the same. Stop in the marked drop-off bay to get paid once. The other job appears after a few seconds. Press **X** or the **right face button (B / Circle)** to skip a pickup or cancel an active fare. Earnings reset when you restart standalone free drive; the career wallet is saved. Road geometry and attribution are in `assets/maps/north_alappuzha/`.
+The northern loop starts on the Thottappally coast. Follow the road toward Pallana and over Kumarakodi Bridge, then turn back on the inland road at Karuvatta. The signed Kanakaalipalam local connector is an alternate way across the inland half and has a signed gravel dead end with a turnaround. For a fare, follow the map's pickup marker, stop inside the bay, and wait for boarding. The first career fare drops off on **Thottappally Lane**, a short side loop off the coastal road. For the fare from Pallana East to Thottappally NH66, take the Kanakaalipalam connector or continue via Karuvatta; the payout is the same. Stop in the marked drop-off bay to get paid once. The other job appears after a few seconds. In the career, each request shows its route and price first: press **E** or the **bottom face button (A / Cross)** to accept, or **X** or the **right face button (B / Circle)** to decline. The same decline button cancels an accepted fare. The round map points the way you are driving and marks the route. Press **F3** for the developer readout. Earnings reset when you restart standalone free drive; the career wallet is saved. Road geometry and attribution are in `assets/maps/north_alappuzha/`.
 
 Start the original fare scene with `godot --path . res://scenes/world/coast_road.tscn`. Pull into the marked bay by Coast Road Tea and stay stopped while the passenger walks up. If you pull away early, they wait for you to try again. Follow the road to Tide Point and stop in the marked beach bay to earn ₹120. Restart the scene to try the fare again; earnings are not saved yet.
 
@@ -52,6 +52,7 @@ godot --headless --path . --script tests/first_pickup_detail.gd
 godot --headless --path . --script tests/north_pocket_roads.gd
 godot --headless --path . --script tests/kanakaalipalam.gd
 godot --headless --path . --script tests/surroundings.gd
+godot --headless --path . --script tests/driving_hud.gd
 ```
 
 Quickstep's source and license are in `assets/vehicles/quickstep/`. Kiri ’86 is by Daniel Zhabotinsky, licensed under CC BY 4.0; see [`assets/vehicles/kiri86/SOURCE.md`](assets/vehicles/kiri86/SOURCE.md). The earlier car comparison page is a separate tool in `tools/model-review/`.

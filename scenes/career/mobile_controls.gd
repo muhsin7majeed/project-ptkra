@@ -16,6 +16,8 @@ func _ready() -> void:
 	key("drive_headlights", "Lights", PRESET_BOTTOM_LEFT, Rect2(204, -278, 136, 76))
 	key("drive_reset", "Reset", PRESET_BOTTOM_RIGHT, Rect2(-196, -316, 142, 76))
 	key("fare_switch", "Skip", PRESET_BOTTOM_RIGHT, Rect2(-354, -278, 144, 76))
+	key("fare_accept", "Accept", PRESET_BOTTOM_RIGHT, Rect2(-354, -370, 144, 76))
+	key("game_pause", "Pause", PRESET_BOTTOM_LEFT, Rect2(54, -372, 136, 76))
 	key("career_repay", "Repay", PRESET_BOTTOM_RIGHT, Rect2(-196, -410, 142, 76))
 
 
@@ -82,7 +84,7 @@ func release(index: int) -> void:
 
 
 func _notification(what: int) -> void:
-	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_EXIT_TREE]:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_PAUSED, NOTIFICATION_EXIT_TREE]:
 		for index in held.keys():
 			release(index)
 		if look_finger != -1:

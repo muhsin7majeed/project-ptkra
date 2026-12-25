@@ -102,6 +102,7 @@ func run() -> void:
 
 
 func board(fares: Node) -> void:
+	fares.accept_offer()
 	fares.advance(fares.trip.pickup_bay.origin, 0.0, 0.75)
 	fares.advance(fares.trip.pickup_bay.origin, 0.0, 5.0)
 
