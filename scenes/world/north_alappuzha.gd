@@ -274,8 +274,8 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 		var roadside_tint := Color.WHITE
 		if closed and not junction:
 			roadside_tint = Color("e4e0cf") if layout.kind[i] == 1 else Color.WHITE
-		var detail := pickup_surface_weight(i) if closed else 0.0
-		var next_detail := pickup_surface_weight(j) if closed else 0.0
+		var detail := road_surface_weight(i) if closed else 0.0
+		var next_detail := road_surface_weight(j) if closed else 0.0
 		var left_width_a := wi + (fare_extension(i) if closed else 0.0)
 		var left_width_b := wj + (fare_extension(j) if closed else 0.0)
 		var left_a := a - ai * left_width_a
@@ -288,6 +288,11 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 			var drop := Vector3.UP * 0.24
 			road_quad(shoulders, [left_a - ai * 0.9 - drop, left_a, left_b, left_b - bi * 0.9 - drop], Color.WHITE, detail, next_detail)
 			road_quad(shoulders, [right_a, right_a + ai * 0.9 - drop, right_b + bi * 0.9 - drop, right_b], Color.WHITE, detail, next_detail)
+		if career_mode and closed and absi(i - layout.bridges[0].index) <= 32:
+			for side: float in [-1.0, 1.0]:
+				var edge_a := a + side * ai * (wi - 0.34) + Vector3.UP * 0.013
+				var edge_b := b + side * bi * (wj - 0.34) + Vector3.UP * 0.013
+				quad(markings, edge_a - ai * 0.05, edge_a + ai * 0.05, edge_b + bi * 0.05, edge_b - bi * 0.05)
 		if closed and not junction and (layout.kind[i] != 1 or a.y > 0.8) and i % 5 == 2:
 			var rise := Vector3.UP * 0.013
 			quad(markings, a - ai * 0.06 + rise, a + ai * 0.06 + rise, b + bi * 0.06 + rise, b - bi * 0.06 + rise)
@@ -363,6 +368,13 @@ func branch_sign(points: PackedVector3Array, index: int, side: float, text: Stri
 	marker.add_child(label)
 
 
+func road_surface_weight(index: int) -> float:
+	if not career_mode:
+		return 0.0
+	var middle: int = layout.bridges[0].index
+	return smoothstep(10.0, 21.0, index) * (1.0 - smoothstep(middle + 26.0, middle + 38.0, index))
+
+
 func pickup_surface_weight(index: int) -> float:
 	return smoothstep(10.0, 21.0, index) * (1.0 - smoothstep(COAST_DETAIL_END - 12.0, COAST_DETAIL_END, index)) if career_mode else 0.0
 
@@ -412,6 +424,13 @@ func build_bridge_edges() -> void:
 	var posts: Array[Transform3D] = []
 	for bridge: Dictionary in layout.bridges:
 		var index: int = bridge.index
+		var centre: Vector3 = layout.ring[index]
+		var support_width: float = layout.widths[index] * 1.65
+		var pier := box_at(Vector3(centre.x, centre.y * 0.40 - 0.3, centre.z), Vector3(support_width, centre.y * 1.04, 1.4), rail_paint)
+		pier.rotation.y = yaw_at(index)
+		if career_mode and index == layout.bridges[0].index:
+			build_kumarakodi(index, ceili((float(bridge.half_span) + 36.0) / layout.spacing))
+			continue
 		var span := ceili((float(bridge.half_span) + 12.0) / layout.spacing)
 		for i in range(index - span, index + span):
 			var j := (i + 1) % layout.ring.size()
@@ -423,12 +442,59 @@ func build_bridge_edges() -> void:
 				quad(rails, a + Vector3.UP * 0.56, b + Vector3.UP * 0.56, b + Vector3.UP * 0.78, a + Vector3.UP * 0.78)
 				if i % 2 == 0:
 					posts.append(Transform3D(Basis.from_scale(Vector3(0.14, 0.79, 0.16)), a + Vector3.UP * 0.37))
-		var centre: Vector3 = layout.ring[index]
-		var support_width: float = layout.widths[index] * 1.65
-		var pier := box_at(Vector3(centre.x, centre.y * 0.40 - 0.3, centre.z), Vector3(support_width, centre.y * 1.04, 1.4), rail_paint)
-		pier.rotation.y = yaw_at(index)
 	finish(rails, "BridgeRails", 0.64)
 	batch(box, metal, posts)
+
+
+func build_kumarakodi(middle: int, span: int) -> void:
+	var concrete: Array[Transform3D] = []
+	var dark: Array[Transform3D] = []
+	var reflectors: Array[Transform3D] = []
+	var faces := PackedVector3Array()
+	for side: float in [-1.0, 1.0]:
+		var previous := Vector3.ZERO
+		for i in range(middle - span, middle + span + 1):
+			var across := layout.lateral(layout.ring, i, true)
+			var outward := across * side
+			var edge := layout.ring[i] + outward * (layout.widths[i] - 0.10)
+			var axis := Basis(across, Vector3.UP, across.cross(Vector3.UP))
+			var end := absi(i - middle) == span
+			if end or (i - middle) % 2 == 0:
+				var size := Vector3(0.32, 1.28, 0.42) if end else Vector3(0.24, 1.02, 0.23)
+				var post := edge + outward * size.x * 0.5
+				concrete.append(Transform3D(axis.scaled_local(size), post + Vector3.UP * size.y * 0.5))
+				var patch := Vector3(0.34, 0.18, 0.44) if end else Vector3(0.25, 0.09, 0.25)
+				reflectors.append(Transform3D(axis.scaled_local(patch), post + Vector3.UP * 0.76))
+				if end:
+					dark.append(Transform3D(axis.scaled_local(Vector3(0.33, 0.20, 0.43)), post + Vector3.UP * 1.0))
+			if i != middle - span:
+				var up := Vector3.UP * 1.02
+				faces.append_array([previous, edge, edge + up, previous, edge + up, previous + up])
+				var run := edge - previous
+				var basis := Basis(Vector3.UP.cross(run).normalized(), Vector3.UP, run * 1.01)
+				var centre := previous.lerp(edge, 0.5) + basis.x * side * 0.15
+				var kerb := Transform3D(basis.scaled_local(Vector3(0.30, 0.40, 1.0)), centre)
+				if (i - middle) % 2 == 0:
+					concrete.append(kerb)
+				else:
+					dark.append(kerb)
+				for height: float in [0.49, 0.94]:
+					concrete.append(Transform3D(basis.scaled_local(Vector3(0.16, 0.14, 1.0)), centre + Vector3.UP * height))
+			previous = edge
+	batch(box, paint(Color("d6cdb6")), concrete)
+	batch(box, paint(Color("393c39")), dark)
+	batch(box, paint(Color("ffb841"), true), reflectors)
+	var barrier := StaticBody3D.new()
+	barrier.name = "KumarakodiBarrier"
+	var collision := CollisionShape3D.new()
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	collision.shape = shape
+	barrier.add_child(collision)
+	add_child(barrier)
+	for direction: int in [-1, 1]:
+		add_sign(middle - direction * (span + 3), "KUMARAKODI\nBRIDGE", direction)
 
 
 func build_scenery() -> void:
@@ -508,7 +574,8 @@ func build_scenery() -> void:
 
 	add_sign(layout.junctions[0] + 30, "THOTTAPPALLY\nCoastal road")
 	add_sign(layout.junctions[1] - 12, "PALLANA / KUMARAKODI\nBridge ahead")
-	add_sign(layout.bridges[0].index - 12, "KUMARAKODI BRIDGE")
+	if not career_mode:
+		add_sign(layout.bridges[0].index - 12, "KUMARAKODI BRIDGE")
 	add_sign(layout.junctions[2] - 12, "KARUVATTA\nNH66 return")
 	for i: int in layout.connector_junctions:
 		add_sign(i - 9, "KANAKAALIPALAM\nLocal connector")
@@ -720,11 +787,16 @@ func build_house(site: Vector3, yaw: float, index: int) -> void:
 	house.add_child(base)
 
 
-func add_sign(index: int, text: String) -> void:
+func add_sign(index: int, text: String, bridge_direction := 0) -> void:
 	var marker := Node3D.new()
 	var across := layout.lateral(layout.ring, index, true)
 	marker.position = layout.ring[index] + across * (layout.widths[index] + 1.4)
 	marker.rotation.y = yaw_at(index) + PI
+	if bridge_direction != 0:
+		marker.position = layout.ring[index] + across * bridge_direction * (layout.widths[index] + 2.6)
+		marker.position.y = LAND_Y
+		if bridge_direction < 0:
+			marker.rotation.y = yaw_at(index)
 	add_child(marker)
 	var green := paint(Color("294f49"), true)
 	local_box(marker, Vector3(0.0, 0.97, 0.0), Vector3(0.1, 2.1, 0.1), paint(Color("6e7062")))

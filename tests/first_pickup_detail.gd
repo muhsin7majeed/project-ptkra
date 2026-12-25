@@ -50,7 +50,7 @@ func run() -> void:
 	bays.insert(2, world.bay_at(world.FARE_STOPS[1]))
 	for i in [175, 216, 330, 383, 455]:
 		check(world.pickup_surface_weight(i) > 0.95, "Missing continuous coastal texture at %d." % i)
-	check(world.pickup_surface_weight(world.layout.bridges[0].index) == 0.0, "Keep the bridge deck unchanged.")
+	check(world.pickup_surface_weight(world.layout.bridges[0].index) == 0.0, "Coastal planting must stop before the bridge.")
 	var clumps: Array[Transform3D] = world.pickup_grass_transforms()
 	check(clumps.size() == grass_count, "Grass placement changed between builds.")
 	var variants := {}
