@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scenes/world/coast_road.gd" id="1_coast"]
 [ext_resource type="PackedScene" path="res://scenes/vehicle/quickstep.tscn" id="2_car"]
@@ -6,8 +6,6 @@
 [ext_resource type="Shader" path="res://scenes/world/coast_water.gdshader" id="4_water"]
 [ext_resource type="Script" path="res://scenes/world/coast_audio.gd" id="5_audio"]
 [ext_resource type="AudioStream" path="res://assets/audio/coast/engine.ogg" id="6_engine"]
-[ext_resource type="AudioStream" path="res://assets/audio/coast/tire.ogg" id="7_tire"]
-[ext_resource type="AudioStream" path="res://assets/audio/coast/gravel.ogg" id="8_gravel"]
 [ext_resource type="AudioStream" path="res://assets/audio/coast/surf.ogg" id="9_surf"]
 [ext_resource type="Script" path="res://scenes/world/coast_fare.gd" id="10_fare"]
 
@@ -106,14 +104,6 @@ script = ExtResource("5_audio")
 stream = ExtResource("6_engine")
 volume_db = -18.0
 pitch_scale = 0.6
-
-[node name="Tire" type="AudioStreamPlayer" parent="Audio"]
-stream = ExtResource("7_tire")
-volume_db = -60.0
-
-[node name="Gravel" type="AudioStreamPlayer" parent="Audio"]
-stream = ExtResource("8_gravel")
-volume_db = -60.0
 
 [node name="Surf" type="AudioStreamPlayer" parent="Audio"]
 stream = ExtResource("9_surf")

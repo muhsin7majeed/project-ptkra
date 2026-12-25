@@ -1,11 +1,9 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scenes/world/north_alappuzha.gd" id="1_world"]
 [ext_resource type="Script" path="res://scenes/vehicle/chase_camera.gd" id="3_camera"]
 [ext_resource type="Script" path="res://scenes/world/coast_audio.gd" id="4_audio"]
 [ext_resource type="AudioStream" path="res://assets/audio/coast/engine.ogg" id="5_engine"]
-[ext_resource type="AudioStream" path="res://assets/audio/coast/tire.ogg" id="6_tire"]
-[ext_resource type="AudioStream" path="res://assets/audio/coast/gravel.ogg" id="7_gravel"]
 [ext_resource type="AudioStream" path="res://assets/audio/coast/surf.ogg" id="8_surf"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
@@ -88,14 +86,6 @@ script = ExtResource("4_audio")
 stream = ExtResource("5_engine")
 volume_db = -18.0
 pitch_scale = 0.6
-
-[node name="Tire" type="AudioStreamPlayer" parent="Audio"]
-stream = ExtResource("6_tire")
-volume_db = -60.0
-
-[node name="Gravel" type="AudioStreamPlayer" parent="Audio"]
-stream = ExtResource("7_gravel")
-volume_db = -60.0
 
 [node name="Surf" type="AudioStreamPlayer" parent="Audio"]
 stream = ExtResource("8_surf")

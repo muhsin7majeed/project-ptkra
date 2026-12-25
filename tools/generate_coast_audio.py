@@ -64,6 +64,3 @@ if __name__ == "__main__":
     encode("door", door())
     encode("engine", engine())
     encode("surf", surf())
-    encode("tire", (1.7 * low + 1.2 * high for low, high in noise_pair(6, 43)))
-    encode("gravel", (1.3 * low + 2.4 * high * (1.0 + .45 * math.sin(math.tau * 17 * i / RATE))
-                      for i, (low, high) in enumerate(noise_pair(6, 64))))
