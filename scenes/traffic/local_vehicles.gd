@@ -112,14 +112,6 @@ static func rickshaw() -> Node3D:
 	body.box(Vector3(0, 0.98, -0.92), Vector3(1.05, 0.55, 0.12), Color("6a2f2a"))
 	body.box(Vector3(0, 0.66, 0.3), Vector3(0.5, 0.1, 0.36), Color("3a3230"))
 	body.box(Vector3(0, 0.98, 0.72), Vector3(0.62, 0.04, 0.04), Color("777d80"))
-	# Driver in a khaki shirt.
-	var khaki := Color("b99a62")
-	body.box(Vector3(0, 1.0, 0.32), Vector3(0.38, 0.52, 0.22), khaki)
-	body.box(Vector3(0, 0.74, 0.52), Vector3(0.36, 0.14, 0.42), Color("4a4238"))
-	body.box(Vector3(0, 1.38, 0.34), Vector3(0.19, 0.23, 0.2), Color("7a5238"))
-	body.box(Vector3(0, 1.48, 0.32), Vector3(0.21, 0.08, 0.22), Color("16130f"))
-	for side: float in [-1.0, 1.0]:
-		body.box(Vector3(side * 0.24, 1.05, 0.52), Vector3(0.09, 0.09, 0.42), khaki)
 	root.add_child(body.build("body"))
 	var glass := Shape.new()
 	glass.face([Vector3(-0.52, 1.0, 1.05), Vector3(-0.52, 1.62, 0.79), Vector3(0.52, 1.62, 0.79), Vector3(0.52, 1.0, 1.05)], Color("b9d2dc"))

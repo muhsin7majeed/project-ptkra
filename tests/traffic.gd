@@ -41,6 +41,7 @@ func run() -> void:
 		var sides := {}
 		var slowest_bay := INF
 		var before := {}
+		var last := {}
 		for tick in 2700:
 			await physics_frame
 			crowd = maxi(crowd, traffic.vehicles.size())
@@ -49,6 +50,12 @@ func run() -> void:
 				if before.has(vehicle) and before[vehicle] > 0.0 and gap <= 0.0 and before[vehicle] < 10.0:
 					passes += 1
 				before[vehicle] = gap
+				# Steering, not sliding: the body points where it is going.
+				var moved: Vector3 = vehicle.body.global_position - last.get(vehicle, vehicle.body.global_position)
+				last[vehicle] = vehicle.body.global_position
+				if vehicle.passing and moved.length() > 0.02:
+					var slip := absf(moved.slide(Vector3.UP).signed_angle_to(vehicle.body.global_basis.z, Vector3.UP))
+					check(slip < 0.2, "A passing vehicle slides sideways by %.0f degrees." % rad_to_deg(slip))
 				kinds[roundi(vehicle.length)] = true
 				sides[vehicle.heading] = true
 				if item[0] == "bay" and absf(gap) < 6.0:
@@ -59,7 +66,7 @@ func run() -> void:
 				separate(traffic, item[0])
 			if failed:
 				break
-		check(crowd >= 8, "Too little traffic near %s: %d." % [item[0], crowd])
+		check(crowd >= (4 if layout.kind[i] == 1 else 8), "Too little traffic near %s: %d." % [item[0], crowd])
 		check(sides.size() == 2 and kinds.size() >= 2, "Traffic near %s needs both directions and mixed vehicles." % item[0])
 		check(passes >= 3, "Traffic stays stuck near a stopped taxi (%s): %d passes." % [item[0], passes])
 		check(car.position.distance_to(parked) < 0.6, "Traffic pushed the parked taxi (%s) by %.2f m." % [item[0], car.position.distance_to(parked)])

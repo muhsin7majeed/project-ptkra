@@ -8,6 +8,8 @@ const NEAR := 95.0
 const FAR := 260.0
 const BRAKING := 3.2
 const PATIENCE := 4.0
+const SWING := 11.0 # Metres of travel to move fully across.
+const ROOM := 8.0 # Gap kept behind a stopped taxi, enough to steer out.
 const CARS := [
 	["res://assets/vehicles/pack/hatchback.glb", 14.0], ["res://assets/vehicles/pack/sedan.glb", 15.0],
 	["res://assets/vehicles/pack/suv.glb", 15.0], ["res://assets/vehicles/pack/minivan.glb", 13.5],
@@ -25,6 +27,7 @@ class Vehicle:
 	var lane := 0.0 # 0 is beside the median, 1 is the kerb lane.
 	var shift := 0.0 # Sideways move while passing, 0 to 1.
 	var passing := false
+	var turning := 0.0
 	var blocked := 0.0
 	var length := 4.0
 	var width := 1.8
@@ -54,7 +57,7 @@ func setup(owner_world: Node3D) -> void:
 	player = world.get_node("Car")
 	rng.randomize()
 	locate_player()
-	for i in LIMIT:
+	for i in limit():
 		add_vehicle(45.0)
 
 
@@ -92,19 +95,20 @@ func sample(at: float) -> Dictionary:
 
 
 # Distance to the left of the vehicle's own direction, from the centre line.
-func lane_offset(vehicle: Vehicle, half: float) -> float:
+func lane_offset(vehicle: Vehicle, half: float, shift := -1.0) -> float:
+	shift = vehicle.shift if shift < 0.0 else shift
 	var narrow := half * 0.49
 	var wide := lerpf(2.75, 6.1, vehicle.lane)
 	var offset := lerpf(narrow, wide, smoothstep(4.2, 7.8, half))
-	if vehicle.shift > 0.0:
+	if shift > 0.0:
 		var other := -narrow if half < 6.0 else lerpf(6.1, 2.75, vehicle.lane)
-		offset = lerpf(offset, other, smoothstep(0.0, 1.0, vehicle.shift))
+		offset = lerpf(offset, other, smoothstep(0.0, 1.0, shift))
 	return offset
 
 
-func spot(vehicle: Vehicle, at: float) -> Vector3:
+func spot(vehicle: Vehicle, at: float, shift := -1.0) -> Vector3:
 	var here := sample(at)
-	return here.point + here.across * vehicle.heading * lane_offset(vehicle, here.half)
+	return here.point + here.across * vehicle.heading * lane_offset(vehicle, here.half, shift)
 
 
 # Metres from one sample to another in a direction of travel, the short way round.
@@ -151,8 +155,8 @@ func drive(vehicle: Vehicle, delta: float) -> void:
 		var forward: Vector3 = sample(player_at).across.cross(Vector3.UP) * vehicle.heading
 		var along := player.linear_velocity.dot(forward)
 		var gap := taxi - (vehicle.length + 4.3) * 0.5
-		target = minf(target, follow_speed(gap, maxf(0.0, along)))
-		vehicle.blocked = vehicle.blocked + delta if absf(along) < 1.0 and gap < 9.0 else 0.0
+		target = minf(target, follow_speed(gap - (ROOM - 2.8 if absf(along) < 1.0 and not vehicle.passing else 0.0), maxf(0.0, along)))
+		vehicle.blocked = vehicle.blocked + delta if absf(along) < 1.0 and gap < ROOM + 4.0 else 0.0
 		if vehicle.blocked > PATIENCE and not vehicle.passing and can_pass(vehicle, half):
 			vehicle.passing = true
 	else:
@@ -160,12 +164,14 @@ func drive(vehicle: Vehicle, delta: float) -> void:
 	if vehicle.passing:
 		# Swing out while still behind, then go past at a crawl.
 		var passed := taxi < -(vehicle.length + 4.3) * 0.5 - 1.5 or taxi > 40.0
-		vehicle.shift = move_toward(vehicle.shift, 0.0 if passed else 1.0, delta * 0.55)
+		vehicle.turning = -1.0 if passed else 1.0
+		vehicle.shift = clampf(vehicle.shift + vehicle.turning * vehicle.speed * delta / SWING, 0.0, 1.0)
 		target = minf(maxf(target, 1.4), 4.0)
 		if absf(taxi_side - mine) < clear - 0.3 and absf(taxi) < (vehicle.length + 4.3) * 0.5 + 0.7:
 			target = 0.0
 		if passed and vehicle.shift == 0.0:
 			vehicle.passing = false
+			vehicle.turning = 0.0
 	vehicle.braking = target < vehicle.speed - 0.4 or (target < 0.2 and vehicle.speed < 0.3)
 	vehicle.speed = move_toward(vehicle.speed, target, delta * (1.9 if target > vehicle.speed else 6.5))
 
@@ -188,8 +194,10 @@ func place(vehicle: Vehicle, delta: float) -> void:
 	vehicle.at = fposmod(vehicle.at + vehicle.speed * vehicle.heading * delta / layout.spacing, layout.ring.size())
 	var here := spot(vehicle, vehicle.at)
 	var reach: float = vehicle.length * 0.3 / layout.spacing
-	var nose := spot(vehicle, vehicle.at + vehicle.heading * reach)
-	var tail := spot(vehicle, vehicle.at - vehicle.heading * reach)
+	# The nose leads and the tail trails along the same curve, so it steers out.
+	var lead := vehicle.turning * vehicle.length * 0.3 / SWING
+	var nose := spot(vehicle, vehicle.at + vehicle.heading * reach, clampf(vehicle.shift + lead, 0.0, 1.0))
+	var tail := spot(vehicle, vehicle.at - vehicle.heading * reach, clampf(vehicle.shift - lead, 0.0, 1.0))
 	vehicle.body.global_transform = Transform3D(Basis.looking_at(tail - nose, Vector3.UP), here)
 	vehicle.spin = fposmod(vehicle.spin + vehicle.speed * delta / vehicle.radius, TAU)
 	for i in vehicle.wheels.size():
@@ -206,8 +214,13 @@ func recycle() -> void:
 		if vehicle.body.global_position.distance_to(player.global_position) > FAR + 25.0:
 			vehicle.body.queue_free()
 			vehicles.remove_at(i)
-	if vehicles.size() < LIMIT:
+	if vehicles.size() < limit():
 		add_vehicle(NEAR)
+
+
+# Kumarakodi Road is narrow and quiet; the highway is busy.
+func limit() -> int:
+	return 7 if layout.kind[posmod(roundi(player_at), layout.ring.size())] == 1 else LIMIT
 
 
 func add_vehicle(nearest: float) -> void:

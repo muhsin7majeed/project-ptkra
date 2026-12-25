@@ -51,6 +51,16 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	check(camera.position.x < -5.8 and absf(camera.position.z - 50) < 0.1, "Chase did not follow a reset.")
+	# Moving the mouse up looks up in both views: the chase camera drops to do it.
+	mouse_button(true)
+	var level := camera.position.y
+	camera.look_by(Vector2(0, -80))
+	await process_frame
+	await process_frame
+	check(camera.position.y < level - 0.3 and camera.global_basis.z.y < -0.01, "Mouse up must look up in chase view.")
+	camera.glance = Vector2.ZERO
+	mouse_button(false)
+	await process_frame
 	mouse_button(true)
 	move_mouse(500)
 	await process_frame

@@ -53,7 +53,7 @@ func look_by(motion: Vector2) -> void:
 		glance.y = clampf(glance.y, -0.6, 0.5)
 	else:
 		glance.x = wrapf(glance.x, -PI, PI)
-		glance.y = clampf(glance.y, -0.32, 1.05)
+		glance.y = clampf(glance.y, -1.05, 0.32)
 
 
 func _notification(what: int) -> void:
@@ -94,7 +94,7 @@ func update_chase(pose: Transform3D, delta: float) -> void:
 	last_position = pose.origin
 	heading = lerp_angle(heading, yaw, blend)
 	var focus := pose.origin + Vector3.UP * 1.25
-	var offset := Vector3(0, CHASE_HEIGHT, -CHASE_DISTANCE).rotated(Vector3.RIGHT, glance.y)
+	var offset := Vector3(0, CHASE_HEIGHT, -CHASE_DISTANCE).rotated(Vector3.RIGHT, -glance.y)
 	offset = offset.rotated(Vector3.UP, heading + glance.x)
 	sweep.transform = Transform3D(Basis.IDENTITY, focus)
 	sweep.motion = offset

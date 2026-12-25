@@ -104,13 +104,10 @@ func check_car(id: String) -> void:
 	check(gauges.speed_needle.rotation.z > idle + 0.05, "%s has a dead speedometer." % id)
 	Input.action_release(&"drive_accelerate")
 	Input.action_release(&"drive_left")
-	eye.set_rain(1.0)
 	eye.set_cockpit(true)
-	check(eye.rain_pane.visible, "%s shows no rain from the seat." % id)
 	check(eye.mirror.active, "%s has no working mirror." % id)
 	eye.set_cockpit(false)
 	check(not eye.mirror.active, "%s keeps rendering its mirror outside." % id)
-	check(not eye.rain_pane.visible, "%s keeps the rain pane outside." % id)
 	var press := InputEventAction.new()
 	press.action = &"drive_headlights"
 	press.pressed = true

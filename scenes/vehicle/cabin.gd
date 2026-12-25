@@ -18,10 +18,7 @@ var wheel_axis: Vector3
 var cabin := Node3D.new()
 var mirror := preload("res://scenes/vehicle/mirror.gd").new()
 var glass: MeshInstance3D
-var rain_pane := MeshInstance3D.new()
-var drops := ShaderMaterial.new()
 var cockpit := false
-var rain := 0.0
 
 
 func _ready() -> void:
@@ -43,13 +40,6 @@ func _ready() -> void:
 	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 	body.material_override = paint
 	build()
-	drops.shader = preload("res://scenes/vehicle/windshield_rain.gdshader")
-	rain_pane.mesh = glass.mesh
-	rain_pane.material_override = drops
-	rain_pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rain_pane.visible = false
-	add_child(rain_pane)
-	rain_pane.global_transform = glass.global_transform
 
 
 func part(label: String) -> MeshInstance3D:
@@ -180,14 +170,7 @@ func _physics_process(_delta: float) -> void:
 	wheel.basis = wheel_rest.rotated(wheel_axis, car.steering * STEERING_RATIO)
 
 
-func set_rain(amount: float) -> void:
-	rain = amount
-	rain_pane.visible = cockpit and rain > 0.0
-	drops.set_shader_parameter("intensity", rain)
-
-
 func set_cockpit(active: bool) -> void:
 	cockpit = active
 	glass.visible = not active
 	mirror.set_active(active)
-	set_rain(rain)

@@ -7,11 +7,8 @@ const PANEL := Vector3(-0.33, 0.843, 0.598)
 @onready var wheel := car.find_child("kiri86_Steering", true, false) as Node3D
 var wheel_rest: Basis
 var wheel_axis: Vector3
-var drops := ShaderMaterial.new()
-var rain_pane := MeshInstance3D.new()
 var cockpit := false
 var mirror := preload("res://scenes/vehicle/mirror.gd").new()
-var rain := 0.0
 
 
 func _ready() -> void:
@@ -36,31 +33,14 @@ func _ready() -> void:
 	var column := Vector3.FORWARD.rotated(Vector3.RIGHT, PI / 6.0)
 	wheel_axis = (wheel.get_parent_node_3d().global_basis.inverse() * car.global_basis * column).normalized()
 
-	var windshield := car.find_child("kiri86_Windshield", true, false)
-	var pane := windshield.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	drops.shader = preload("res://scenes/vehicle/windshield_rain.gdshader")
-	rain_pane.mesh = pane.mesh
-	rain_pane.material_override = drops
-	rain_pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rain_pane.visible = false
-	add_child(rain_pane)
-	rain_pane.global_transform = pane.global_transform
-
 
 func _physics_process(_delta: float) -> void:
 	wheel.basis = wheel_rest.rotated(wheel_axis, car.steering * STEERING_RATIO)
 
 
-func set_rain(amount: float) -> void:
-	rain = amount
-	rain_pane.visible = cockpit and rain > 0.0
-	drops.set_shader_parameter("intensity", rain)
-
-
 func set_cockpit(active: bool) -> void:
 	cockpit = active
 	mirror.set_active(active)
-	set_rain(rain)
 	for part in ["Windshield", "Glass_Driver", "Glass_Passenger", "Body_Glass"]:
 		var glass := get_parent().find_child("kiri86_" + part, true, false) as Node3D
 		glass.visible = not active

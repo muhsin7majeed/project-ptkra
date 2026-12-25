@@ -11,7 +11,6 @@ var road: ShaderMaterial
 var lane: StandardMaterial3D
 var dry_color: Color
 var dry_roughness: float
-var eye: Marker3D
 var rain := CPUParticles3D.new()
 var streaks := ShaderMaterial.new()
 
@@ -36,7 +35,6 @@ func _init(world: Node3D) -> void:
 	lane = world.get_node("CoastalPocketRoad").get_active_material(0)
 	dry_color = lane.albedo_color
 	dry_roughness = lane.roughness
-	eye = world.get_node_or_null("Car/DriverEye")
 	build_rain(world.get_node("Car"))
 	apply_time(17.0 * 3600.0)
 
@@ -71,8 +69,6 @@ func apply_time(seconds: float) -> void:
 	if rain.visible:
 		streaks.set_shader_parameter("car_position", rain.get_parent().global_position)
 		streaks.set_shader_parameter("intensity", shower)
-	if eye != null:
-		eye.set_rain(shower)
 	road.set_shader_parameter("wetness", wet)
 	lane.roughness = lerpf(dry_roughness, 0.36, wet)
 	lane.albedo_color = dry_color.lerp(dry_color.darkened(0.3), wet)

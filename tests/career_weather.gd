@@ -46,13 +46,9 @@ func run() -> void:
 		quit(1)
 		return
 	check(world.get_node("Car/Rain").visible and road.get_shader_parameter("wetness") > 0.9 and lane.roughness < dry, "Both asphalt roads should get wet in the shower.")
-	var eye := world.get_node("Car/DriverEye")
-	check(not eye.rain_pane.visible, "Chase should not draw cockpit droplets.")
-	eye.set_cockpit(true)
-	check(eye.rain_pane.visible, "Wet cockpit needs windshield droplets.")
 	var wet_density: float = weather.environment.fog_density
 	weather.apply_time(21.5 * 3600.0)
-	check(not eye.rain_pane.visible and not world.get_node("Car/Rain").visible and lane.roughness < dry, "Road should stay damp while the sky clears.")
+	check(not world.get_node("Car/Rain").visible and lane.roughness < dry, "Road should stay damp while the sky clears.")
 	weather.apply_time(17.0 * 3600.0)
 	check(is_equal_approx(lane.roughness, dry) and road.get_shader_parameter("wetness") == 0.0 and weather.environment.fog_density < wet_density, "Dry afternoon should restore dry surfaces and visibility.")
 	weather.apply_time(20.5 * 3600.0)

@@ -1,5 +1,7 @@
 # PTKR roadmap
 
+See [direction and open requests](direction.md) for the standing decisions and everything asked for so far.
+
 PTKR is a single-player taxi simulator about weighty driving and relaxed exploration. Start with a financed used car, drive it to registration, then take fares or explore on your own terms. Repaying the loan should give the work a purpose without making fares a grind. Free driving stays available after repayment.
 
 ## Playable now
@@ -17,7 +19,7 @@ Quickstep remains in standalone free drive.
 
 ## Visual target
 
-Concept images supplied on 2026-12-25 set the direction: a bright, slightly painterly Kerala with deep green roadsides, a yellow taxi, busy small towns, open water and a quiet, readable HUD. They are a mood target, not a map or a feature list. The [world guide](alappuzha-world.md#visual-target) compares each place with the current game.
+Concept images supplied on 2026-12-25 set the direction: a bright, slightly painterly tropical place with deep green roadsides, a yellow taxi, busy small towns, open water and a quiet, readable HUD. They are a mood target, not a map or a feature list. The [world guide](alappuzha-world.md#visual-target) compares each place with the current game.
 
 | Area | Target | Current gap |
 | --- | --- | --- |
@@ -33,12 +35,17 @@ Concept images supplied on 2026-12-25 set the direction: a bright, slightly pain
 
 Each step should leave a playable build. Compare it with the target from the driver's seat and chase view, and measure frame times on Iris Xe on mains power before moving on.
 
-1. **Bring the plain stretches up to the shop streets.** The roads between towns still repeat the same houses, trees and grass. Go through them one at a time: the coast from Thottappally to Pallana, Kumarakodi Bridge to Pallana East, Pallana East to Karuvatta, the Kanakaalipalam connector, and NH66 on both sides of Karuvatta. Give each its own character from the map, such as paddy views, temple and school frontages, tea stalls, boatyards, fuel stations and roadside markets. Vary house colours, walls and gates. Compare each with the target from the driver's seat.
-2. **Put people into the trips.** Add motorcycles, scooters and cyclists to the traffic. Add varied passengers waiting at shelters and shops, and a few people in towns. Add destinations and a short job list. Keep basic navigation free. Tune fares, car prices and repayment against real trip times so free driving stays rewarding.
-3. **Prepare the Windows build.** Finish the title screen and settings, check saves and recovery, test both input methods, profile representative drives, verify credits and play through an exported build. Use the acceptance criteria below to decide whether it ships.
+1. **Finish one square of the world properly.** Take about 400 m around Kumarakodi junction and bridge. Add its real lanes, dense layered planting, sourced buildings and props, worn road surfaces with a few potholes, and the new lighting and mood. Measure it on a phone as well as Iris Xe. This sets the look and the budget for everything after it.
+2. **Bring in the real road network.** Generate the mapped lanes inside the loop from the snapshot, with junctions, navigation and traffic that work on any road. Load the world in pieces around the player, because building it all at once is already slow. Let mapped building outlines and land use decide where houses, groves and fields go.
+3. **Spread the look across the map.** Work outward area by area, comparing each with aerial and street images. Replace the shops, vehicles and props built in code with sourced ones.
+4. **Make it sound alive.** Give each car its own engine. Add impacts with effects, tyre sounds by surface, traffic engines and horns, wind, rain, birds and water. This doesn't depend on the other steps, so parts can be done at any time.
+5. **Widen traffic and weather.** Add more sourced vehicles and light traffic on the lanes. Add rain that looks good from the driver's seat, then thunder and lightning.
+6. **Put people into the trips.** Only with detailed characters. Add destinations and a short job list. Keep basic navigation free. Tune fares, car prices and repayment against real trip times.
+7. **Prepare the releases.** Finish the title screen and settings, check saves and recovery, test every input method, profile representative drives, verify credits and play through exported builds. Use the acceptance criteria below to decide whether it ships.
 
 ## V1 acceptance
 
+- The game holds a steady frame rate on the agreed test phone as well as on the laptop.
 - From a fresh save, the player can choose a used car, register it, complete or cancel repeatable jobs, repay a loan, quit, and continue in a standalone Windows build. A trip can use an alternate route without losing pay, and at least one fare uses a pocket road. No duplicate payment or blocked future jobs after quitting mid-fare.
 - Chase and first-person cameras are usable for a full trip. Keyboard and physical gamepad both work, including menus, slow manoeuvres and reversing. Registration and repayment don't stop someone from taking a free drive.
 - Main roads visibly continue past the playable area, and every exit has a road block that keeps the car inside. Roads and water follow the mapped network.

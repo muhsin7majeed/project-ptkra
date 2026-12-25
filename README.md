@@ -17,7 +17,7 @@ Choose a car in the garage and buy it with a prototype loan, starting at ₹600 
 
 New careers and saves from before the clock update start at **17:00**. One real minute advances the clock by 12 minutes, even when the car is stopped. A full day takes two hours of play. The clock saves with career transactions, every 30 seconds while driving and on normal exit. Time stands still while the game is closed.
 
-Sunset is around **18:30**. Streetlights switch on near registration, Thottappally Tea and Thottappally Lane. Press **H / LB** for Kiri’s headlights. The first shower starts around **19:36**, about 13 minutes after a 17:00 start. Weather follows a repeating six-hour in-game cycle, so Continue restores the same conditions offline. Rain leaves drops on the windshield and darkens the asphalt, which dries gradually. Grip and braking are unchanged. Standalone scenes keep their fixed lighting.
+Sunset is around **18:30**. Streetlights switch on near registration, Thottappally Tea and Thottappally Lane. Press **H / LB** for Kiri’s headlights. The first shower starts around **19:36**, about 13 minutes after a 17:00 start. Weather follows a repeating six-hour in-game cycle, so Continue restores the same conditions offline. Rain darkens the asphalt, which dries gradually. Grip and braking are unchanged. Standalone scenes keep their fixed lighting.
 
 ### Driving
 
