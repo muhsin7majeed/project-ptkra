@@ -13,6 +13,14 @@ godot --path .
 
 Buy Kiri ’86 with a ₹600 prototype loan, then drive to the marked registration bay to unlock fares. Press **P** or **D-pad Down** to put your available earnings toward the loan. There is no interest or deadline. Purchase, registration, payments, and repayments save automatically. **Continue** starts from the Thottappally coast with your wallet and loan intact; an unfinished fare is dropped without payment. The career starts on the detailed stretch between the registration office and Thottappally Tea. For standalone Quickstep free drive, run `godot --path . res://scenes/world/north_alappuzha.tscn`.
 
+### Career clock and weather
+
+New careers and saves from before the clock update start at **17:00**. One real minute advances the clock by 12 minutes, even when the car is stopped. A full day takes two hours of play. The clock saves with career transactions, every 30 seconds while driving and on normal exit. Time stands still while the game is closed.
+
+Sunset is around **18:30**. Streetlights switch on near registration, Thottappally Tea and Thottappally Lane. Press **H / LB** for Kiri’s headlights. The first shower starts around **19:36**, about 13 minutes after a 17:00 start. Weather follows a repeating six-hour in-game cycle, so Continue restores the same conditions offline. Rain leaves drops on the windshield and darkens the asphalt, which dries gradually. Grip and braking are unchanged. Standalone scenes keep their fixed lighting.
+
+### Driving
+
 Steer with **A/D**, the **arrow keys**, or the **left stick**. Accelerate with **W / Up / right trigger**, and brake with **S / Down / left trigger**. Once stopped, release and press the brake again for reverse. Press **R** or the gamepad's **top face button (Y / Triangle)** to reset.
 
 Hold the **right mouse button** and move the mouse to look around. Release to face forward again. In Kiri ’86, press **C** or **click the right stick** to switch between chase and the driver's seat. Quickstep has chase view only.
@@ -29,6 +37,7 @@ After importing, run the checks for the scenes and the driving behavior:
 
 ```sh
 godot --headless --path . --script tests/vehicle_lab_smoke.gd
+godot --headless --path . --script tests/driving_audio.gd
 godot --headless --path . --script tests/driving_camera.gd
 godot --headless --path . --script tests/quickstep_drive.gd
 godot --headless --path . --fixed-fps 60 --frame-delay 1 --script tests/quickstep_performance.gd
@@ -38,6 +47,7 @@ godot --headless --path . --script tests/north_loop_smoke.gd
 godot --headless --path . --script tests/north_fares.gd
 godot --headless --path . --script tests/kiri86_drive.gd
 godot --headless --path . --script tests/career.gd
+godot --headless --path . --script tests/career_weather.gd
 godot --headless --path . --script tests/first_pickup_detail.gd
 godot --headless --path . --script tests/north_pocket_roads.gd
 ```
