@@ -56,7 +56,7 @@ v1 is an Android release on Google Play, with the app ID `com.ptkra.drive`. Work
 | 10. First drive | Short prompts for driving, pickup, petrol, phone and payments | A new player finishes a ride without help |
 | 11. Music and radio (built early, 2026-12-26) | Sourced tracks with clear rights, on a radio that can be switched off | Every track is credited. The owner still has to judge the tracks, and Malayalam or Indian music with clear rights would be welcome |
 | 12. An ending for v1 | The story ends when the player earns the Kiri ’86. They can then keep taking fares, buy the other cars, or just drive | Playable from start to end |
-| 13. Beta | Store file (AAB), signing key, a smaller download (the APK is 323 MB; check Google Play's size limit and split or shrink the assets), privacy policy, age rating, store text and pictures. Cheaper phones, long drives, heat | 12 testers for 14 days, if Google requires it for the account |
+| 13. Beta | Store file (AAB) from its own preset without `dev_tools`, signing key, a smaller download (the APK is 323 MB; check Google Play's size limit and split or shrink the assets), privacy policy, age rating, store text and pictures. Cheaper phones, long drives, heat | 12 testers for 14 days, if Google requires it for the account |
 | 14. v1 | Fix what the beta finds, then release | |
 
 Light and rain moved ahead of the first-drive prompts on 2026-12-26, because the owner wants drives to be beautiful and testers will judge the first evening. Every step must keep 60 fps on the hot laptop; `tools/run_checks.sh` can't see that, so measure it.
@@ -70,8 +70,8 @@ Fixed notes are removed from here once the owner is happy with them.
 | Typing M in the licence name opened the map | Fixed 2026-12-26. Keys only work on the screen that is showing |
 | Screens change too suddenly, and cars drop onto the ground | Built 2026-12-26, owner to judge. The screen dims while the scene changes, and the camera glides in behind the car |
 | Show off a new car after buying it | Built 2026-12-26, owner to judge. The camera walks round it, then moves to the road |
-| Menu sounds are harsh, like hit marks | Four soft sets, under Settings, Sound. **Owner to pick one** |
-| Sound levels are not right | A sound desk (F4, or Settings, Sound while driving) with a slider for each sound. **Owner to send the copied numbers**; they go into `scenes/career/sound_mix.gd` |
+| Menu sounds are harsh, like hit marks | Done 2026-12-26: the owner chose wood |
+| Sound levels are not right | The owner's levels from the sound desk are in `scenes/career/sound_mix.gd`, 2026-12-26. The desk stays for development builds only (custom feature `dev_tools`). Music and effects have separate volumes |
 | Radio with several styles, calm by default | Built 2026-12-26: six stations, N to change. Owner to judge the tracks |
 | Take "X to go back" off the test drive | Moved to the pause menu, 2026-12-26 |
 | Map label on the driving screen | Moved to the big map, title and credits, 2026-12-26. OpenStreetMap allows this for games |

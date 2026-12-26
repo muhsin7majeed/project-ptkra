@@ -76,9 +76,7 @@ To try Kiri ’86, open `scenes/test/kiri86_speed_strip.tscn` and press **F6**, 
 
 Settings has pages for picture, sound and driving, kept in `settings.cfg`, apart from the career.
 
-Press **N** or **RB / R1** for the next radio station. Press **F4** for the sound desk, which sets every sound on its own while you drive; **Copy numbers** puts the changes on the clipboard.
-
- Starting a new career renames the old one to `career.cfg.old`.
+Press **N** or **RB / R1** for the next radio station. Starting a new career renames the old one to `career.cfg.old`.
 
 To export, install the Godot 4.7.2 templates, then run:
 
@@ -87,6 +85,10 @@ mkdir -p .scratch/release/windows .scratch/release/linux
 godot --headless --path . --export-release "Windows Desktop"
 godot --headless --path . --export-release "Linux"
 ```
+
+### Sound desk
+
+When the game runs from Godot, **F4** opens a slider for every sound while you drive, and **Copy numbers** puts the changes on the clipboard. The game's own levels are in `scenes/career/sound_mix.gd`. Exports only have the desk if their preset lists the custom feature `dev_tools`, as Android Preview does. A store build must not.
 
 ### Checks
 

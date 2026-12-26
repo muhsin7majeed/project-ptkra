@@ -33,11 +33,20 @@ func run() -> void:
 	title.settings.controls.world.value = 0.0
 	check(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"World")), "Volume at zero must be silent.")
 	title.settings.controls.flashes.button_pressed = false
-	# Every set of menu sounds and every station must be complete.
-	var Sounds := preload("res://scenes/career/menu_sounds.gd")
-	for theme: String in Sounds.THEMES:
-		for kind: String in Sounds.KINDS:
-			check(theme == "off" or ResourceLoader.exists("res://assets/audio/ui/%s/%s.ogg" % [theme, kind]), "%s has no %s sound." % [theme, kind])
+	# Music stays apart from the effects.
+	title.settings.controls.effects.value = 0.0
+	var fx := AudioServer.get_bus_index(&"Effects")
+	check(AudioServer.is_bus_mute(fx) and not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Music")) and AudioServer.get_bus_send(AudioServer.get_bus_index(&"Music")) == &"Master", "Turning effects off must leave the music.")
+	for part in [&"Vehicles", &"Traffic", &"World"]:
+		check(AudioServer.get_bus_send(AudioServer.get_bus_index(part)) == &"Effects" and AudioServer.get_bus_index(part) > fx, "%s must go through the effects." % part)
+	title.settings.controls.effects.value = 1.0
+	# The sound desk is for development: only preview exports may have it.
+	var presets := ConfigFile.new()
+	presets.load("res://export_presets.cfg")
+	for section in presets.get_sections():
+		if presets.has_section_key(section, "name"):
+			check("Preview" in str(presets.get_value(section, "name")) or not "dev_tools" in str(presets.get_value(section, "custom_features", "")), "%s would ship the sound desk." % presets.get_value(section, "name"))
+	# Every station must be complete.
 	var radio: Node = career.radio
 	check(radio.station == "calm" and radio.player.stream != null, "The radio must start on the calm station.")
 	for station: Dictionary in radio.stations:

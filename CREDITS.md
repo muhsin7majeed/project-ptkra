@@ -125,12 +125,8 @@ Hill heights: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/),
 | [Highway drive interior](https://freesound.org/s/521766/) | gecop | CC0 |
 | [tire-squeal](https://freesound.org/s/850041/) | JeffPearson | CC0 |
 | [Punching rubber tire](https://freesound.org/s/445781/) | DDT197 | CC0 |
-| [Kalimba A3.wav](https://freesound.org/s/441136/) | nemaavla | CC0 |
 | [Woodblock-soft.wav](https://freesound.org/s/692828/) | hollandm | CC0 |
 | [Tiny_Soft_Lay_Down_Wood_Table_12.wav](https://freesound.org/s/551921/) | Joao_Janz | CC0 |
-| [Turned page](https://freesound.org/s/667180/) | MBPL | CC0 |
-| [Book_Page_Turn_08](https://freesound.org/s/699337/) | Valenspire | CC0 |
-| [PaperSlide.wav](https://freesound.org/s/464302/) | eyesonlegs | CC0 |
 | [radio_tuning.wav](https://freesound.org/s/185905/) | Eirikr | CC0 |
 | [Phone Ringtone](https://freesound.org/s/539661/) | jhyland | CC0 |
 | [Metal Impact Sounds](https://opengameart.org/content/metal-impact-sounds) | BMacZero | CC0 |

@@ -15,12 +15,12 @@ const PAGES := {
 	],
 	"Sound": [
 		["Overall volume", "master", "slider"],
+		["Music", "music", "slider"],
+		["All effects", "effects", "slider"],
 		["My car", "vehicles", "slider"],
 		["Traffic", "traffic", "slider"],
 		["Nature and weather", "world", "slider"],
-		["Radio", "music", "slider"],
 		["Menus", "menu", "slider"],
-		["Menu sounds", "chimes", "chimes"],
 	],
 	"Driving": [
 		["Steer with", "steer", "steer"],
@@ -124,16 +124,11 @@ func turn_to(title: String) -> void:
 		pages[each].visible = each == title
 		tabs[each].set_pressed_no_signal(each == title)
 		Style.segment(tabs[each], each == title)
-	# Only on the road, where there is something to hear.
+	# Only in development builds and on the road, where there is something to hear.
 	desk.visible = title == "Sound" and not desk_requested.get_connections().is_empty()
 
 
 func make(key: String, kind: String) -> Control:
-	if kind == "chimes":
-		var Sounds := preload("res://scenes/career/menu_sounds.gd")
-		return Answers.new(Sounds.THEMES.keys(), Sounds.THEMES.values(), func(id: String) -> void:
-			Settings.change(key, id, get_tree())
-			Sounds.try_out())
 	if kind in ["choice", "steer"]:
 		var options: Array = Settings.QUALITY.keys() if kind == "choice" else Settings.STEERING.keys()
 		var names: Array = options.map(func(id: String) -> String: return Settings.QUALITY[id].name if kind == "choice" else Settings.STEERING[id])

@@ -11,10 +11,12 @@ const DEFAULTS := {
 	"quality": "high", "fullscreen": true, "vsync": true,
 	"master": 1.0, "vehicles": 1.0, "traffic": 1.0, "world": 1.0, "menu": 1.0,
 	"look": 1.0, "shake": true, "flashes": true, "steer": "buttons", "tilt": 1.0,
-	"music": 0.8, "station": "calm", "chimes": "air",
+	"music": 0.8, "station": "calm", "effects": 1.0,
 }
 const STEERING := {"buttons": "Buttons", "wheel": "Wheel", "tilt": "Tilt"}
-const BUSES := {"master": &"Master", "vehicles": &"Vehicles", "traffic": &"Traffic", "world": &"World", "menu": &"Menu", "music": &"Music"}
+const BUSES := {"master": &"Master", "effects": &"Effects", "vehicles": &"Vehicles", "traffic": &"Traffic", "world": &"World", "menu": &"Menu", "music": &"Music"}
+# Everything in the world goes through Effects, apart from music and menus.
+const PARENTS := {&"Vehicles": &"Effects", &"Traffic": &"Effects", &"World": &"Effects"}
 const FILE := "user://settings.cfg"
 
 static var path := FILE
@@ -64,11 +66,20 @@ static func change(key: String, value: Variant, tree: SceneTree) -> void:
 
 static func bus(label: StringName, into := &"Master") -> int:
 	var index := AudioServer.get_bus_index(label)
-	if index < 0:
-		index = AudioServer.bus_count
-		AudioServer.add_bus(index)
-		AudioServer.set_bus_name(index, label)
-		AudioServer.set_bus_send(index, into)
+	if index >= 0:
+		return index
+	if PARENTS.has(label):
+		into = PARENTS[label]
+		bus(into) # A bus can only send to one made before it.
+	index = AudioServer.bus_count
+	AudioServer.add_bus(index)
+	AudioServer.set_bus_name(index, label)
+	AudioServer.set_bus_send(index, into)
+	if label == &"Effects":
+		# Horn, engine and road together must not distort.
+		var limiter := AudioEffectHardLimiter.new()
+		limiter.ceiling_db = -1.5
+		AudioServer.add_bus_effect(index, limiter)
 	return index
 
 

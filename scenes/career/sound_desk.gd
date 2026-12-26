@@ -1,6 +1,7 @@
 extends PanelContainer
 
-# A slider for every kind of sound, used while the game goes on. "Copy numbers"
+# A slider for every kind of sound but music, used while the game goes on. Only in
+# development builds, see Mix.has_desk(). "Copy numbers"
 # puts the changes on the clipboard, to be sent to whoever sets the levels.
 const Style := preload("res://scenes/career/style.gd")
 const Mix := preload("res://scenes/career/sound_mix.gd")
@@ -18,7 +19,7 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 6)
 	add_child(column)
 	column.add_child(Style.text("Sound desk", 34, Style.WHITE, 700, 80))
-	var hint := Style.text("Drive around and set each sound by ear. Solo plays one alone. 0 is how the game ships.", 17, Style.SOFT, 400)
+	var hint := Style.text("Drive around and set each sound by ear. Solo plays one alone. “Reset all” brings back the game’s own levels.", 17, Style.SOFT, 400)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(hint)
 	var scroll := ScrollContainer.new()
@@ -51,8 +52,8 @@ func row(kind: String) -> HBoxContainer:
 	line.add_child(label)
 	var slider := HSlider.new()
 	Style.dress_slider(slider)
-	slider.min_value = -24.0
-	slider.max_value = 12.0
+	slider.min_value = Mix.LOWEST
+	slider.max_value = Mix.HIGHEST
 	slider.step = 1.0
 	slider.value = Mix.at_rest(kind)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL

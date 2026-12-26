@@ -106,7 +106,7 @@ func swap(stream: AudioStream) -> void:
 func _process(delta: float) -> void:
 	level = move_toward(level, 1.0, delta / TURN)
 	quiet = move_toward(quiet, 0.0, delta * 9.0)
-	var loud := USUAL + Mix.at("radio") + quiet
+	var loud := USUAL + quiet if Mix.solo == "" else -80.0 # The desk plays one sound alone.
 	player.volume_db = loud + linear_to_db(maxf(level, 0.001))
 	if leaving.playing:
 		leaving.volume_db = loud + linear_to_db(maxf(1.0 - level, 0.001))

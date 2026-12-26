@@ -185,12 +185,13 @@ func build_hud() -> void:
 	hud.pause.test_ended.connect(func() -> void:
 		hud.pause.toggle()
 		curtain.through(end_test))
-	desk = preload("res://scenes/career/sound_desk.gd").new()
-	hud.add_child(desk)
-	hud.pause.settings.desk_requested.connect(func() -> void:
-		hud.pause.settings.close()
-		hud.pause.toggle()
-		desk.show())
+	if Mix.has_desk():
+		desk = preload("res://scenes/career/sound_desk.gd").new()
+		hud.add_child(desk)
+		hud.pause.settings.desk_requested.connect(func() -> void:
+			hud.pause.settings.close()
+			hud.pause.toggle()
+			desk.show())
 	clock = hud.clock
 	report = preload("res://scenes/career/day_report.gd").new()
 	hud.add_child(report)
@@ -618,7 +619,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"radio_next"):
 		radio.turn_dial()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"sound_desk"):
+	elif event.is_action_pressed(&"sound_desk") and desk != null:
 		if desk.visible:
 			desk.close()
 		else:
