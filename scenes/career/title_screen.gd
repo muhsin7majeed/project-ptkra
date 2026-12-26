@@ -49,14 +49,14 @@ func _ready() -> void:
 	column.grow_vertical = Control.GROW_DIRECTION_BOTH
 	column.offset_left = -404.0
 	column.offset_right = -84.0
-	var word: Label = Hud.label(84, Hud.GOLD)
-	word.text = "PTKRA"
-	column.add_child(word)
-	var line: Label = Hud.label(19, Hud.INK)
-	line.text = "A taxi on the coast road"
-	column.add_child(line)
+	var logo := TextureRect.new()
+	logo.texture = preload("res://assets/title/logo.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size.y = 268.0
+	column.add_child(logo)
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 18.0
+	gap.custom_minimum_size.y = 2.0
 	column.add_child(gap)
 	Page.button(column, drive, "Continue", drive_requested.emit)
 	Page.button(column, garage, "Garage", garage_requested.emit)

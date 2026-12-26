@@ -52,19 +52,21 @@ func run() -> void:
 		world.get_node("Car").freeze = true
 		world.get_node("Car").position = fares.bays[0].origin
 		fares.look_around()
-		fares.update_status(Vector3.ZERO)
+		await process_frame
 		await process_frame
 		check(pad.get_node("fare_accept").visible, "Touch needs an Accept button.")
 		tap(pad, "fare_accept")
+		pad.refresh()
 		check(world.get_node("TaxiFares").accepted and not pad.get_node("fare_accept").visible, "Accept must take the fare once.")
 		tap(pad, "fare_switch")
+		pad.refresh()
 		check(not fares.accepted, "Cancel must end the trip.")
 		tap(pad, "game_pause")
 		check(paused, "Pause must work by touch.")
 		career.hud.pause.toggle()
 		check(not paused and not pad.get_node("game_pause").button_pressed, "Pause button must not stick.")
-		tap(pad, "career_repay")
-		check(career.phone.visible and career.phone.page == "Bank", "Repay must open the bank.")
+		tap(pad, "open_phone")
+		check(career.phone.visible and career.phone.page == "Bank", "The phone must open at the bank.")
 		career.phone.toggle()
 	career.free()
 	Start.clean(PATH)

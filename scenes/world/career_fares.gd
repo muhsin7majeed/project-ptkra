@@ -385,13 +385,8 @@ func card() -> Dictionary:
 	return {"heading": heading, "left": job.left, "hint": {"easy": "In no hurry", "hurry": "In a hurry", "careful": "Wants a gentle ride", "visitor": "Seeing the sights"}[job.mood]}
 
 
-# Text for the developer readout, and which touch buttons show.
+# Text for the developer readout.
 func update_status(where: Vector3) -> void:
-	var switch := status.get_node_or_null("../Touch/fare_switch") as Button
-	if switch:
-		switch.visible = waiting_for_answer() or (accepted and trip.stage != Fare.Stage.COMPLETE)
-		switch.text = "Cancel" if accepted else "Decline"
-		status.get_node("../Touch/fare_accept").visible = waiting_for_answer()
 	if offer < 0:
 		status.text = "No request · session ₹%d" % balance
 		return

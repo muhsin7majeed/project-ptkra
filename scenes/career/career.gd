@@ -232,6 +232,8 @@ func park_away(away: bool) -> void:
 	car.freeze = away
 	car.visible = not away
 	hud.visible = not away
+	if touch:
+		touch.visible = not away
 	world.get_node("Audio").process_mode = Node.PROCESS_MODE_DISABLED if away else Node.PROCESS_MODE_INHERIT
 	var engine: AudioStreamPlayer = world.get_node("Audio/Engine")
 	engine.stream_paused = away
@@ -378,13 +380,10 @@ func close_world() -> void:
 # --- Driving ---------------------------------------------------------------
 
 func enable_touch() -> void:
-	# Phones have far more pixels than detail needs; the HUD stays sharp.
-	if OS.has_feature("android"):
-		get_viewport().scaling_3d_scale = 0.8
 	touch = preload("res://scenes/career/mobile_controls.gd").new()
 	touch.name = "Touch"
 	world.get_node("HUD").add_child(touch)
-	touch.get_node("fare_accept").hide()
+	touch.hud = hud
 	hud.use_touch()
 	update_ledger()
 
@@ -567,8 +566,5 @@ func update_ledger(notice := "") -> void:
 	if hud == null:
 		return
 	hud.set_money(profile.balance, profile.daily_payment(), profile.owes())
-	if touch:
-		touch.get_node("fare_switch").visible = profile.has_car() and profile.car().registered
-		touch.get_node("career_repay").visible = profile.owes() > 0
 	if not notice.is_empty():
 		hud.say(notice)

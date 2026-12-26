@@ -26,6 +26,8 @@ static func locked() -> bool:
 
 static func restore() -> void:
 	values = DEFAULTS.duplicate()
+	if OS.has_feature("android"):
+		values.quality = "medium"
 	if not OS.has_feature("template"):
 		values.fullscreen = false
 	if locked():
@@ -79,7 +81,10 @@ static func apply(tree: SceneTree) -> void:
 	var level: Dictionary = QUALITY[values.quality]
 	RenderingServer.global_shader_parameter_set(&"plant_reach", level.plants)
 	RenderingServer.directional_shadow_atlas_set_size(level.atlas, true)
-	if not OS.has_feature("android"):
+	if OS.has_feature("android"):
+		# Phones have far more pixels than detail needs; the HUD stays sharp.
+		tree.root.scaling_3d_scale = level.scale * 0.86
+	else:
 		tree.root.scaling_3d_scale = level.scale
 		tree.root.msaa_3d = level.msaa
 	if DisplayServer.get_name() != "headless" and not OS.has_feature("android"):

@@ -2,6 +2,8 @@ extends Control
 
 var held := {}
 var look_finger := -1
+var hud: Control # Set by the career.
+@onready var world := get_node("../..")
 @onready var camera = get_node("../../Camera")
 
 
@@ -12,13 +14,35 @@ func _ready() -> void:
 	key("drive_right", "▶", PRESET_BOTTOM_LEFT, Rect2(204, -184, 136, 130))
 	key("drive_brake", "BRAKE\nREV", PRESET_BOTTOM_RIGHT, Rect2(-354, -184, 144, 130))
 	key("drive_accelerate", "GAS", PRESET_BOTTOM_RIGHT, Rect2(-196, -222, 142, 168))
-	key("drive_camera", "View", PRESET_BOTTOM_LEFT, Rect2(54, -278, 136, 76))
-	key("drive_headlights", "Lights", PRESET_BOTTOM_LEFT, Rect2(204, -278, 136, 76))
+	key("signal_left", "⟵", PRESET_BOTTOM_LEFT, Rect2(54, -262, 136, 64))
+	key("signal_right", "⟶", PRESET_BOTTOM_LEFT, Rect2(204, -262, 136, 64))
+	key("drive_camera", "View", PRESET_BOTTOM_LEFT, Rect2(54, -340, 136, 64))
+	key("drive_headlights", "Lights", PRESET_BOTTOM_LEFT, Rect2(204, -340, 136, 64))
+	key("game_pause", "Pause", PRESET_BOTTOM_LEFT, Rect2(54, -418, 136, 64))
+	key("open_phone", "Phone", PRESET_BOTTOM_LEFT, Rect2(204, -418, 136, 64))
+	key("fare_accept", "Accept", PRESET_BOTTOM_RIGHT, Rect2(-354, -376, 144, 80))
+	key("fare_switch", "Skip", PRESET_BOTTOM_RIGHT, Rect2(-354, -282, 144, 80))
 	key("drive_reset", "Reset", PRESET_BOTTOM_RIGHT, Rect2(-196, -316, 142, 76))
-	key("fare_switch", "Skip", PRESET_BOTTOM_RIGHT, Rect2(-354, -278, 144, 76))
-	key("fare_accept", "Accept", PRESET_BOTTOM_RIGHT, Rect2(-354, -370, 144, 76))
-	key("game_pause", "Pause", PRESET_BOTTOM_LEFT, Rect2(54, -372, 136, 76))
-	key("career_repay", "Repay", PRESET_BOTTOM_RIGHT, Rect2(-196, -410, 142, 76))
+	refresh()
+
+
+func _process(_delta: float) -> void:
+	refresh()
+
+
+# The two answer keys follow what they would do now.
+func refresh() -> void:
+	var fares := world.get_node_or_null("TaxiFares")
+	var asked: bool = fares != null and fares.waiting_for_answer()
+	var riding: bool = fares != null and fares.accepted and fares.trip.stage < 2
+	var trying: bool = hud != null and hud.testing != ""
+	var offered: bool = hud != null and not hud.action.is_empty()
+	var accept := get_node("fare_accept") as Button
+	accept.visible = asked or offered
+	accept.text = "OK" if offered else "Accept"
+	var switch := get_node("fare_switch") as Button
+	switch.visible = asked or riding or trying
+	switch.text = "Finish" if trying else ("Cancel" if riding else "Decline")
 
 
 func key(action: String, title: String, anchor: LayoutPreset, rect: Rect2) -> void:

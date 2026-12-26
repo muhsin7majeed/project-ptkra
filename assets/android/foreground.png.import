@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://nmwp50cfhdsc"
-path="res://.godot/imported/preview.png-6bc2b9d656e66caa9189d4c10025365a.ctex"
+uid="uid://dl302s1fk1yrs"
+path="res://.godot/imported/foreground.png-543d4b4425b43f413ccc3fd1aa7eaae0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/android/preview.png"
-dest_files=["res://.godot/imported/preview.png-6bc2b9d656e66caa9189d4c10025365a.ctex"]
+source_file="res://assets/android/foreground.png"
+dest_files=["res://.godot/imported/foreground.png-543d4b4425b43f413ccc3fd1aa7eaae0.ctex"]
 
 [params]
 
