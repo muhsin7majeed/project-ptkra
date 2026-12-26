@@ -2,7 +2,7 @@ extends Node
 
 # Drives a camera round set stretches and prints frame times. It never reads or
 # writes a career save. Results go to the log, so it also works on a phone:
-# adb shell am start -n org.ptkr.preview/com.godot.game.GodotApp \
+# adb shell am start -n com.ptkra.drive/com.godot.game.GodotApp \
 #   --esa command_line_params res://scenes/test/benchmark.tscn
 const FRAMES := 420
 

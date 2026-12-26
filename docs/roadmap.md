@@ -47,14 +47,29 @@ Milestones 1 to 5, approved on 2026-12-26, are built:
 4. **Work and people.** Roadside passengers, phone, regulars, ride app and petrol.
 5. **Home area finished.** Highway works, boards, road signs, petrol pumps and landmarks.
 
-**Next: the owner's play-through**, then a decision on new areas:
+### Road to v1
 
-- **South coast:** Thrikkunnappuzha, Pathiyankara and Azheekal, with the taxi stand, hired drivers and the Kiri ’86.
-- **Hills:** Vagamon as a second map or an update. The test road showed that the look, the speed and the driving all work. It needs a way to travel there, traffic, fares and weather.
+Agreed direction, 2026-12-26: v1 is an Android release on Google Play. The app ID is `com.ptkra.drive`. Work through these one at a time, with the owner playing after each. The causes were measured on 2026-12-26 from the owner's second play-through.
 
-Before a public release: a start on a real Windows machine, timing on the RTX 3060 Ti, and a store page. Wipers, music, more traffic models, more kinds of people, people in towns and riders on two-wheelers are wanted but not placed yet.
+| Step | What | Cause found | Done when |
+| --- | --- | --- | --- |
+| 1. Solid ground | Test yard, ramp, forecourts and landmark paving | Built facing down, so cars sink through and drive on the grass below | Wheels touch the paving everywhere, the ramp can be driven, and a check looks at what is touched, not only that something is |
+| 2. Traffic that steers | Cars, buses and lane traffic follow their front wheels, lean a little and turn their front wheels | Vehicles pivot about their middle along straight 2.2 m pieces. Rear wheels slide sideways at up to 1.6 m/s, and front wheels never turn | Rear wheels slide under 0.1 m/s, no sudden turns |
+| 3. Camera and steering feel | Chase camera with a little lag, look-ahead into bends, wider view with speed and slight body movement. Smoother keyboard and touch steering | The camera is fixed exactly 6.56 m behind and copies every turn. Roads are perfectly flat, so nothing moves on its springs | The owner likes it. Offer near, far and fixed cameras |
+| 4. Pop-in and the intro | Fade plants, homes and shadows in. Rebuild the intro as five still or slowly drifting shots with wind, waves and birds | Plants swap models in one frame at 18 to 54 m. The intro camera flies at 100 to 140 km/h, and up to 20% of its frames are uneven, because it is moved outside the smoothing | No visible swaps at 60 km/h, even motion in every shot |
+| 5. Sound balance | One loudness plan: engine first, then traffic, then nature. Separate sliders for each | At a standstill birds are as loud as the engine. Near the sea the surf is about 10 dB louder | Measured levels follow the plan, and the owner approves by ear |
+| 6. Interface | One new style for buttons, cards, the phone, showroom and touch keys, with icons and larger text. Player portraits to choose from on the licence. Steering by buttons, wheel or tilt | Default engine buttons, small text on phones, initials instead of a face | The owner approves a sample screen before the rest is built |
+| 7. First drive | Short prompts for driving, pickup, petrol, phone and payments | Nothing explains them | A new player finishes a ride without help |
+| 8. Music and radio | Sourced tracks with clear rights, on a radio that can be switched off | Silent apart from effects | Every track is credited |
+| 9. An ending for v1 | The uncle's story needs a satisfying stop on the home map | It ends with "a later version" | Owner to choose: earn the Kiri ’86 at home, or open a small stand at Thottappally |
+| 10. Beta | Store file (AAB), signing key, privacy policy, age rating, store text and pictures. Cheaper phones, long drives, heat | Only an S23 has been tested | 12 testers for 14 days, if Google requires it for the account |
+| 11. v1 | Fix what the beta finds, then release | | |
 
-**On hold: phones.** The owner chose on 2026-12-25 to finish the desktop game first. Work on the look and content first. The S23 long-drive test, phone quality levels and the mid-range target are written up in the [performance plan](direction.md#performance-plan). Keep the Android build working, but don't spend time on it until the owner asks.
+Steps 1 to 5 come first because they affect every minute of play, and testers would report nothing else.
+
+**After v1:** the south coast (Thrikkunnappuzha, Pathiyankara, Azheekal) with the stand and hired drivers, then Vagamon. Wipers, more traffic models, more kinds of people, riders on two-wheelers and people in towns are wanted but not placed. The Windows and Linux builds stay working, but Android comes first.
+
+**Phones are no longer on hold.** Targets: a steady 60 fps on phones like the S23 and at least 30 on mid-range ones. Notes are in [saving time on phones](direction.md#saving-time-on-phones) and the [performance plan](direction.md#performance-plan).
 
 ## V1 acceptance
 
