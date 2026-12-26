@@ -56,7 +56,7 @@ func run() -> void:
 	var lit := {}
 	for k in 60:
 		traffic.place(target, 1.0 / 60.0)
-		lit[target.front.emission_enabled] = true
+		lit[target.front.emission_energy_multiplier > 1.0] = true
 	check(lit.size() == 2 or world.weather.streetlights[0].visible, "Hazards must blink.")
 	# Many hits: no two in a row share a lead sound, and the mix keeps changing.
 	crash.history.clear()

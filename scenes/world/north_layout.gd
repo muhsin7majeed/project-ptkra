@@ -26,6 +26,7 @@ var pocket_junctions: Array[int] = []
 var gravel_junction := 0
 var shore := PackedVector2Array()
 var river := PackedVector2Array()
+var river_cells := {}
 var bridges: Array[Dictionary] = []
 var junctions: Array[int] = []
 var connector_junctions: Array[int] = []
@@ -35,6 +36,7 @@ var exits: Array[Dictionary] = []
 var side_roads: Array[Dictionary] = []
 var lanes: Array[Dictionary] = []
 var lane_cells := {}
+var lane_mouths := {}
 var backwaters: Array[PackedVector2Array] = []
 var shallows: Array[PackedVector2Array] = []
 var boundary := PackedVector2Array()
@@ -85,6 +87,12 @@ func load_network() -> void:
 	load_pocket_roads()
 	shore = flatten(project_line(map.shore))
 	river = flatten(project_line(map.river))
+	# Squares within reach of a bank, so most lane points skip the search.
+	for i in river.size():
+		var near := Rect2(river[i], Vector2.ZERO).expand(river[i - 1]).grow(4.5)
+		for x in range(floori(near.position.x / 16.0), floori(near.end.x / 16.0) + 1):
+			for y in range(floori(near.position.y / 16.0), floori(near.end.y / 16.0) + 1):
+				river_cells[Vector2i(x, y)] = true
 
 
 func load_pocket_roads() -> void:
@@ -169,6 +177,10 @@ func load_lanes() -> void:
 			continue
 		var index := lanes.size()
 		lanes.append({"points": points, "dirt": lane.dirt, "joins": joins, "way": int(lane.way)})
+		for end in 2:
+			for k in (6 if joins[end] >= 0 else 0):
+				var mouth := points[mini(k, points.size() - 1)] if end == 0 else points[maxi(0, points.size() - 1 - k)]
+				lane_mouths.get_or_add(Vector2i(floori(mouth.x / 12.0), floori(mouth.z / 12.0)), []).append(mouth)
 		for point in points:
 			var cell := Vector2i(floori(point.x / 12.0), floori(point.z / 12.0))
 			for x in range(-1, 2):
@@ -182,6 +194,9 @@ func load_lanes() -> void:
 # A few streets run into the slope of a bridge, where there is no room beneath.
 func meets_ramp(points: PackedVector3Array) -> bool:
 	for point in points:
+		# Slopes end 36 m beyond a bridge's span, so skip everything else.
+		if not bridges.any(func(bridge: Dictionary) -> bool: return Vector2(ring[bridge.index].x - point.x, ring[bridge.index].z - point.z).length() < bridge.half_span + 50.0):
+			continue
 		var i := nearest_index(point)
 		if ring[i].y > 0.3 and ring[i].y < 2.7 and Vector2(ring[i].x - point.x, ring[i].z - point.z).length() < widths[i] + LANE_HALF_WIDTH + 0.6:
 			return true
@@ -191,12 +206,14 @@ func meets_ramp(points: PackedVector3Array) -> bool:
 # Real lanes hug the bank. Ours are wider for their scale, so step back a little.
 func off_river(point: Vector3) -> Vector3:
 	var flat := Vector2(point.x, point.z)
+	var wet := Geometry2D.is_point_in_polygon(flat, river)
+	if not wet and not river_cells.has(Vector2i(floori(flat.x / 16.0), floori(flat.y / 16.0))):
+		return point
 	var bank := river[0]
 	for i in river.size():
 		var near := Geometry2D.get_closest_point_to_segment(flat, river[i - 1], river[i])
 		if near.distance_squared_to(flat) < bank.distance_squared_to(flat):
 			bank = near
-	var wet := Geometry2D.is_point_in_polygon(flat, river)
 	var gap := bank.distance_to(flat)
 	if gap > 4.2 and not wet:
 		return point
@@ -211,6 +228,17 @@ func lane_gap(site: Vector3) -> float:
 	for point: Vector3 in lane_cells.get(Vector2i(floori(site.x / 12.0), floori(site.z / 12.0)), PackedVector3Array()):
 		closest = minf(closest, Vector2(site.x - point.x, site.z - point.z).length())
 	return closest
+
+
+# Lanes flare by 1.6 m where they meet the loop.
+func at_lane_mouth(site: Vector3, padding: float) -> bool:
+	var cell := Vector2i(floori(site.x / 12.0), floori(site.z / 12.0))
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			for mouth: Vector3 in lane_mouths.get(cell + Vector2i(x, z), []):
+				if Vector2(site.x - mouth.x, site.z - mouth.z).length() < LANE_HALF_WIDTH + 2.5 + padding:
+					return true
+	return false
 
 
 # Lanes that leave the loop carry the playable area with them.

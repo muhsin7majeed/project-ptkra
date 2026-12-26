@@ -155,7 +155,7 @@ func build_boundary() -> void:
 func on_road(point: Vector2) -> bool:
 	for road: Dictionary in layout.exits + layout.side_roads:
 		var points: PackedVector3Array = road.points
-		var i: int = road.block
+		var i: int = layout.closest_index(points, Vector3(point.x, 0, point.y))
 		if point.distance_to(Vector2(points[i].x, points[i].z)) < road.half_width + 2.4:
 			return true
 	return false

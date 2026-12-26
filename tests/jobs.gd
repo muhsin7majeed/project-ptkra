@@ -75,15 +75,9 @@ func run() -> void:
 	var night: int = fares.price(2000.0)
 	world.weather.apply_time(12.0 * 3600.0)
 	check(night > fares.price(2000.0), "Nights should pay more.")
-	var people: Node3D = world.get_node("Strollers")
-	check(people.walkers.size() >= 8, "The towns need people: %d." % people.walkers.size())
-	for walker: Dictionary in people.walkers:
-		for point: Vector3 in walker.beat:
-			check(layout.lane_gap(point) > layout.LANE_HALF_WIDTH, "Someone walks across a street at %s." % point)
 	var stops: int = fares.bays.size()
-	var crowd: int = people.walkers.size()
 	world.free()
 	if not failed:
-		print("Jobs passed: %d stops, full request list, tips, night pay and %d people. Average trip %.1f km for ₹%d." % [stops, crowd, total / 60000.0, paid / 60])
+		print("Jobs passed: %d stops, full request list, tips and night pay. Average trip %.1f km for ₹%d." % [stops, total / 60000.0, paid / 60])
 	quit(int(failed))
 

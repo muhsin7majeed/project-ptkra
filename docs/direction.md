@@ -19,7 +19,7 @@ A peaceful, good-looking tropical place that is a pleasure to drive around. The 
 - **Mixed look.** Softer, flatter colours on plants and land; fairly detailed cars.
 - **Crashes stay light.** Sound, sparks and camera shake, with no damage or repair costs. Vary the mix so no two hits feel the same.
 - **Keep the map scale.** Leave out real lanes that don't fit at 0.365.
-- **No taxi livery for now.** Kiri keeps its paint.
+- **Taxi look is open again.** On 2026-12-26 the owner asked about yellow paint, a roof sign and Indian plates. Not built yet; see stage A of the [roadmap](roadmap.md#a-make-it-a-taxi).
 - **The loop is the playable area for now.** Main roads continue past road blocks, and the map will grow outward along them.
 
 ## What the real place looks like
@@ -44,6 +44,23 @@ Reference images stay in `.scratch/`. Don't commit them, trace them or use them 
 
 Done by 2026-12-26: real small streets and dense planting around the whole loop, potholes, rain from the driver's seat, thunder and lightning, the big map, nature sounds, light traffic on small streets, sourced shops, buses, boats and road blocks.
 
+### Play-through fixes
+
+From the owner's first play-through, all done on 2026-12-26:
+
+| Report | Cause | Fix |
+| --- | --- | --- |
+| Stutter at speed | Brake lights, hazards and headlights switched a material's emission on and off. The engine rebuilt a shader each time, freezing a frame for 70 to 200 ms. New models did the same on first sight | Lamps change brightness only. `warm_up.gd` draws one of everything behind the loading screen |
+| Slow car change in the garage | Each car was thrown away and rebuilt | All four stay built. A change takes under 1 ms |
+| Freeze after pressing Drive | The world was built in one step | Built in steps behind a loading screen with a bar |
+| Car falls through the ground | The ground's collision ended 1,000 m from the centre of the map | It now reaches 2,500 m. `tests/ground.gd` checks the whole map |
+| Lost car returns to the start | One fixed reset point | R, water and falls put the car on the nearest road |
+| Trees and bushes on roads | Early planting didn't know about the road out at Pallana junction or the wide mouths of lanes | Both are kept clear |
+| Driving through trees and poles | No collision | Trunks, poles, guard stones, signs, lamps and scooters are solid |
+| Things popping in | Models vanished at fixed distances | Low plants become pictures and shrink into the ground. Homes show from 290 m, poles from 280 m |
+| People walking oddly | Fixed beats on the footpath | Removed |
+| Short horn | A half-second recording | A sourced held horn, from taps to three-second blasts, longer the longer a driver waits. Drivers also complain about a slow taxi or one in their lane |
+
 **Needs the owner's eye or ear**
 - Overall light and mood, the rain and the lightning.
 - Every sound. They were chosen and levelled by measurement, not by listening.
@@ -51,10 +68,25 @@ Done by 2026-12-26: real small streets and dense planting around the whole loop,
 
 **Still open**
 - Motorbikes and scooters with riders. None of the models found so far is good enough. Parked scooters are in.
-- More kinds of people. One sourced man rides as the passenger, and three stroll in the towns. No woman was found that suits the style.
+- More kinds of people. One sourced man rides as the passenger. No woman was found that suits the style.
+- Items from the 2026-12-26 review: see stages A to C of the [roadmap](roadmap.md#development-order).
 - Power poles and the shared dashboard of the three new cars are still built in code, and so is the tea shop by the first pickup.
 - A game icon.
 - Compare each area with aerial and street images again.
+
+## Candidate cars
+
+Checked on 2026-12-26, by Daniel Zhabotinsky, who also made Kiri. All are CC BY 4.0 with no real brands. Each has a modelled cabin with its own dashboard, and separate steering wheel, wheels, indicators and number plates. They are left-hand drive, so the cabin must be mirrored, as Kiri's is. None is in the game yet.
+
+| Car | Suits | Triangles |
+| --- | --- | ---: |
+| [Ace '11](https://sketchfab.com/3d-models/ace-11-low-poly-model-055ff8a21b8d4d279debca089e2fafcd) | Small hatchback, already yellow. Best first pick | 18,432 |
+| [Eugene MK6 '65](https://sketchfab.com/3d-models/eugene-mk6-65-low-poly-model-22732575b0644cc9b65cf21857288189) | Jeep, a common sight on Kerala roads. The best cabin of the five | 26,176 |
+| [Urban '10](https://sketchfab.com/3d-models/urban-10-low-poly-model-2866efdfa943484391ef8313768e074d) | Compact SUV | 16,491 |
+| [Carter '98](https://sketchfab.com/3d-models/carter-98-low-poly-model-3af773617c7f481da2ba5d307412ce35) | Large sedan, detailed cabin | 19,925 |
+| [Kiri '10](https://sketchfab.com/3d-models/kiri-10-low-poly-model-7fd6e15785fa4aa9bfd6e31eb7c97ba6) | Modern sedan | 12,980 |
+
+For traffic, his [LCT 3000 '95](https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa) box truck, [Sialia SW '68](https://sketchfab.com/3d-models/eea2291a90f04a4b860c9e74be14f2d6) wagon and [Shvan 92 Traveller](https://sketchfab.com/3d-models/c5134fcf8d2944b4b8800ec46fa02e17) van also fit. Only their previews have been looked at.
 
 ## Sourcing models
 
@@ -106,6 +138,10 @@ Iris Xe on mains power, 2026-12-26, with traffic, typical / 95th percentile in m
 
 Loading the district takes 2.3 seconds in an exported build.
 
+Longest frames at 137 km/h, High, fullscreen, with traffic, on three stretches of the loop: before the fixes about 80 frames over 22 ms, with freezes up to 150 ms. After, none by day and one at night. The laptop slows by about a quarter once it is hot, so compare versions back to back.
+
+What one frame spends on High, from switching parts off at four places: plants 2 to 5 ms, shadows 2 to 3 ms, full resolution instead of 70% 1 to 2.5 ms, homes up to 1 ms. The mirror adds about 1 ms, and only from the driver's seat.
+
 ## Measured on the Galaxy S23
 
 Benchmark build, 2026-12-25, full 2340×1080, with traffic. 60 fps needs 16.7 ms.
@@ -123,6 +159,25 @@ At 75% 3D resolution the lanes by day drop to 11.0 / 15.9 ms, so phones now draw
 Vehicles are built once and reused. Building them while driving caused pauses of up to 0.6 seconds on the phone.
 
 To measure again, add `custom_features="benchmark"` to the Android preset, export, install and read `adb logcat -s godot`. That build opens `scenes/test/benchmark.tscn` and doesn't touch the career save. Remove the tag and reinstall afterwards.
+
+## Saving time on phones
+
+In order of gain for effort. None has been tried on a phone since the S23 measurements above. The lamp fix, the loading screen and cheaper traffic decisions already help phones too.
+
+1. Give phones the Medium level: one shadow picture, shorter shadow distance, fewer near plants, 80 to 85% resolution.
+2. Drop tree shadows on Low and paint soft shade under trees instead.
+3. Limit to a steady 30 fps on weak phones.
+4. Merge each home into one mesh with one material. Two of the seven house models use 7 or 8 draws each, and one has 35,565 triangles.
+5. Smaller textures. Several plants carry 1 MB pictures seen at a few hundred pixels.
+
+**What was considered**
+
+- **Fog** hides the far edge but saves nothing by itself. It saves time only when things beyond it are removed. The game already has haze, and thicker fog would spoil the open tropical light, so plants shrink away instead.
+- **Occlusion culling**, skipping what is hidden behind buildings, suits cities. Here most cover is leaves, which can't hide anything reliably. Not worth it.
+- **Baked lighting** doesn't fit a moving sun.
+- **Pictures for far objects**, grouping identical objects, loading in squares and drawing everything once during loading are all in use. Godot's guide [recommends the last one](https://docs.godotengine.org/en/stable/tutorials/performance/pipeline_compilations.html) for this renderer, because it can't prepare shaders ahead of time.
+
+**Rule for lamps:** never switch `emission_enabled`, or any other material feature, while driving. Change its strength.
 
 ## Performance plan
 

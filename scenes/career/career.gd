@@ -17,6 +17,9 @@ var unsaved_fares := 0
 var touch: Control
 var garage := Garage.new()
 var loaded := false
+# Checks build the world in one go. The game shows a loading screen.
+var staged := DisplayServer.get_name() != "headless"
+var loading: CanvasLayer
 var title := preload("res://scenes/career/title_screen.gd").new()
 var back_button := Button.new()
 
@@ -57,6 +60,8 @@ func _ready() -> void:
 		garage.show_car(save.car)
 	refresh_menu()
 	show_title()
+	if staged:
+		garage.queue_files(preload("res://scenes/traffic/traffic.gd").model_files())
 
 
 # The engine's own menu actions have no gamepad buttons.
@@ -159,8 +164,20 @@ func start_drive() -> void:
 	world.registration_requested.connect(register_car)
 	world.fare_paid.connect(credit_fare)
 	world.add_to_group(&"career_world")
+	if staged:
+		loading = preload("res://scenes/career/loading_screen.gd").new()
+		add_child(loading)
+		loading.show_step("Starting the engine", 0.0)
+		world.staged = true
+		world.loading.connect(loading.show_step)
+		await get_tree().process_frame
 	add_child(world)
+	if not world.complete:
+		await world.built
 	Settings.apply_world(world)
+	if staged:
+		loading.show_step("Waking the traffic", 0.6)
+		await get_tree().process_frame
 	var traffic := preload("res://scenes/traffic/traffic.gd").new()
 	traffic.name = "Traffic"
 	world.add_child(traffic)
@@ -169,6 +186,8 @@ func start_drive() -> void:
 	quiet.name = "LaneTraffic"
 	world.add_child(quiet)
 	quiet.setup(world, traffic)
+	if staged:
+		await warm_up(traffic)
 	hud = Hud.new()
 	world.get_node("HUD").add_child(hud)
 	hud.setup(world)
@@ -178,6 +197,31 @@ func start_drive() -> void:
 	if OS.has_feature("android"):
 		enable_touch()
 	update_ledger("Follow the marked route to registration" if not save.registered else "Unfinished fares are not resumed")
+	if loading != null:
+		# One hidden frame draws the first real view.
+		await get_tree().process_frame
+		await get_tree().process_frame
+		loading.queue_free()
+		loading = null
+
+
+# Draws one of every model, so nothing has to be prepared while driving.
+func warm_up(traffic: Node3D) -> void:
+	var samples := preload("res://scenes/world/warm_up.gd").new()
+	world.add_child(samples)
+	samples.gather(world)
+	var grove: Node3D = world.get_node("Grove")
+	for home: Array in grove.HOMES:
+		var model := (home[0] as PackedScene).instantiate()
+		samples.gather(model)
+		model.free()
+	for plant: String in grove.Kit.KINDS:
+		samples.gather_mesh(grove.Kit.mesh(plant))
+		samples.gather_mesh(grove.Kit.far_mesh(plant))
+	world.visible = true
+	await samples.draw(func(share: float) -> void: loading.show_step("Getting everything ready", 0.66 + 0.32 * share))
+	world.get_node("Camera").make_current()
+	world.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 # Going back to the garage drops an unfinished fare, like quitting does.
@@ -208,7 +252,7 @@ func enable_touch() -> void:
 
 
 func _process(delta: float) -> void:
-	if world != null:
+	if world != null and hud != null:
 		advance_time(delta)
 
 

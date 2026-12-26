@@ -22,6 +22,8 @@ const POLE_STEP := 13
 var world: Node3D
 var layout: RefCounted
 var scooters: Array[Vector3] = []
+var pole_feet: Array[Vector3] = []
+var guard_stones: Array[Transform3D] = []
 var board_paints: Array[StandardMaterial3D] = []
 
 
@@ -34,7 +36,8 @@ func dress(owner_world: Node3D) -> void:
 		board.roughness = 0.8
 		# Lit signs after dark.
 		board.emission = tone.lightened(0.15)
-		board.emission_energy_multiplier = 0.9
+		board.emission_energy_multiplier = 0.0
+		board.emission_enabled = true
 		board_paints.append(board)
 	paddy = world.get_node("Kanakaalipalam").paddy
 	for part in ["FirstPickupDetail", "Kanakaalipalam"]:
@@ -229,6 +232,7 @@ func build_poles() -> void:
 			if base == Vector3.INF:
 				last = base
 				continue
+			pole_feet.append(base)
 			poles.append(Transform3D(Basis.from_scale(Vector3(0.2, 7.8, 0.2)), base + Vector3.UP * 3.9))
 			poles.append(Transform3D(Basis(across, Vector3.UP, across.cross(Vector3.UP)).scaled_local(Vector3(1.5, 0.1, 0.1)), base + Vector3.UP * 7.3))
 			if last != Vector3.INF:
@@ -288,6 +292,7 @@ func shield(index: int) -> void:
 	stand.position = layout.ring[index] + across * (layout.widths[index] + 1.5)
 	stand.rotation.y = world.yaw_at(index) + PI
 	add_child(stand)
+	stand.add_to_group(&"road_signs")
 	world.local_box(stand, Vector3(0, 1.0, 0), Vector3(0.09, 2.3, 0.09), world.paint(Color("6e7062")))
 	world.local_box(stand, Vector3(0, 2.35, 0.02), Vector3(0.92, 1.06, 0.05), world.paint(Color("20242a")))
 	world.local_box(stand, Vector3(0, 2.35, 0.05), Vector3(0.82, 0.96, 0.04), world.paint(Color("f0b722")))
@@ -341,6 +346,7 @@ func build_waterfront() -> void:
 		var pose := Basis(across, Vector3.UP, across.cross(Vector3.UP))
 		white.append(Transform3D(pose.scaled_local(Vector3(0.26, 0.86, 0.3)), spot + Vector3.UP * 0.43))
 		black.append(Transform3D(pose.scaled_local(Vector3(0.27, 0.2, 0.31)), spot + Vector3.UP * 0.62))
+	guard_stones = white
 	world.batch_groves("GuardStones", world.box, world.paint(Color("e6e2d4")), white)
 	world.batch_groves("GuardBands", world.box, world.paint(Color("23272a")), black)
 	var boats: Array[Transform3D] = []

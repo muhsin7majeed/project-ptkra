@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Photographs each tree for its distant version. Needs a display:
+# Photographs each plant for its distant version. Needs a display:
 # godot --path . -s tools/bake_far_plants.gd
 const Kit := preload("res://scenes/world/plant_kit.gd")
 
@@ -32,8 +32,9 @@ func run() -> void:
 	stage.add_child(camera)
 	camera.look_at_from_position(Vector3(0, 0.5, 4), Vector3(0, 0.5, 0))
 	for kind: String in Kit.KINDS:
-		if not Kit.KINDS[kind].get("far", false):
-			continue
+		var span := Kit.picture_span(kind)
+		camera.size = span
+		camera.position.y = span * 0.5
 		var plant := MeshInstance3D.new()
 		plant.mesh = Kit.mesh(kind)
 		stage.add_child(plant)

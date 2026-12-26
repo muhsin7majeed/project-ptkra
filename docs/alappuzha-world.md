@@ -84,7 +84,7 @@ Pond water needs its material registered in `career_weather.gd` to darken at nig
 
 - `TOWNS` lists the shop streets as ring samples. They sit where the map has clusters of shops. Shop names in `shop_row.gd` are made up in local patterns (an owner, a family house, a deity, a saint or a cheerful word), checked against the map and local listings so they sound right. They are not real businesses. A name never repeats within a street.
 - `shop_row.gd` sets out four sourced shops and hangs our own name boards on them. The boards glow after dark.
-- `strollers.gd` sends a few people up and down the footpaths. They have no collision and stop when the car comes close.
+- `solids.gd` makes poles, guard stones, signs, streetlights and parked scooters solid. The grove does the same for tree trunks near the car. Both use physics layer 2, which the chase camera ignores.
 - `grove.gd` plants the whole map and puts sourced homes on mapped plots. See [the finished areas](direction.md#the-finished-areas).
 - `potholes.gd` digs potholes on chosen stretches and some small streets. The drive script reads the same positions, so wheels drop into what you see.
 - `career_stops.gd` lists the fare stops. A stop on the loop widens the road; a stop on a small street uses its edge.

@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://mtmctmywr23v"
-path="res://.godot/imported/man_old_2.jpg-b5f1a75aba90e266312e5c20361e5f3d.ctex"
+uid="uid://dspn1uvbrmb4o"
+path="res://.godot/imported/flowers_far.png-121602d8ae68477f21837bbad800e078.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "7c8242161b68e0469380439c525a2a89"
 }
 
 [deps]
 
-source_file="res://assets/characters/people/man_old_2.jpg"
-dest_files=["res://.godot/imported/man_old_2.jpg-b5f1a75aba90e266312e5c20361e5f3d.ctex"]
+source_file="res://assets/environment/plants/flowers_far.png"
+dest_files=["res://.godot/imported/flowers_far.png-121602d8ae68477f21837bbad800e078.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

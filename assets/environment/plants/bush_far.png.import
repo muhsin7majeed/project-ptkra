@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d3f188po5chtb"
-path="res://.godot/imported/man_casual_0.png-7021483dc7b3fb827c81fc71c60dd084.ctex"
+uid="uid://vem4464r5u73"
+path="res://.godot/imported/bush_far.png-ac1091757a97151c562171194dc79742.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "f73a1513af4467758a07cc8a4095bae2"
 }
 
 [deps]
 
-source_file="res://assets/characters/people/man_casual_0.png"
-dest_files=["res://.godot/imported/man_casual_0.png-7021483dc7b3fb827c81fc71c60dd084.ctex"]
+source_file="res://assets/environment/plants/bush_far.png"
+dest_files=["res://.godot/imported/bush_far.png-ac1091757a97151c562171194dc79742.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

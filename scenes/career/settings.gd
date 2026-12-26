@@ -95,4 +95,6 @@ static func apply(tree: SceneTree) -> void:
 static func apply_world(world: Node3D) -> void:
 	var level: Dictionary = QUALITY[values.quality]
 	world.weather.sun.directional_shadow_max_distance = level.shadow
+	# One shadow picture instead of two on the lighter levels.
+	world.weather.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if values.quality in ["low", "medium"] else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	world.weather.rain.thin(level.rain)

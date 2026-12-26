@@ -74,8 +74,6 @@ Roads, rivers, coastline, ponds and building plots: © [OpenStreetMap contributo
 | Work | Creator | Licence |
 | --- | --- | --- |
 | [Bearded man - Low poly animated](https://sketchfab.com/3d-models/bearded-man-low-poly-animated-5718a53d18a142f686b1d9f02a637773) | Agor_2012 | CC BY 4.0 |
-| [Casual Man Character](https://sketchfab.com/3d-models/casual-man-character-05d9dd5bdddd4157bd46dc179781ee6e) | Bogdan Strielecki | CC BY 4.0 |
-| [Indian Old man walking](https://sketchfab.com/3d-models/indian-old-man-walking-e70a140ad4334c2e8648ac78d61545b3) | anandmohan662 | CC BY 4.0 |
 
 ## Sound
 
@@ -84,6 +82,7 @@ Roads, rivers, coastline, ponds and building plots: © [OpenStreetMap contributo
 | [Car Engine Loop 96kHz, 4s](https://opengameart.org/content/car-engine-loop-96khz-4s) | [qubodup](https://opengameart.org/users/qubodup) | CC BY 3.0 |
 | [Racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops) | domasx2 | CC0 |
 | [Car sound effects pack](https://opengameart.org/content/car-sound-effects-pack-low-quality) | GGBotNet | CC0 |
+| [Car horn, very long](https://freesound.org/s/436587/) | Julien Matthey | CC0 |
 | [Metal Impact Sounds](https://opengameart.org/content/metal-impact-sounds) | BMacZero | CC0 |
 | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 |
 | [Park ambiences](https://opengameart.org/content/park-ambiences) | Thimras | CC0 |

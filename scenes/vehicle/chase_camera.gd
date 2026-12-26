@@ -34,6 +34,7 @@ func _ready() -> void:
 	sphere.radius = 0.25
 	sweep.shape = sphere
 	sweep.exclude = [car.get_rid()]
+	sweep.collision_mask = 1 # Trees and poles would make it jump.
 
 
 func _input(event: InputEvent) -> void:

@@ -14,6 +14,13 @@ var about: Label = Hud.label(17, Hud.INK)
 var meters := {}
 var stage := SubViewport.new()
 var frame := SubViewportContainer.new()
+# Every car stays built once shown, so changing between them is instant.
+var models := {}
+var waiting: Array[String] = []
+var files: Array[String] = []
+var asked := ""
+var kept: Array[Resource] = []
+var pause := 0.0
 
 
 func setup(options: VBoxContainer) -> void:
@@ -53,6 +60,8 @@ func setup(options: VBoxContainer) -> void:
 	options.add_child(details)
 	options.move_child(details, 1)
 	show_car(selected)
+	if DisplayServer.get_name() != "headless":
+		waiting.assign(Cars.LIST.keys())
 
 
 func light_stage() -> void:
@@ -124,13 +133,66 @@ func show_car(id: String) -> void:
 	fill("top", inverse_lerp(90.0, 155.0, car.top), "%d km/h" % car.top)
 	fill("sprint", inverse_lerp(9.0, 5.8, car.sprint), "%.1f s" % car.sprint)
 	fill("stop", inverse_lerp(19.0, 13.0, car.stop), "%.0f m" % car.stop)
-	for old in table.get_children():
-		old.free()
-	var model := (load(car.scene) as PackedScene).instantiate() as RigidBody3D
+	build(id)
+	for other: String in models:
+		models[other].visible = other == id
+	models[id].scale = Vector3.ONE
+	models[id].position.y = 0.0
+	changed.emit(id)
+
+
+func build(id: String) -> void:
+	if models.has(id):
+		return
+	var model := (load(Cars.LIST[id].scene) as PackedScene).instantiate() as RigidBody3D
 	model.freeze = true
 	table.add_child(model)
 	model.process_mode = Node.PROCESS_MODE_DISABLED
-	changed.emit(id)
+	models[id] = model
+
+
+# Builds the other cars one at a time, each drawn once out of sight inside the
+# turntable, so the first look at each is quick too.
+func prepare(delta: float) -> void:
+	pause -= delta
+	if pause > 0.0:
+		return
+	pause = 0.1
+	if waiting.is_empty():
+		if not files.is_empty() and fetched(files[0]):
+			files.pop_front()
+		return
+	var id: String = waiting[0]
+	if not models.has(id):
+		if not fetched(Cars.LIST[id].scene):
+			return
+		build(id)
+		if id != selected:
+			# Inside the turntable, where it can't be seen.
+			models[id].scale = Vector3.ONE * 0.01
+			models[id].position.y = -0.05
+		return
+	waiting.pop_front()
+	models[id].scale = Vector3.ONE
+	models[id].position.y = 0.0
+	models[id].visible = id == selected
+
+
+# Models the drive will need, read from disk while the player looks at the menu.
+func queue_files(paths: Array[String]) -> void:
+	files.append_array(paths)
+
+
+# One file at a time, or their textures all reach the graphics card at once.
+func fetched(path: String) -> bool:
+	if asked != path:
+		asked = path
+		ResourceLoader.load_threaded_request(path)
+		return false
+	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		return false
+	kept.append(ResourceLoader.load_threaded_get(path))
+	return true
 
 
 func fill(key: String, share: float, text: String) -> void:
@@ -140,4 +202,5 @@ func fill(key: String, share: float, text: String) -> void:
 
 func _process(delta: float) -> void:
 	if is_visible_in_tree():
+		prepare(delta)
 		table.rotation.y += delta * 0.45

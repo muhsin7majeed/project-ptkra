@@ -1,5 +1,8 @@
 extends Node3D
 
+# Lamps change brightness only. Switching emission on or off makes the engine
+# rebuild the material's shader, which freezes a frame for 70 to 200 ms.
+
 @onready var car := get_parent() as RigidBody3D
 @onready var front := lamps("lamps_front", Color("fff0cc"))
 @onready var rear := lamps("lamps_rear", Color("ff2a1c"))
@@ -15,6 +18,8 @@ func lamps(part: String, tint: Color) -> StandardMaterial3D:
 	material.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	material.emission_texture = material.albedo_texture
 	material.metallic = 0.0
+	material.emission_energy_multiplier = 0.0
+	material.emission_enabled = true
 	lens.material_override = material
 	return material
 
@@ -24,12 +29,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		var enabled := not left_beam.visible
 		left_beam.visible = enabled
 		right_beam.visible = enabled
-		front.emission_enabled = enabled
-		front.emission_energy_multiplier = 2.6
+		front.emission_energy_multiplier = 2.6 if enabled else 0.0
 		get_viewport().set_input_as_handled()
 
 
 func _physics_process(_delta: float) -> void:
 	var braking: bool = car.brake_applied
-	rear.emission_enabled = braking or left_beam.visible
-	rear.emission_energy_multiplier = 3.6 if braking else 0.9
+	rear.emission_energy_multiplier = 3.6 if braking else (0.9 if left_beam.visible else 0.0)

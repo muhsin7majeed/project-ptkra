@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://5urfyl86jrxy"
-path="res://.godot/imported/man_old_1.jpg-d630cfd1bfb2b9aa6b8ef7c1ce048457.ctex"
+uid="uid://gmj8t66cy03j"
+path="res://.godot/imported/shrub_far.png-075462a4be239cfb7f28310309d2d014.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "61113c52b35d81d37f1702654fdf65b7"
 }
 
 [deps]
 
-source_file="res://assets/characters/people/man_old_1.jpg"
-dest_files=["res://.godot/imported/man_old_1.jpg-d630cfd1bfb2b9aa6b8ef7c1ce048457.ctex"]
+source_file="res://assets/environment/plants/shrub_far.png"
+dest_files=["res://.godot/imported/shrub_far.png-075462a4be239cfb7f28310309d2d014.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

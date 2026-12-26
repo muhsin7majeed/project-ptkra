@@ -16,6 +16,8 @@ uniform float variety = 0.16;
 // Each plant swaps by its own distance: 0 always shown, 1 near only, 2 far only.
 uniform int reach_mode = 0;
 uniform float reach = 62.0;
+// Pictures shrink into the ground before this distance, so nothing pops in.
+uniform float vanish = 100000.0;
 global uniform float plant_reach; // Set by the graphics quality.
 varying float rise;
 varying float pick;
@@ -25,6 +27,9 @@ void vertex() {
 	float away = distance(root.xz, CAMERA_POSITION_WORLD.xz);
 	if ((reach_mode == 1 && away > reach * plant_reach + 2.0) || (reach_mode == 2 && away < reach * plant_reach - 2.0)) {
 		VERTEX = vec3(0.0);
+	}
+	if (reach_mode == 2) {
+		VERTEX *= 1.0 - smoothstep(vanish * 0.8, vanish, away);
 	}
 	pick = fract(sin(dot(root.xz, vec2(12.99, 78.23))) * 43758.5);
 	rise = clamp(VERTEX.y, 0.0, 1.0);

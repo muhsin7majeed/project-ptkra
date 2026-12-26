@@ -77,9 +77,10 @@ func apply_time(seconds: float) -> void:
 	light_nearest(lights_on)
 	if lights_on != lamps_on:
 		lamps_on = lights_on
-		bulb.emission_enabled = lights_on
+		# Brightness only: turning emission on or off rebuilds shaders and freezes a frame.
+		bulb.emission_energy_multiplier = float(lights_on)
 		for board in boards:
-			board.emission_enabled = lights_on
+			board.emission_energy_multiplier = 0.9 if lights_on else 0.0
 	sun.visible = elevation > 0.0
 	sun.basis = Basis.looking_at(-direction)
 	# A low sun is the best light for this place, so golden warmth starts early.

@@ -2,6 +2,8 @@ extends Node3D
 
 signal registration_requested
 signal fare_paid(amount: int)
+signal loading(step: String, share: float)
+signal built
 
 const Weather := preload("res://scenes/world/career_weather.gd")
 const Layout := preload("res://scenes/world/north_layout.gd")
@@ -26,6 +28,9 @@ const WATER_Y := -0.07
 
 var vehicle_scene := preload("res://scenes/vehicle/quickstep.tscn")
 var career_mode := false
+# Set before adding to the tree to build over several frames behind a loading screen.
+var staged := false
+var complete := false
 var weather: Weather
 var needs_registration := false
 var registration_bay: Transform3D
@@ -48,7 +53,11 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if staged:
+		visible = false
+		process_mode = Node.PROCESS_MODE_DISABLED
 	random.seed = 447
+	await breathe("Reading the map", 0.02)
 	layout.load_network()
 	widened.assign(FARE_STOPS)
 	if career_mode:
@@ -57,8 +66,10 @@ func _ready() -> void:
 			if not stop in widened:
 				widened.append(stop)
 		career_bays = Stops.bays(self)
+	await breathe("Laying roads and water", 0.08)
 	build_terrain()
 	build_network()
+	await breathe("Building bridges and houses", 0.2)
 	build_pocket_roads()
 	build_bridge_edges()
 	if career_mode:
@@ -72,13 +83,16 @@ func _ready() -> void:
 		village.name = "Kanakaalipalam"
 		add_child(village)
 		village.build_connector(self)
+	await breathe("Planting the coast", 0.28)
 	build_scenery()
 	if career_mode:
+		await breathe("Opening the shops", 0.36)
 		$Surroundings.build()
 		var roadside := preload("res://scenes/world/roadside.gd").new()
 		roadside.name = "Roadside"
 		add_child(roadside)
 		roadside.dress(self)
+		await breathe("Growing the trees", 0.46)
 		var grove := preload("res://scenes/world/grove.gd").new()
 		grove.name = "Grove"
 		add_child(grove)
@@ -87,10 +101,12 @@ func _ready() -> void:
 		worn.name = "Worn"
 		add_child(worn)
 		worn.dig(self)
+		await breathe("Switching on the lights", 0.54)
 		build_streetlights()
-		var strollers := preload("res://scenes/world/strollers.gd").new()
-		add_child(strollers)
-		strollers.setup(self)
+		var solids := preload("res://scenes/world/solids.gd").new()
+		solids.name = "Solids"
+		add_child(solids)
+		solids.setup(self)
 		weather = Weather.new(self)
 	place_car()
 	if career_mode:
@@ -111,6 +127,15 @@ func _ready() -> void:
 		registration_marker = Fare.make_marker(self, registration_bay, "REGISTRATION", Color("ffe09b"), -1.0)
 	else:
 		enable_fares()
+	complete = true
+	built.emit()
+
+
+# Lets a frame pass so the loading screen can redraw.
+func breathe(step: String, share: float) -> void:
+	loading.emit(step, share)
+	if staged:
+		await get_tree().process_frame
 
 
 func build_streetlights() -> void:
@@ -134,6 +159,8 @@ func build_streetlights() -> void:
 	var steel := paint(Color("596565"))
 	var bulb := paint(Color("fff0c6"))
 	bulb.emission = Color("ffe5ac")
+	bulb.emission_energy_multiplier = 0.0
+	bulb.emission_enabled = true
 	for site in sites:
 		var pole := Node3D.new()
 		pole.transform = site
@@ -209,8 +236,32 @@ func _physics_process(delta: float) -> void:
 	var point: Vector3 = $Car.position
 	if needs_registration:
 		advance_registration(point, $Car.linear_velocity.length(), delta)
-	if point.y < -1.2 or (point.y < 0.015 and (point.x < shoreline(point.z) or layout.in_deep_water(Vector2(point.x, point.z)))):
+	var lost := point.y < -1.2 or (point.y < 0.015 and (point.x < shoreline(point.z) or layout.in_deep_water(Vector2(point.x, point.z))))
+	if career_mode and (lost or Input.is_action_just_pressed(&"drive_reset")):
+		$Car.spawn = nearest_road_pose($Car.global_transform)
+	if lost:
 		$Car.reset_pending = true
+
+
+# Where a stuck or sunken car is set down: the closest road, facing the way it went.
+func nearest_road_pose(from: Transform3D) -> Transform3D:
+	var best := Vector3.INF
+	var along := Vector3.FORWARD
+	var side := 0.0
+	var roads_here: Array = [[layout.ring, true, 1.35], [layout.connector, false, 0.9], [layout.coastal_pocket, false, 0.0]]
+	for lane: Dictionary in layout.lanes:
+		roads_here.append([lane.points, false, 0.0])
+	for road: Array in roads_here:
+		var points: PackedVector3Array = road[0]
+		var i: int = layout.closest_index(points, from.origin)
+		var gap := Vector2(points[i].x - from.origin.x, points[i].z - from.origin.z).length_squared()
+		if best == Vector3.INF or gap < Vector2(best.x - from.origin.x, best.z - from.origin.z).length_squared():
+			best = points[i]
+			along = layout.lateral(points, i, road[1]).cross(Vector3.UP)
+			side = road[2]
+	if along.dot(from.basis.z) < 0.0:
+		along = -along
+	return Transform3D(Basis(Vector3.UP, atan2(along.x, along.z)), best + Vector3.UP.cross(along) * side + Vector3.UP * 0.12)
 
 
 func shoreline(z: float) -> float:
@@ -613,7 +664,7 @@ func build_scenery() -> void:
 		var tilt := Basis(Vector3.FORWARD, random.randf_range(-0.12, 0.12))
 		base.y = LAND_Y
 		var scale := random.randf_range(0.55, 1.2)
-		if reserved_for_branch(base, 1.0) or reserved_for_branch(base + offset * 1.4, 1.0):
+		if reserved_for_branch(base, 1.0) or reserved_for_branch(base + offset * 1.4, 1.0) or on_exit(base, 2.0):
 			continue
 		if pickup_surface_weight(i) > 0.0:
 			if near_coastal_lot(base) or open_coast(base):
@@ -621,7 +672,7 @@ func build_scenery() -> void:
 			var palm_basis := (tilt * Basis(Vector3.UP, i * 2.4)).scaled_local(Vector3.ONE * (height / 439.74))
 			pickup_palms.append(Transform3D(palm_basis, base))
 			var back := base + offset * 3.2 + offset.cross(Vector3.UP) * 3.6
-			if back.x > shoreline(back.z) + 1.0 and not open_coast(back) and not near_coastal_lot(back) and not reserved_for_branch(back, 1.0):
+			if back.x > shoreline(back.z) + 1.0 and not open_coast(back) and not near_coastal_lot(back) and not reserved_for_branch(back, 1.0) and not on_exit(back, 2.0):
 				pickup_palms.append(Transform3D(palm_basis.rotated(Vector3.UP, 2.8).scaled_local(Vector3.ONE * scale), back))
 			continue
 		if career_mode:
@@ -697,7 +748,7 @@ func plant_coastal_groves(palms: Array[Transform3D]) -> void:
 					continue
 				if open_coast(base) or layout.is_wet(Vector2(base.x, base.z)):
 					continue
-				if base.x < shoreline(base.z) + 2.0 or reserved_for_branch(base, 2.0) or near_coastal_lot(base):
+				if base.x < shoreline(base.z) + 2.0 or reserved_for_branch(base, 2.0) or near_coastal_lot(base) or on_exit(base, 3.0):
 					continue
 				var tilt := Basis(Vector3.FORWARD, 0.12 * sin(angle))
 				palms.append(Transform3D((Basis(Vector3.UP, angle) * tilt).scaled_local(Vector3.ONE * (height / 439.74)), base))
@@ -729,7 +780,9 @@ func batch_groves(label: String, mesh: Mesh, material: Material, transforms: Arr
 		section.name = "%s%d_%d" % [label, cell.x, cell.y]
 		var palms := label in ["PickupPalms", "InlandPalms", "InlandCanopy"]
 		section.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if palms else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		section.visibility_range_end = 150.0 if palms else (75.0 if label.ends_with("Grass") else (90.0 if label == "InlandShrubs" else 135.0))
+		# Plain posts and stones cost almost nothing, so they start far away.
+		var plain := mesh is BoxMesh
+		section.visibility_range_end = 280.0 if plain else (200.0 if palms else (75.0 if label.ends_with("Grass") else (90.0 if label == "InlandShrubs" else 135.0)))
 		section.visibility_range_end_margin = 12.0
 
 
@@ -796,7 +849,7 @@ func pickup_grass_transforms() -> Array[Transform3D]:
 				if rng.randf() > pickup_surface_weight(i):
 					continue
 				var site := centre + side * direction * (edge + rng.randf_range(1.15, 3.35)) + side.cross(Vector3.UP) * rng.randf_range(-1.6, 1.6)
-				if site.x < shoreline(site.z) or reserved_for_branch(site, 0.0):
+				if site.x < shoreline(site.z) or reserved_for_branch(site, 0.0) or on_exit(site, 0.0):
 					continue
 				site.y = LAND_Y
 				var size := rng.randf_range(0.68, 1.36)
@@ -845,8 +898,17 @@ func field_paint(tint: Color) -> StandardMaterial3D:
 	return material
 
 
+# Roads that carry on past the loop.
+func on_exit(site: Vector3, padding: float) -> bool:
+	for road: Dictionary in layout.exits + layout.side_roads:
+		var i := layout.closest_index(road.points, site)
+		if Vector2(road.points[i].x - site.x, road.points[i].z - site.z).length() < road.half_width + 1.0 + padding:
+			return true
+	return false
+
+
 func reserved_for_branch(site: Vector3, padding: float) -> bool:
-	if career_mode and layout.lane_gap(site) < Layout.LANE_HALF_WIDTH + 0.9 + padding:
+	if career_mode and (layout.lane_gap(site) < Layout.LANE_HALF_WIDTH + 0.9 + padding or layout.at_lane_mouth(site, padding)):
 		return true
 	var point := Vector2(site.x, site.z)
 	var bay := pocket_dropoff_bay()

@@ -11,7 +11,12 @@ const SKIRT := 75.0
 const CELL := 36.0
 const FAR_CELL := 144.0
 const LOAD_REACH := 108.0
-const HOME_REACH := 230.0
+const HOME_REACH := 330.0
+const HOME_VIEW := 290.0
+# Trunks can be hit this close to the car. They sit on their own layer, which
+# the chase camera ignores.
+const TRUNK_REACH := 62.0
+const TRUNK_LAYER := 2
 const FIRST_HEDGE := 20
 const TREE_STEP := 6.6
 const OLD := preload("res://assets/environment/thottappally/indian_house_old.glb")
@@ -31,7 +36,9 @@ var field_bounds: Array[Rect2] = []
 var data: Data
 var car: Node3D
 var chunks := {}
+var trunks := {}
 var homes_out := {}
+var shapes := {}
 var last_spot := Vector3.INF
 var turn := 0
 
@@ -137,6 +144,7 @@ func _process(_delta: float) -> void:
 	turn += 1
 	if jumped or turn % 3 == 0:
 		stream_plants(here, 64 if jumped else 2)
+		stream_trunks(here)
 	if jumped or turn % 3 == 1:
 		stream_homes(here, 64 if jumped else 1)
 
@@ -162,6 +170,40 @@ func stream_plants(here: Vector3, budget: int) -> void:
 		chunks[cell] = grow_chunk(data.near[cell])
 
 
+func stream_trunks(here: Vector3) -> void:
+	var middle := Vector2(here.x, here.z)
+	for cell: Vector2i in trunks.keys():
+		if middle.distance_to((Vector2(cell) + Vector2(0.5, 0.5)) * CELL) > TRUNK_REACH + CELL * 0.5:
+			trunks[cell].queue_free()
+			trunks.erase(cell)
+	var home := Vector2i(floori(here.x / CELL), floori(here.z / CELL))
+	for x in range(-2, 3):
+		for z in range(-2, 3):
+			var cell := home + Vector2i(x, z)
+			if data.near.has(cell) and not trunks.has(cell) and middle.distance_to((Vector2(cell) + Vector2(0.5, 0.5)) * CELL) < TRUNK_REACH:
+				trunks[cell] = harden(data.near[cell])
+
+
+func harden(kinds: Dictionary) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1 << (TRUNK_LAYER - 1)
+	body.collision_mask = 0
+	for kind: String in kinds:
+		if not Kit.KINDS[kind].has("trunk"):
+			continue
+		if not shapes.has(kind):
+			shapes[kind] = CylinderShape3D.new()
+			shapes[kind].radius = Kit.KINDS[kind].trunk
+			shapes[kind].height = 3.0
+		var rows: PackedFloat32Array = kinds[kind]
+		for i in range(0, rows.size(), 12):
+			var owner := body.create_shape_owner(body)
+			body.shape_owner_add_shape(owner, shapes[kind])
+			body.shape_owner_set_transform(owner, Transform3D(Basis.IDENTITY, Vector3(rows[i + 3], rows[i + 7] + 1.5, rows[i + 11])))
+	add_child(body)
+	return body
+
+
 func grow_chunk(kinds: Dictionary) -> Node3D:
 	var chunk := Node3D.new()
 	add_child(chunk)
@@ -170,7 +212,12 @@ func grow_chunk(kinds: Dictionary) -> Node3D:
 		var close := patch(chunk, Kit.mesh(kind), kinds[kind])
 		close.visibility_range_end = info.near + CELL * 0.75
 		close.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if info.get("far", false):
+		if not info.get("far", false):
+			# Low plants turn into flat pictures of themselves, then sink away.
+			var flat := patch(chunk, Kit.far_mesh(kind), kinds[kind])
+			flat.visibility_range_end = Kit.LOW_RANGE + CELL * 0.75
+			flat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else:
 			# The flat picture throws the tree's shadow, at a fraction of the cost.
 			var shade := patch(chunk, Kit.far_mesh(kind, true), kinds[kind])
 			shade.visibility_range_end = info.near + CELL * 0.75
@@ -242,7 +289,7 @@ func place_home(group: Node3D, choice: Array, pose: Transform3D) -> Node3D:
 	var bounds := AABB()
 	var first := true
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		part.visibility_range_end = 190.0
+		part.visibility_range_end = HOME_VIEW
 		var box := lot.global_transform.affine_inverse() * part.global_transform * part.get_aabb()
 		bounds = box if first else bounds.merge(box)
 		first = false

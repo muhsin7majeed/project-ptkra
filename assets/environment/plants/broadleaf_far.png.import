@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cw1eyewgyqurm"
-path="res://.godot/imported/man_old_3.png-ba680c0ef5a2401cbce86213ffc231b4.ctex"
+uid="uid://mp37gnqoolpr"
+path="res://.godot/imported/broadleaf_far.png-f7c37a36933652e78300de79f2a322dc.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "d39b0cadfeebde67d7c1d35cc5140924"
 }
 
 [deps]
 
-source_file="res://assets/characters/people/man_old_3.png"
-dest_files=["res://.godot/imported/man_old_3.png-ba680c0ef5a2401cbce86213ffc231b4.ctex"]
+source_file="res://assets/environment/plants/broadleaf_far.png"
+dest_files=["res://.godot/imported/broadleaf_far.png-f7c37a36933652e78300de79f2a322dc.ctex"]
 
 [params]
 
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

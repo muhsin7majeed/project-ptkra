@@ -77,6 +77,8 @@ debug_readout={
 [physics]
 3d/physics_engine="Jolt Physics"
 common/physics_interpolation=true
+; The flat ground reaches this far, side to side. The map is 2.2 km wide.
+jolt_physics_3d/limits/world_boundary_shape_size=5000.0
 
 [rendering]
 renderer/rendering_method="gl_compatibility"

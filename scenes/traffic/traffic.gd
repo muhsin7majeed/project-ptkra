@@ -33,7 +33,7 @@ const HEAD := Color("fff0cc")
 const TAIL := Color("ff2a1c")
 const ENGINES := [preload("res://assets/audio/car/engine_small.ogg"), preload("res://assets/audio/car/engine_smooth.ogg"), preload("res://assets/audio/car/engine_deep.ogg")]
 const Shade := preload("res://scenes/vehicle/contact_shadow.gd")
-const HORN := preload("res://assets/audio/car/horn.ogg")
+const HORN := preload("res://assets/audio/car/horn_held.ogg")
 const TINTS := [Color.WHITE, Color(0.75, 0.75, 0.8), Color(0.55, 0.6, 0.72), Color(0.9, 0.72, 0.6)]
 
 
@@ -57,6 +57,7 @@ class Vehicle:
 	var spin := 0.0
 	var front: StandardMaterial3D
 	var rear: StandardMaterial3D
+	var glare := 1.0
 	var braking := false
 	var hazard := 0.0
 	var halted := 0.0
@@ -64,6 +65,10 @@ class Vehicle:
 	var engine := AudioStreamPlayer3D.new()
 	var horn := AudioStreamPlayer3D.new()
 	var next_horn := 0.0
+	var beeps: Array[float] = [] # Seconds on, then off, in turn.
+	var impatience := 0.0 # Seconds stuck behind a slow taxi.
+	var corner_limit := 0.0
+	var corner_age := 99
 	var voice := 1.0
 
 	func _init() -> void:
@@ -82,6 +87,15 @@ var fixed_seed := 0 # Set by tests for repeatable traffic.
 var player_at := 0.0
 var player_side := 0.0
 var player_on_loop := false
+
+
+static func model_files() -> Array[String]:
+	var files: Array[String] = []
+	for car: Array in CARS:
+		files.append(car[0])
+	for look: Dictionary in [RICKSHAW] + BUSES + SOURCED:
+		files.append("res://assets/vehicles/traffic/%s.glb" % look.file)
+	return files
 
 
 func setup(owner_world: Node3D) -> void:
@@ -133,13 +147,45 @@ func react(vehicle: Vehicle, strength: float) -> void:
 
 func sound(vehicle: Vehicle, delta: float) -> void:
 	vehicle.next_horn -= delta
-	var waiting := vehicle.blocked > 1.6 or vehicle.halted > 0.0
+	var waiting := vehicle.blocked > 1.6 or vehicle.halted > 0.0 or vehicle.impatience > 2.5
 	if waiting and vehicle.next_horn <= 0.0:
-		vehicle.next_horn = rng.randf_range(2.4, 6.5)
-		if DisplayServer.get_name() != "headless":
-			vehicle.horn.pitch_scale = vehicle.voice * rng.randf_range(0.97, 1.03)
-			vehicle.horn.play()
+		honk(vehicle, maxf(vehicle.blocked, vehicle.impatience))
+	if not vehicle.beeps.is_empty():
+		vehicle.beeps[0] -= delta
+		if vehicle.beeps[0] <= 0.0:
+			vehicle.beeps.pop_front()
+		# An odd number left means the horn is held down.
+		press_horn(vehicle, vehicle.beeps.size() % 2 == 1)
 	vehicle.engine.pitch_scale = vehicle.voice * (0.55 + vehicle.speed * 0.075)
+
+
+# Polite taps at first, longer and more often the longer the driver waits.
+func honk(vehicle: Vehicle, waited: float) -> void:
+	var temper := clampf(waited / 14.0, 0.0, 1.0)
+	var roll := rng.randf() + temper * 0.5
+	if roll < 0.35:
+		vehicle.beeps = [rng.randf_range(0.18, 0.35), rng.randf_range(0.1, 0.18), rng.randf_range(0.25, 0.6)]
+	elif roll < 0.95:
+		vehicle.beeps = [rng.randf_range(0.7, 1.6)]
+	else:
+		vehicle.beeps = [rng.randf_range(1.6, 3.0)]
+		if rng.randf() < 0.4:
+			vehicle.beeps.append_array([rng.randf_range(0.15, 0.3), rng.randf_range(0.5, 1.2)])
+	var length := 0.0
+	for part in vehicle.beeps:
+		length += part
+	vehicle.next_horn = length + rng.randf_range(2.6, 6.5) * lerpf(1.0, 0.55, temper)
+	vehicle.horn.pitch_scale = vehicle.voice * rng.randf_range(0.97, 1.03)
+	press_horn(vehicle, true)
+
+
+func press_horn(vehicle: Vehicle, down: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if down and not vehicle.horn.playing:
+		vehicle.horn.play()
+	elif not down and vehicle.horn.playing:
+		vehicle.horn.stop()
 
 
 func locate_player() -> void:
@@ -207,7 +253,12 @@ func follow_speed(gap: float, lead_speed: float) -> float:
 
 
 func drive(vehicle: Vehicle, delta: float) -> void:
-	var target := corner_speed(vehicle)
+	# The road ahead changes slowly, so look again six times less often.
+	vehicle.corner_age += 1
+	if vehicle.corner_age >= 6:
+		vehicle.corner_age = 0
+		vehicle.corner_limit = corner_speed(vehicle)
+	var target := vehicle.corner_limit
 	var half: float = sample(vehicle.at).half
 	var mine := lane_offset(vehicle, half)
 	for other in vehicles:
@@ -237,10 +288,15 @@ func drive(vehicle: Vehicle, delta: float) -> void:
 		var gap := taxi - (vehicle.length + 4.3) * 0.5
 		target = minf(target, follow_speed(gap - (room - 2.8 if absf(along) < 1.0 and not vehicle.passing else 0.0), maxf(0.0, along)))
 		vehicle.blocked = vehicle.blocked + delta if absf(along) < 1.0 and gap < room + 4.0 else 0.0
+		var crawling := along > -1.0 and along < vehicle.cruise * 0.6 and gap < 16.0
+		vehicle.impatience = vehicle.impatience + delta if crawling else 0.0
+		if along < -3.0 and gap < 45.0 and vehicle.next_horn <= 0.0:
+			honk(vehicle, 12.0) # The taxi is coming at them in their own lane.
 		if vehicle.blocked > PATIENCE and not vehicle.passing and can_pass(vehicle, half):
 			vehicle.passing = true
 	else:
 		vehicle.blocked = 0.0
+		vehicle.impatience = 0.0
 	if vehicle.passing:
 		# Swing out while still behind, then go past at a crawl.
 		var passed := taxi < -(vehicle.length + 4.3) * 0.5 - 1.5 or taxi > 40.0
@@ -295,22 +351,22 @@ func animate(vehicle: Vehicle, delta: float) -> void:
 	for i in vehicle.wheels.size():
 		vehicle.wheels[i].basis = vehicle.frames[i].inverse() * Basis(Vector3.RIGHT, vehicle.spin) * vehicle.frames[i] * vehicle.rests[i]
 	var night: bool = world.weather.lamps_on
-	vehicle.front.emission_enabled = night
-	vehicle.rear.emission_enabled = night or vehicle.braking
-	vehicle.rear.emission_energy_multiplier = 3.2 if vehicle.braking else 0.8
+	# Brightness only: turning emission on or off rebuilds shaders and freezes a frame.
+	vehicle.front.emission_energy_multiplier = vehicle.glare if night else 0.0
+	vehicle.rear.emission_energy_multiplier = 3.2 if vehicle.braking else (0.8 if night else 0.0)
 	vehicle.hazard = maxf(0.0, vehicle.hazard - delta)
 	var blink := vehicle.hazard > 0.0 and fmod(vehicle.hazard, 0.8) > 0.4
 	for lens: StandardMaterial3D in [vehicle.front, vehicle.rear]:
 		lens.emission = AMBER if blink else (HEAD if lens == vehicle.front else TAIL)
 		if vehicle.hazard > 0.0:
-			lens.emission_enabled = blink or night
-			lens.emission_energy_multiplier = 4.0 if blink else 0.8
+			lens.emission_energy_multiplier = 4.0 if blink else (0.8 if night else 0.0)
 
 
 func rest(vehicle: Vehicle) -> void:
 	vehicle.body.hide()
 	vehicle.solid.set_deferred(&"disabled", true)
 	vehicle.engine.stop()
+	vehicle.horn.stop()
 	idle.append(vehicle)
 
 
@@ -322,6 +378,9 @@ func wake(vehicle: Vehicle) -> void:
 	vehicle.blocked = 0.0
 	vehicle.hazard = 0.0
 	vehicle.halted = 0.0
+	vehicle.impatience = 0.0
+	vehicle.beeps.clear()
+	vehicle.corner_age = 99
 	vehicle.solid.set_deferred(&"disabled", false)
 	vehicle.body.show()
 	if DisplayServer.get_name() != "headless":
@@ -397,6 +456,7 @@ func build(roll := -1.0) -> Vehicle:
 	var bounds := extent(model)
 	vehicle.front = lamp(model, look.front, bounds, 1.0, HEAD)
 	vehicle.rear = lamp(model, look.rear, bounds, -1.0, TAIL)
+	vehicle.glare = vehicle.front.emission_energy_multiplier
 	vehicle.length = bounds.size.z
 	vehicle.width = minf(bounds.size.x, 2.4)
 	Shade.add(vehicle.body, vehicle.width, vehicle.length)
@@ -432,7 +492,7 @@ func build(roll := -1.0) -> Vehicle:
 	vehicle.engine.stream = recording
 	vehicle.engine.volume_db = -11.0
 	vehicle.horn.stream = HORN
-	vehicle.horn.volume_db = -4.0
+	vehicle.horn.volume_db = -7.0
 	return vehicle
 
 
@@ -490,6 +550,7 @@ func lamp(model: Node3D, pattern: String, bounds: AABB, end: float, tint: Color)
 	light.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	light.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	light.emission = tint
+	light.emission_enabled = true
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * 0.13
 	var holder := Node3D.new()
@@ -522,6 +583,7 @@ func glow(lens: MeshInstance3D, tint: Color, energy: float) -> StandardMaterial3
 	var material := lens.get_active_material(0).duplicate() as StandardMaterial3D
 	material.emission = tint
 	material.emission_energy_multiplier = energy
+	material.emission_enabled = true
 	material.metallic = 0.0
 	if material.albedo_texture:
 		material.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
