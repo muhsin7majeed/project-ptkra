@@ -31,14 +31,15 @@ signal blinked(left: bool, right: bool)
 
 func _ready() -> void:
 	car = get_parent()
-	head_material = lamp([parts.head], Color("fff0cc"))
+	head_material = lamp([parts.head], Color("ffdd9c"))
 	tail_material = lamp(parts.tail, Color("ff0803"))
 	reverse_material = lamp([parts.reverse], Color("fff5df"))
 	split_blinkers(parts.blinkers)
 	var front: AABB = car.global_transform.affine_inverse() * parts.head.global_transform * parts.head.get_aabb()
+	# A little above the lenses: from their real height the light only grazes the road.
 	for light: SpotLight3D in [left_beam, right_beam]:
 		add_child(light)
-		light.position = Vector3(front.size.x * 0.42 * (1.0 if light == left_beam else -1.0), front.get_center().y, front.end.z + 0.05)
+		light.position = Vector3(front.size.x * 0.42 * (1.0 if light == left_beam else -1.0), front.get_center().y + 0.5, front.end.z + 0.05)
 	click.stream = preload("res://assets/audio/car/tap_1.ogg")
 	click.volume_db = -24.0
 	click.pitch_scale = 1.9
@@ -49,13 +50,13 @@ func _ready() -> void:
 func beam(label: String) -> SpotLight3D:
 	var light := SpotLight3D.new()
 	light.name = label
-	light.rotation_degrees = Vector3(-4.8, 180, 0)
+	light.rotation_degrees = Vector3(-5.5, 180, 0)
 	light.visible = false
-	light.light_color = Color(1, 0.93, 0.78)
-	light.light_energy = 4.0
+	light.light_color = Color("ffd596")
+	light.light_energy = 17.0
 	light.spot_range = 62.0
-	light.spot_attenuation = 0.6
-	light.spot_angle = 21.0
+	light.spot_attenuation = 0.45
+	light.spot_angle = 27.0
 	return light
 
 

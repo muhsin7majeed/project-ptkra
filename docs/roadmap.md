@@ -50,13 +50,13 @@ v1 is an Android release on Google Play, with the app ID `com.ptkra.drive`. Work
 | Step | What | Done when |
 | --- | --- | --- |
 | 6. Interface (built 2026-12-26, owner to try) | One new style for buttons, cards, the phone, showroom and touch keys, with icons and larger text. Player portraits on the licence. Steering by buttons, wheel or tilt. Choose the car first, then version and colour, then the loan. Nothing goes off a phone's screen | The owner chose the **Open road** style on 2026-12-26: the game's own world behind plain white text, in `scenes/career/style.gd`. All screens are built. Portraits are Avataaars, composed for this game. The owner still has to try it on a phone, tilt steering above all, which could not be tested without one |
-| 7. Light and sky (next) | Warm yellow lamps everywhere, no white ones. Sunrise and sunset that colour the sky, clouds, water, fog and land. Research first | Evening and night drives are worth taking for their own sake |
-| 8. Rain | Research how to draw rain artistically, and why it looks wrong in headlights at night. Wet roads that reflect, puddles that splash, drops on the car and the glass, working wipers, longer braking and less grip | The owner enjoys driving in it, by day and by night |
+| 7. Light and sky (built 2026-12-26, owner to judge) | Warm yellow lamps everywhere, no white ones. Sunrise and sunset that colour the sky, clouds, water, fog and land | The colours of the day are one table in `scenes/world/daylight.gd`. Best seen between 17:45 and 19:15, and from 5:15 to 6:30. Porch, shop, pump and street lamps are one draw call. Evening and night drives are worth taking for their own sake |
+| 8. Rain (next) | Research how to draw rain artistically, and why it looks wrong in headlights at night. Wet roads that reflect, puddles that splash, drops on the car and the glass, working wipers, longer braking and less grip | The owner enjoys driving in it, by day and by night |
 | 9. World and effects | The owner's assets below. Light tyre smoke, dust and exhaust, never overdone. Beach sand that drags and slides | Towns look like Kerala, still at 60 fps |
 | 10. First drive | Short prompts for driving, pickup, petrol, phone and payments | A new player finishes a ride without help |
 | 11. Music and radio (built early, 2026-12-26) | Sourced tracks with clear rights, on a radio that can be switched off | Every track is credited. The owner still has to judge the tracks, and Malayalam or Indian music with clear rights would be welcome |
 | 12. An ending for v1 | The story ends when the player earns the Kiri ’86. They can then keep taking fares, buy the other cars, or just drive | Playable from start to end |
-| 13. Beta | Store file (AAB), signing key, privacy policy, age rating, store text and pictures. Cheaper phones, long drives, heat | 12 testers for 14 days, if Google requires it for the account |
+| 13. Beta | Store file (AAB), signing key, a smaller download (the APK is 323 MB; check Google Play's size limit and split or shrink the assets), privacy policy, age rating, store text and pictures. Cheaper phones, long drives, heat | 12 testers for 14 days, if Google requires it for the account |
 | 14. v1 | Fix what the beta finds, then release | |
 
 Light and rain moved ahead of the first-drive prompts on 2026-12-26, because the owner wants drives to be beautiful and testers will judge the first evening. Every step must keep 60 fps on the hot laptop; `tools/run_checks.sh` can't see that, so measure it.
@@ -86,7 +86,7 @@ Fixed notes are removed from here once the owner is happy with them.
 | Steering wheel, tilt or buttons on phones; review the touch controls | Built in 6, under Settings, Driving. Owner to try on the phone |
 | Some settings go off the screen on phones | Fixed in 6, owner to confirm |
 | The car selection screen is cluttered | Built in 6: car, colour and payment on their own pages. Owner to try |
-| White lights should become warm; better sunrises and sunsets | 7 |
+| White lights should become warm; better sunrises and sunsets | Built in 7, 2026-12-26. Owner to judge |
 | Rain feels basic and looks odd at night | 8 |
 | Smoke from tyres and exhaust, without overdoing it | 9 |
 | Beach sand should feel like a beach | 9 |

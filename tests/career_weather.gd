@@ -32,6 +32,16 @@ func run() -> void:
 	check(sun.basis.z.x > 0.0 and sun.light_energy > 0, "Sun should rise in the east.")
 	weather.apply_time(18.0 * 3600.0)
 	check(sun.basis.z.x < 0.0 and sun.light_energy > 0, "Evening sun should face west.")
+	# Sunset is clear, warm by the sun and cooler opposite, and the lamps are warm.
+	weather.apply_time(18.45 * 3600.0)
+	var glow: Color = weather.sky.get_shader_parameter("glow")
+	var far: Color = weather.sky.get_shader_parameter("far")
+	check(weather.cloud < 0.01 and glow.r - glow.b > 0.5 and far.b > glow.b, "Sunset must burn on one side of the sky.")
+	check(weather.glow.multimesh.instance_count > 1000 and weather.glow.visible, "Homes and shops need their lamps.")
+	weather.apply_time(22.0 * 3600.0)
+	check(weather.glow.visible and weather.streetlights.all(func(light: SpotLight3D) -> bool: return light.light_color.r - light.light_color.b > 0.3), "Night lamps must be warm.")
+	weather.apply_time(12.0 * 3600.0)
+	check(not weather.glow.visible, "Lamps are off by day.")
 	weather.apply_time(0.0)
 	var ambient := world.get_node("WorldEnvironment").environment.ambient_light_energy as float
 	check(sun.light_energy == 0 and ambient > 0, "Midnight has no direct sun.")

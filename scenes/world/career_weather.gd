@@ -1,6 +1,7 @@
 extends RefCounted
 
 const NEAREST_LAMPS := 12
+const Daylight := preload("res://scenes/world/daylight.gd")
 
 var streetlights: Array[SpotLight3D] = []
 var bulb: StandardMaterial3D
@@ -15,6 +16,7 @@ var lane: StandardMaterial3D
 var dry_color: Color
 var dry_roughness: float
 var rain := preload("res://scenes/world/rainfall.gd").new()
+var glow := preload("res://scenes/world/evening_glow.gd").new()
 var shower := 0.0
 var cloud := 0.0
 var wet := 0.0
@@ -59,6 +61,9 @@ func _init(world: Node3D) -> void:
 	dry_roughness = lane.roughness
 	potholes = world.get_node("Worn").looks
 	car = world.get_node("Car")
+	world.add_child(glow)
+	glow.setup(world)
+	streetlights.append_array(glow.pump_lights)
 	rain.setup(car)
 	rain.set_meta(&"foreign", true)
 	car.add_child(rain)
@@ -79,7 +84,8 @@ func turn_sun(angle: float) -> void:
 
 func apply_time(seconds: float) -> void:
 	var phase := fposmod(seconds / 3600.0 - 17.0, 6.0)
-	cloud = smoothstep(0.9, 2.4, phase) * (1.0 - smoothstep(4.2, 5.8, phase))
+	# Clouds gather only after the sun is down or well up, so its best hours stay clear.
+	cloud = smoothstep(1.8, 2.6, phase) * (1.0 - smoothstep(4.2, 5.8, phase))
 	shower = smoothstep(2.6, 3.2, phase) * (1.0 - smoothstep(3.9, 4.4, phase))
 	wet = smoothstep(2.6, 3.4, phase) * (1.0 - smoothstep(4.4, 5.9, phase))
 	if fair:
@@ -102,38 +108,51 @@ func apply_time(seconds: float) -> void:
 	if lights_on != lamps_on:
 		lamps_on = lights_on
 		# Brightness only: turning emission on or off rebuilds shaders and freezes a frame.
-		bulb.emission_energy_multiplier = float(lights_on)
+		bulb.emission_energy_multiplier = 2.2 * float(lights_on)
 		for board in boards:
 			board.emission_energy_multiplier = 0.9 if lights_on else 0.0
+	# Porches light up a little after the streets do.
+	glow.shine(smoothstep(0.05, -0.07, elevation))
 	sun.visible = elevation > 0.0
 	turn_sun(angle)
+	var look := Daylight.at(elevation, angle < 0.0)
 	# A low sun is the best light for this place, so golden warmth starts early.
 	var golden := (1.0 - smoothstep(0.12, 0.72, elevation)) * daylight
-	sun.light_energy = lerpf(1.3, 1.55, golden) * smoothstep(0.0, 0.2, elevation) * (1.0 - cloud * 0.88)
-	sun.light_color = Color("fff3dc").lerp(Color("ffc27a"), golden).lerp(Color("ff8a4c"), twilight * 0.7)
-	environment.ambient_light_energy = lerpf(0.5, 0.58, daylight) + 0.12 * cloud * daylight + 1.5 * flash
-	environment.ambient_light_color = Color("5b74ad").lerp(Color("a9c6ee"), daylight).lerp(Color("c4aec4"), golden * 0.3).lerp(Color("cfdcff"), flash * 0.8)
-	var horizon := Color("192844").lerp(Color("d2e5eb"), daylight).lerp(Color("ffa569"), twilight * 0.85)
-	horizon = horizon.lerp(Color("24334b").lerp(Color("a0b0c0"), daylight), cloud)
-	environment.fog_light_color = horizon
-	environment.fog_density = 0.0011 + cloud * 0.001 + shower * 0.0035 + golden * 0.0011
-	environment.fog_sun_scatter = 0.35 * golden * (1.0 - cloud)
+	var grey := Color("24334b").lerp(Color("a0b0c0"), daylight)
+	for side in ["glow", "far"]:
+		look[side] = look[side].lerp(grey, cloud * 0.9)
+	look.zenith = look.zenith.lerp(grey.darkened(0.25), cloud * 0.6)
+	look.lit = look.lit.lerp(grey, cloud * 0.8)
+	look.shade = look.shade.lerp(grey.darkened(0.3), cloud * 0.8)
+	sun.light_energy = lerpf(1.3, 1.65, golden) * smoothstep(0.0, 0.09, elevation) * (1.0 - cloud * 0.88)
+	sun.light_color = look.sun
+	environment.ambient_light_energy = look.strength + 0.12 * cloud * daylight + 1.5 * flash
+	environment.ambient_light_color = look.ambient.lerp(grey, cloud * 0.4).lerp(Color("cfdcff"), flash * 0.8)
+	# Distant land fades into the sky behind it, so it is warm by the sun and blue away from it.
+	environment.fog_light_color = look.far.lerp(look.glow, 0.45)
+	environment.fog_aerial_perspective = 0.75
+	environment.fog_density = 0.0011 + cloud * 0.001 + shower * 0.0035 + golden * 0.0011 + 0.0006 * twilight
+	environment.fog_sun_scatter = 0.3 * golden * (1.0 - cloud)
 	# Mist lies low over water and fields at both ends of the day.
 	environment.fog_height = 1.2
 	environment.fog_height_density = 0.012 * maxf(golden, twilight) * (1.0 - shower)
-	environment.adjustment_saturation = 1.12 + 0.08 * golden - 0.18 * cloud
+	environment.adjustment_saturation = 1.12 + 0.08 * golden - 0.18 * cloud - 0.22 * (1.0 - smoothstep(-0.3, -0.1, elevation))
 	environment.adjustment_contrast = 1.05
 	environment.adjustment_brightness = 1.02
 	sky.set_shader_parameter("daylight", daylight)
+	sky.set_shader_parameter("twilight", twilight * (1.0 - cloud))
 	sky.set_shader_parameter("flash", flash)
 	sky.set_shader_parameter("overcast", cloud)
 	sky.set_shader_parameter("drift", angle * 2.0)
-	sky.set_shader_parameter("horizon", horizon)
-	sky.set_shader_parameter("zenith", Color("071128").lerp(Color("427cbc"), daylight))
 	sky.set_shader_parameter("sun_direction", direction)
+	for part in ["glow", "far", "zenith", "lit", "shade", "sun"]:
+		sky.set_shader_parameter(part, look[part])
 	for surface in water:
 		surface.set_shader_parameter("daylight", daylight)
 		surface.set_shader_parameter("sun_direction", direction)
+		surface.set_shader_parameter("sparkle", look.sun * (1.0 - cloud) * smoothstep(-0.12, 0.05, elevation))
+		for part in ["glow", "far", "zenith"]:
+			surface.set_shader_parameter(part, look[part])
 
 
 # The renderer lights each mesh with eight lamps at most. Roads are split into

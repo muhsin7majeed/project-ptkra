@@ -35,7 +35,7 @@ func dress(owner_world: Node3D) -> void:
 		board.albedo_color = tone
 		board.roughness = 0.8
 		# Lit signs after dark.
-		board.emission = tone.lightened(0.15)
+		board.emission = tone.lightened(0.15) * Color("ffd9a4")
 		board.emission_energy_multiplier = 0.0
 		board.emission_enabled = true
 		board_paints.append(board)

@@ -91,7 +91,7 @@ func board(plot: Node3D, text: String, at: Vector3, size: Vector2, colour: Color
 	var back := StandardMaterial3D.new()
 	back.albedo_color = colour
 	back.roughness = 0.8
-	back.emission = colour.lightened(0.15)
+	back.emission = colour.lightened(0.15) * Color("ffd9a4")
 	back.emission_energy_multiplier = 0.0
 	back.emission_enabled = true
 	if lit:

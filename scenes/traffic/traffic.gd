@@ -32,7 +32,7 @@ const SOURCED := [
 	{"file": "kiri94", "scale": 1.0, "turn": -PI * 0.5, "wheels": "KIRI95_WheelStock_??", "front": "KIRI95_Headlights", "rear": "KIRI95_Brakelights", "cruise": 15.0},
 ]
 const AMBER := Color("ff9a1f")
-const HEAD := Color("fff0cc")
+const HEAD := Color("ffdb98")
 const TAIL := Color("ff2a1c")
 # Small, medium and large, each a loop of a real engine near 2,000 rpm.
 const Mix := preload("res://scenes/career/sound_mix.gd")

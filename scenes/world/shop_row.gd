@@ -55,6 +55,7 @@ const TINTS := [Color.WHITE, Color("f3e3c0"), Color("d5e4ea"), Color("f0cdb8"), 
 
 var deck: Array = []
 var count := 0
+var lots: Array[Transform3D] = []
 var last := -1
 static var paints := {}
 
@@ -70,6 +71,7 @@ func choose(rng: RandomNumberGenerator) -> int:
 func add_shop(pose: Transform3D, kind: int, rng: RandomNumberGenerator, board_paints: Array[StandardMaterial3D]) -> void:
 	count += 1
 	last = kind
+	lots.append(pose)
 	var info: Dictionary = MODELS[kind]
 	var lot := Node3D.new()
 	lot.transform = pose

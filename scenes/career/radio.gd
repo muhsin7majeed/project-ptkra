@@ -78,7 +78,12 @@ func play_next() -> void:
 		return
 	var track: Dictionary = now.tracks[spots[station]]
 	spots[station] = (spots[station] + 1) % now.tracks.size()
-	swap(load(FOLDER + track.file))
+	var file: String = FOLDER + track.file
+	var ready := ResourceLoader.load_threaded_get_status(file) == ResourceLoader.THREAD_LOAD_LOADED
+	swap(ResourceLoader.load_threaded_get(file) if ready else load(file))
+	# The song after this one loads in the background, so the change costs no frame.
+	if now.tracks.size() > 1 and DisplayServer.get_name() != "headless":
+		ResourceLoader.load_threaded_request(FOLDER + now.tracks[spots[station]].file)
 	tuned.emit(now.name, "%s, %s" % [track.title, track.artist])
 
 

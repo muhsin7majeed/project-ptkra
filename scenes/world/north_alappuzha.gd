@@ -209,8 +209,8 @@ func build_streetlights() -> void:
 		sites.append(frame)
 	sites.append_array($Roadside.lamp_sites())
 	var steel := paint(Color("596565"))
-	var bulb := paint(Color("fff0c6"))
-	bulb.emission = Color("ffe5ac")
+	var bulb := paint(Color("ffdca0"))
+	bulb.emission = Color("ffbc62")
 	bulb.emission_energy_multiplier = 0.0
 	bulb.emission_enabled = true
 	for site in sites:
@@ -231,8 +231,8 @@ func build_streetlights() -> void:
 		light.name = "Light"
 		light.position = Vector3(1.9, 5.8, 0)
 		light.basis = Basis.looking_at(Vector3(0.45, -1, 0))
-		light.light_color = Color("ffdfa8")
-		light.light_energy = 5.0
+		light.light_color = Color("ffbe72")
+		light.light_energy = 7.0
 		light.light_specular = 0.4
 		light.distance_fade_enabled = true
 		light.distance_fade_begin = 65.0
