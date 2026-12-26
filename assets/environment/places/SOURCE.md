@@ -1,6 +1,6 @@
 # Places
 
-Models under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized, recentred, textures reduced. The petrol station's lettering was removed, and all names on boards are the game's own.
+Models under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: resized, recentred, textures reduced. The petrol station's signs, window notice and goods were repainted, because they carried a real company's name, and all names on boards are the game's own.
 
 | File | Source |
 | --- | --- |

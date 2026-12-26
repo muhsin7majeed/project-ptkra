@@ -10,8 +10,6 @@ var environment: Environment
 var sky := ShaderMaterial.new()
 var water: Array[ShaderMaterial] = []
 var road: ShaderMaterial
-var sun_angle := INF
-var turned_at := 0
 var potholes: Array[ShaderMaterial] = []
 var lane: StandardMaterial3D
 var dry_color: Color
@@ -68,21 +66,15 @@ func _init(world: Node3D) -> void:
 	apply_time(17.0 * 3600.0)
 
 
-# A moving sun redraws every shadow edge a little differently each frame, which
-# shimmers. So shadows rest while the car does, and the sun catches up on the move.
+# Turning the light redraws every shadow edge a little differently, so a sun that
+# creeps on every frame makes them shimmer all the time. Like other games with a
+# moving sun, this one holds still between small regular steps.
+const SUN_STEP := 0.0026 # Radians: about one step in three seconds.
+
+
 func turn_sun(angle: float) -> void:
-	var now := Time.get_ticks_msec()
-	var passed := minf(0.1, (now - turned_at) / 1000.0)
-	turned_at = now
-	var behind := angle_difference(sun_angle, angle)
-	if not is_finite(sun_angle) or absf(behind) > 0.35:
-		sun_angle = angle
-	else:
-		var pace := 0.03 * smoothstep(1.5, 6.0, car.linear_velocity.length()) if car != null else 1.0
-		if absf(behind) > 0.17:
-			pace = maxf(pace, 0.001)
-		sun_angle += clampf(behind, -pace * passed, pace * passed)
-	sun.basis = Basis.looking_at(-Vector3(-sin(sun_angle), maxf(0.94 * cos(sun_angle) + 0.12, 0.02), 0.34 * cos(sun_angle) + 0.12).normalized())
+	var held := snappedf(angle, SUN_STEP)
+	sun.basis = Basis.looking_at(-Vector3(-sin(held), maxf(0.94 * cos(held) + 0.12, 0.02), 0.34 * cos(held) + 0.12).normalized())
 
 
 func apply_time(seconds: float) -> void:

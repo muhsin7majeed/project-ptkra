@@ -49,7 +49,7 @@ v1 is an Android release on Google Play, with the app ID `com.ptkra.drive`. Work
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 6. Interface (next) | One new style for buttons, cards, the phone, showroom and touch keys, with icons and larger text. Player portraits on the licence. Steering by buttons, wheel or tilt. Choose the car first, then version and colour, then the loan. Nothing goes off a phone's screen | A sample car page is ready in `scenes/career/samples/car_page.tscn` (2026-12-26). The owner approves it, then the rest is built |
+| 6. Interface (next) | One new style for buttons, cards, the phone, showroom and touch keys, with icons and larger text. Player portraits on the licence. Steering by buttons, wheel or tilt. Choose the car first, then version and colour, then the loan. Nothing goes off a phone's screen | The owner picks a style, then the rest is built. Four are ready to try in `scenes/career/samples/styles.tscn` (2026-12-26): Open road, Night garage, Brochure and Sunset. Sunset is shortlisted, but feels too much like a phone game |
 | 7. Light and sky | Warm yellow lamps everywhere, no white ones. Sunrise and sunset that colour the sky, clouds, water, fog and land. Research first | Evening and night drives are worth taking for their own sake |
 | 8. Rain | Research how to draw rain artistically, and why it looks wrong in headlights at night. Wet roads that reflect, puddles that splash, drops on the car and the glass, working wipers, longer braking and less grip | The owner enjoys driving in it, by day and by night |
 | 9. World and effects | The owner's assets below. Light tyre smoke, dust and exhaust, never overdone. Beach sand that drags and slides | Towns look like Kerala, still at 60 fps |
@@ -68,7 +68,7 @@ Fixed notes are removed from here once the owner is happy with them.
 | Note | Where |
 | --- | --- |
 | Turning looks like stop motion, and the game stutters | Fixed 2026-12-26, owner to confirm. See Smoothness above |
-| Shadows move tick by tick when parked | Fixed 2026-12-26, owner to confirm. They rest while the car does, and the sun catches up on the move |
+| Shadows move tick by tick when parked | Left as it is, 2026-12-26. The clock runs 12 times faster than real life, and the choice is small steps or a constant shimmer. Skyrim shipped with steps too. Holding shadows while parked was tried and dropped as a trick |
 | A line across the screen divides shadow quality | Fixed 2026-12-26, owner to confirm. It was the end of the shadows' range; they now thin out over half of it |
 | Signs, posts, plants and boats without shadows | Fixed 2026-12-26, owner to confirm |
 | Traffic cones have no physics | Fixed 2026-12-26 on the highway too. They stand up again once the player is far away |
@@ -96,7 +96,7 @@ Checked 2026-12-26. Everything we use must be free to redistribute in a paid or 
 | [Electricity pole](https://sketchfab.com/3d-models/electricity-pole-7cb81ca1f1f045889cf5917b9ead7817) | Maybe. CC BY, but 42,000 triangles, and Kerala's poles are concrete |
 | [High voltage line](https://sketchfab.com/3d-models/power-lines-high-voltage-electricity-1e59aeb1068144d1baba87d7cc97023b) | Maybe, far off. CC BY, 171,000 triangles, so it needs a much simpler copy |
 | [Mango trees](https://sketchfab.com/3d-models/tropical-mango-trees-6997814540f14929bf13cf3828b5dc90), [rally trees](https://sketchfab.com/3d-models/gravel-rally-tree-pack-27-trees-3-seasons-65da19fc1a4449a988f8dbaf2513ae59) | Try one mango tree simplified to about 1,000. The rally trees are European |
-| [Golf GTI](https://sketchfab.com/3d-models/1992-volkswagen-golf-gti-mk2-1fb8f26b105445fbaa98ca2577f7067e) | Can't use: non-commercial licence, and a real brand |
+| [Golf GTI](https://sketchfab.com/3d-models/1992-volkswagen-golf-gti-mk2-1fb8f26b105445fbaa98ca2577f7067e) | Not without the maker's permission. Its licence (CC BY-NC-SA) forbids commercial use of the model itself, so taking off the logo and name changes nothing. Look for a free hatchback like it |
 | Jeep Wrangler, three petrol stations, police car, ambulance, temple, stylised palms, two mobile towers, second electricity pole | Can't use: not offered as free downloads. Look for free ones like them |
 | Collections: [modular](https://sketchfab.com/agung.ihackstuff/collections/best-ever-free-modular-49dede611b674a66998c55b73ffcb562), [plants](https://sketchfab.com/william.sayin/collections/plants-vegetation-and-flora-b957b3c8d829477ebbc63aa73450a314) | Mostly desert, Viking, pine and birch. The bamboo (18,800) and hanging plants (CC BY) could suit us. Only the first 24 of each were checked |
 

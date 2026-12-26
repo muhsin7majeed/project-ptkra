@@ -89,6 +89,9 @@ func show_plate(number: String, registered: bool) -> void:
 	for text in letters:
 		text.text = number.replace("|", "\n") if registered and number else "NEW\nCAR"
 		text.modulate = Color("111111") if registered else Color("b3231b")
+		# Long numbers shrink to stay on the plate.
+		var wide := FONT.get_multiline_string_size(text.text, HORIZONTAL_ALIGNMENT_CENTER, -1, text.font_size).x
+		text.pixel_size = minf(0.00098, 0.325 / maxf(wide, 1.0))
 	for child in get_children():
 		if not boards.has(child as MeshInstance3D):
 			child.visible = registered

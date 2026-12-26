@@ -66,6 +66,10 @@ static func flatten(info: Dictionary) -> ArrayMesh:
 static func simplify(source: SurfaceTool, most: int, result: ArrayMesh) -> void:
 	source.index()
 	var arrays := source.commit_to_arrays()
+	# Some models carry extra data the plants don't use, in a form a new mesh can't
+	# take. Leaving it in loses the whole plant.
+	for spare in range(Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM3 + 1):
+		arrays[spare] = null
 	var maker := ImporterMesh.new()
 	maker.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	maker.generate_lods(60.0, 60.0, [])

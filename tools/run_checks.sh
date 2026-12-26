@@ -11,7 +11,7 @@ one() {
 	esac
 	timeout 150 godot --headless --path . $extra --script "tests/$1.gd" >"$LOGS/$1.log" 2>&1
 	code=$?
-	if [ $code != 0 ] || grep -q "SCRIPT ERROR" "$LOGS/$1.log"; then
+	if [ $code != 0 ] || grep -qE "SCRIPT ERROR|^ERROR: (Condition|Index|Invalid|Parameter|Can.t|Failed)" "$LOGS/$1.log"; then
 		echo "FAIL $1 (exit $code)"
 		grep -vE "^ |^$|Godot Engine" "$LOGS/$1.log" | cut -c1-220 | head -8
 		return 1
