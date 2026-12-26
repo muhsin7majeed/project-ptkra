@@ -1,12 +1,12 @@
 extends Node
 
-# Soft tones for menus: a tap when moving, a warm note for yes, a falling one for
-# back, and a chime when a page opens. Finds every button by itself.
-const SOUNDS := {
-	"move": preload("res://assets/audio/ui/move.ogg"), "confirm": preload("res://assets/audio/ui/confirm.ogg"),
-	"back": preload("res://assets/audio/ui/back.ogg"), "open": preload("res://assets/audio/ui/open.ogg"),
-}
-const LEVELS := {"move": -17.0, "confirm": -13.0, "back": -14.0, "open": -17.0}
+# Quiet sounds for menus: one for moving, one for yes, one for back and one when a
+# page opens. The player picks a set in the settings. Finds every button by itself.
+const THEMES := {"air": "Air", "kalimba": "Kalimba", "wood": "Wood", "paper": "Paper", "off": "Off"}
+const KINDS := ["move", "confirm", "back", "open"]
+const LEVELS := {"move": -20.0, "confirm": -16.0, "back": -17.0, "open": -18.0}
+const Settings := preload("res://scenes/career/settings.gd")
+const Mix := preload("res://scenes/career/sound_mix.gd")
 const RETREATS := ["Back", "Close", "Cancel", "Resume", "Not now", "Decline"]
 
 static var only: Node
@@ -14,16 +14,16 @@ static var only: Node
 var players := {}
 var quiet_until := 0
 var said: Array[String] = []
+var loaded := ""
 
 
 func _ready() -> void:
 	name = "MenuSounds"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	only = self
-	preload("res://scenes/career/settings.gd").bus(&"Menu")
-	for sound: String in SOUNDS:
+	Settings.bus(&"Menu")
+	for sound: String in KINDS:
 		var player := AudioStreamPlayer.new()
-		player.stream = SOUNDS[sound]
 		player.bus = &"Menu"
 		player.max_polyphony = 3
 		add_child(player)
@@ -46,6 +46,16 @@ func listen(node: Node) -> void:
 		say("back" if retreat else "confirm"))
 
 
+# Lets the player hear a set after choosing it.
+static func try_out() -> void:
+	for sound: String in ["move", "confirm", "back"]:
+		if not is_instance_valid(only):
+			return
+		only.quiet_until = 0
+		only.say(sound)
+		await only.get_tree().create_timer(0.38).timeout
+
+
 static func tell(sound: String) -> void:
 	if is_instance_valid(only):
 		only.say(sound)
@@ -62,7 +72,14 @@ func say(sound: String) -> void:
 		said.pop_front()
 	if DisplayServer.get_name() == "headless":
 		return
-	players[sound].volume_db = LEVELS[sound]
+	var theme: String = Settings.values.chimes
+	if theme == "off" or not THEMES.has(theme):
+		return
+	if theme != loaded:
+		loaded = theme
+		for each: String in KINDS:
+			players[each].stream = load("res://assets/audio/ui/%s/%s.ogg" % [theme, each])
+	players[sound].volume_db = LEVELS[sound] + Mix.at("menus")
 	players[sound].pitch_scale = randf_range(0.98, 1.02) if sound == "move" else 1.0
 	players[sound].play()
 

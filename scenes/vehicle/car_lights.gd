@@ -98,6 +98,8 @@ func split_blinkers(lens: MeshInstance3D) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return # Nobody is driving yet.
 	if event.is_action_pressed(&"drive_headlights"):
 		set_headlights(not left_beam.visible)
 	elif event.is_action_pressed(&"signal_left"):
@@ -140,6 +142,7 @@ func _physics_process(delta: float) -> void:
 	if now != lit:
 		lit = now
 		if active and DisplayServer.get_name() != "headless":
+			click.volume_db = -24.0 + preload("res://scenes/career/sound_mix.gd").at("indicator")
 			click.play()
 		for i in sides.size():
 			var mine := hazards or signal_side == (-1 if i == 0 else 1)

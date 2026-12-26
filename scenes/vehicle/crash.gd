@@ -143,7 +143,7 @@ func play(sound: AudioStream, at: Vector3, volume: float, pitch: float, delay :=
 		if not voice.playing or voice == voices[-1]:
 			voice.stream = sound
 			voice.global_position = at
-			voice.volume_db = volume
+			voice.volume_db = volume + preload("res://scenes/career/sound_mix.gd").at("crashes")
 			voice.pitch_scale = pitch
 			voice.play()
 			return

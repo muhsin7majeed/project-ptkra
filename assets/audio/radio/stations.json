@@ -1,0 +1,227 @@
+[
+	{
+		"id": "calm",
+		"name": "Theeram Calm",
+		"tracks": [
+			{
+				"file": "calm_1.ogg",
+				"title": "Soft as a Dry Pillow",
+				"artist": "Loyalty Freak Music",
+				"page": "https://archive.org/details/loyalty-freak-music-chill-for-real",
+				"licence": "CC0"
+			},
+			{
+				"file": "calm_2.ogg",
+				"title": "Cliff Road Chill",
+				"artist": "Komiku",
+				"page": "https://archive.org/details/komiku-cliff-road-chill",
+				"licence": "CC0"
+			},
+			{
+				"file": "calm_3.ogg",
+				"title": "Lack of Color: Dancing",
+				"artist": "Loyalty Freak Music",
+				"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs",
+				"licence": "CC0"
+			},
+			{
+				"file": "calm_4.ogg",
+				"title": "Lack of Color: Aeroplane",
+				"artist": "Loyalty Freak Music",
+				"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs",
+				"licence": "CC0"
+			},
+			{
+				"file": "calm_5.ogg",
+				"title": "Happy Sadie",
+				"artist": "Loyalty Freak Music",
+				"page": "https://archive.org/details/loyalty-freak-music-chill-for-real",
+				"licence": "CC0"
+			},
+			{
+				"file": "calm_6.ogg",
+				"title": "Lack of Color: I'm Glad",
+				"artist": "Loyalty Freak Music",
+				"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs",
+				"licence": "CC0"
+			},
+			{
+				"file": "calm_7.ogg",
+				"title": "This Pain Is Soft but Here",
+				"artist": "Loyalty Freak Music",
+				"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs",
+				"licence": "CC0"
+			},
+			{
+				"file": "calm_8.ogg",
+				"title": "I Hope You're Happy",
+				"artist": "Loyalty Freak Music",
+				"page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs",
+				"licence": "CC0"
+			}
+		]
+	},
+	{
+		"id": "sunny",
+		"name": "Sunny Side",
+		"tracks": [
+			{
+				"file": "sunny_1.ogg",
+				"title": "Go to the Picnic",
+				"artist": "Loyalty Freak Music",
+				"page": "https://archive.org/details/LoyaltyFreakMusicPOSITIVEATTITUDE20170920175908839",
+				"licence": "CC0"
+			},
+			{
+				"file": "sunny_2.ogg",
+				"title": "Free to Use 3",
+				"artist": "Monplaisir",
+				"page": "https://archive.org/details/Monplaisir-FreeToUse",
+				"licence": "CC0"
+			},
+			{
+				"file": "sunny_3.ogg",
+				"title": "Sweet Sun",
+				"artist": "Loyalty Freak Music",
+				"page": "https://archive.org/details/LoyaltyFreakMusicPOSITIVEATTITUDE20170920175908839",
+				"licence": "CC0"
+			},
+			{
+				"file": "sunny_4.ogg",
+				"title": "Free to Use 1",
+				"artist": "Monplaisir",
+				"page": "https://archive.org/details/Monplaisir-FreeToUse",
+				"licence": "CC0"
+			}
+		]
+	},
+	{
+		"id": "classic",
+		"name": "Backwater Classics",
+		"tracks": [
+			{
+				"file": "classic_1.ogg",
+				"title": "Nocturne Op. 9 No. 2",
+				"artist": "Chopin, played for Musopen",
+				"page": "https://archive.org/details/musopen-chopin",
+				"licence": "CC0"
+			},
+			{
+				"file": "classic_2.ogg",
+				"title": "Prelude Op. 28 No. 15, Raindrop",
+				"artist": "Chopin, played for Musopen",
+				"page": "https://archive.org/details/musopen-chopin",
+				"licence": "CC0"
+			},
+			{
+				"file": "classic_3.ogg",
+				"title": "Nocturne in C sharp minor",
+				"artist": "Chopin, played for Musopen",
+				"page": "https://archive.org/details/musopen-chopin",
+				"licence": "CC0"
+			},
+			{
+				"file": "classic_4.ogg",
+				"title": "Waltz Op. 64 No. 1",
+				"artist": "Chopin, played for Musopen",
+				"page": "https://archive.org/details/musopen-chopin",
+				"licence": "CC0"
+			}
+		]
+	},
+	{
+		"id": "beats",
+		"name": "Kayal Beats",
+		"tracks": [
+			{
+				"file": "beats_1.ogg",
+				"title": "Sunglasses",
+				"artist": "Loyalty Freak Music",
+				"page": "https://archive.org/details/LoyaltyFreakMusic-INSTRUMENTALRBBEATSTOSINGORRAPON",
+				"licence": "CC0"
+			},
+			{
+				"file": "beats_2.ogg",
+				"title": "Friend to Friend",
+				"artist": "Loyalty Freak Music",
+				"page": "https://archive.org/details/LoyaltyFreakMusic-INSTRUMENTALRBBEATSTOSINGORRAPON",
+				"licence": "CC0"
+			},
+			{
+				"file": "beats_3.ogg",
+				"title": "Dirty Shoes Blues",
+				"artist": "Loyalty Freak Music",
+				"page": "https://archive.org/details/LoyaltyFreakMusic-INSTRUMENTALRBBEATSTOSINGORRAPON",
+				"licence": "CC0"
+			},
+			{
+				"file": "beats_4.ogg",
+				"title": "Vroom Vroom Heart Heart",
+				"artist": "Loyalty Freak Music",
+				"page": "https://archive.org/details/loyalty-freak-music-chill-for-real",
+				"licence": "CC0"
+			}
+		]
+	},
+	{
+		"id": "rock",
+		"name": "Highway Rock",
+		"tracks": [
+			{
+				"file": "rock_1.ogg",
+				"title": "Sticky and Addictive",
+				"artist": "Monplaisir",
+				"page": "https://archive.org/details/PrettyAndInvisible",
+				"licence": "CC0"
+			},
+			{
+				"file": "rock_2.ogg",
+				"title": "Guts and Bourbon",
+				"artist": "Kevin MacLeod",
+				"page": "https://incompetech.com/music/royalty-free/music.html",
+				"licence": "CC BY 4.0"
+			},
+			{
+				"file": "rock_3.ogg",
+				"title": "Talentuous and Shy",
+				"artist": "Monplaisir",
+				"page": "https://archive.org/details/PrettyAndInvisible",
+				"licence": "CC0"
+			},
+			{
+				"file": "rock_4.ogg",
+				"title": "Safe and Clear",
+				"artist": "Monplaisir",
+				"page": "https://archive.org/details/PrettyAndInvisible",
+				"licence": "CC0"
+			}
+		]
+	},
+	{
+		"id": "lounge",
+		"name": "Old Town Lounge",
+		"tracks": [
+			{
+				"file": "lounge_1.ogg",
+				"title": "Lobby Time",
+				"artist": "Kevin MacLeod",
+				"page": "https://incompetech.com/music/royalty-free/music.html",
+				"licence": "CC BY 4.0"
+			},
+			{
+				"file": "lounge_2.ogg",
+				"title": "Backbay Lounge",
+				"artist": "Kevin MacLeod",
+				"page": "https://incompetech.com/music/royalty-free/music.html",
+				"licence": "CC BY 4.0"
+			},
+			{
+				"file": "lounge_3.ogg",
+				"title": "George Street Shuffle",
+				"artist": "Kevin MacLeod",
+				"page": "https://incompetech.com/music/royalty-free/music.html",
+				"licence": "CC BY 4.0"
+			}
+		]
+	}
+]

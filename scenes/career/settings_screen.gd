@@ -2,6 +2,7 @@ extends Control
 
 # Settings, reached from the title and from pause.
 signal closed
+signal desk_requested # For setting every sound by ear while driving.
 
 const Style := preload("res://scenes/career/style.gd")
 const Settings := preload("res://scenes/career/settings.gd")
@@ -17,7 +18,9 @@ const PAGES := {
 		["My car", "vehicles", "slider"],
 		["Traffic", "traffic", "slider"],
 		["Nature and weather", "world", "slider"],
+		["Radio", "music", "slider"],
 		["Menus", "menu", "slider"],
+		["Menu sounds", "chimes", "chimes"],
 	],
 	"Driving": [
 		["Steer with", "steer", "steer"],
@@ -28,6 +31,8 @@ const PAGES := {
 }
 
 var tabs := {}
+var sheet: Control
+var desk := Button.new()
 var pages := {}
 var controls := {}
 var back := Button.new()
@@ -37,13 +42,14 @@ func _ready() -> void:
 	name = "Settings"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var column := frame(self, "Settings")
+	sheet = column
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 10)
 	column.add_child(bar)
 	var group := ButtonGroup.new()
 	# Every page keeps the height of the tallest, so nothing jumps.
 	var stack := MarginContainer.new()
-	stack.custom_minimum_size = Vector2(700, 296)
+	stack.custom_minimum_size = Vector2(700, 392)
 	column.add_child(stack)
 	for title: String in PAGES:
 		var tab := Button.new()
@@ -62,10 +68,10 @@ func _ready() -> void:
 			if row[1] in ["steer", "tilt"] and not touch():
 				continue
 			# A phone is always full screen.
-			if row[1] in ["fullscreen", "vsync"] and OS.has_feature("android"):
+			if row[1] in ["fullscreen", "vsync"] and Style.on_phone():
 				continue
 			var line := HBoxContainer.new()
-			line.custom_minimum_size.y = 52.0
+			line.custom_minimum_size.y = 50.0
 			list.add_child(line)
 			var label := Style.text(row[0], 23, Style.WHITE, 450)
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -75,13 +81,16 @@ func _ready() -> void:
 			line.add_child(control)
 			controls[row[1]] = control
 			Style.line(list)
-	button(column, back, "Back", close)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 10)
+	column.add_child(foot)
+	button(foot, back, "Back", close)
+	button(foot, desk, "Sound desk", desk_requested.emit)
 	hide()
 
 
 static func touch() -> bool:
-	return OS.has_feature("android") or OS.has_environment("PTKR_TOUCH")
+	return Style.on_phone()
 
 
 # A page over whatever is behind it: a dark side, a large heading and a column.
@@ -115,9 +124,16 @@ func turn_to(title: String) -> void:
 		pages[each].visible = each == title
 		tabs[each].set_pressed_no_signal(each == title)
 		Style.segment(tabs[each], each == title)
+	# Only on the road, where there is something to hear.
+	desk.visible = title == "Sound" and not desk_requested.get_connections().is_empty()
 
 
 func make(key: String, kind: String) -> Control:
+	if kind == "chimes":
+		var Sounds := preload("res://scenes/career/menu_sounds.gd")
+		return Answers.new(Sounds.THEMES.keys(), Sounds.THEMES.values(), func(id: String) -> void:
+			Settings.change(key, id, get_tree())
+			Sounds.try_out())
 	if kind in ["choice", "steer"]:
 		var options: Array = Settings.QUALITY.keys() if kind == "choice" else Settings.STEERING.keys()
 		var names: Array = options.map(func(id: String) -> String: return Settings.QUALITY[id].name if kind == "choice" else Settings.STEERING[id])
@@ -175,6 +191,7 @@ func open() -> void:
 		else:
 			control.set_value_no_signal(Settings.values[key])
 	show()
+	Style.arrive(sheet, Vector2(-26, 0))
 	turn_to("Picture")
 	tabs.Picture.grab_focus()
 

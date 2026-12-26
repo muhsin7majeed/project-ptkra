@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 	if surf != null:
 		var distance_from_surf: float = car.position.x - road.shoreline(car.position.z)
 		var wave_gain := 1.0 - smoothstep(11.0, 56.0, distance_from_surf)
-		surf.volume_db = mix_gain(surf.volume_db, wave_gain * 0.17, blend)
+		surf.volume_db = mix_gain(surf.volume_db, wave_gain * 0.17 * db_to_linear(preload("res://scenes/career/sound_mix.gd").at("sea")), blend)
 
 
 func plain_engine(blend: float) -> void:

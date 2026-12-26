@@ -100,7 +100,7 @@ func _process(delta: float) -> void:
 	work = lerpf(work, car.engine_load, 1.0 - exp(-(16.0 if car.engine_load > work else 9.0) * delta))
 	var share := clampf((rpm - car.idle_rpm) / (car.red_rpm - car.idle_rpm), 0.0, 1.1)
 	volume = loudness(share, work)
-	blend(volume)
+	blend(volume + preload("res://scenes/career/sound_mix.gd").at("engine"))
 	accents(delta, share)
 	# Inside, the bulkhead keeps the bite out and lets the deep notes in.
 	cabin.cutoff_hz = lerpf(cabin.cutoff_hz, lerpf(900.0, 1900.0, work) if camera.cockpit else 20000.0, 1.0 - exp(-9.0 * delta))
@@ -168,7 +168,7 @@ func in_step(step: Dictionary, leader: Dictionary) -> float:
 func accents(delta: float, share: float) -> void:
 	if car.target_gear != last_gear:
 		last_gear = car.target_gear
-		shifter.volume_db = -22.0 if camera.cockpit else -34.0
+		shifter.volume_db = (-22.0 if camera.cockpit else -34.0) + preload("res://scenes/career/sound_mix.gd").at("turbo and crackle")
 		shifter.pitch_scale = randf_range(0.92, 1.1)
 		shifter.play()
 	var dropped: bool = last_load > 0.7 and work < 0.45
@@ -177,7 +177,7 @@ func accents(delta: float, share: float) -> void:
 	if dropped:
 		last_load = 0.0
 		if car.has_turbo and share > 0.3 and not turbo.playing:
-			turbo.volume_db = lerpf(-27.0, -19.0, share)
+			turbo.volume_db = lerpf(-27.0, -19.0, share) + preload("res://scenes/career/sound_mix.gd").at("turbo and crackle")
 			turbo.pitch_scale = randf_range(0.95, 1.12)
 			turbo.play()
 		if car.crackles and share > 0.55 and car.throttle < 0.3:
@@ -189,7 +189,7 @@ func accents(delta: float, share: float) -> void:
 			pops -= 1
 			until_pop = randf_range(0.05, 0.19)
 			pop.stream = pop_sounds.pick_random()
-			pop.volume_db = randf_range(-17.0, -10.0)
+			pop.volume_db = randf_range(-17.0, -10.0) + preload("res://scenes/career/sound_mix.gd").at("turbo and crackle")
 			pop.pitch_scale = randf_range(0.75, 1.1)
 			pop.play()
 		if car.throttle > 0.5:

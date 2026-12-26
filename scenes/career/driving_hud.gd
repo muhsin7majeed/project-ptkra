@@ -10,8 +10,6 @@ var world: Node3D
 var car: RigidBody3D
 var map: Minimap
 # Everything lies straight on the picture: large where it matters, small else.
-var speed: Label = Style.lift(Style.trim(Style.text("", 84, INK, 700, 75), 0.26, 0.34))
-var gear: Label = Style.lift(Style.text("", 22, INK, 500))
 var wallet: Label = Style.lift(Style.text("", 34, INK, 700, 85))
 var clock: Label = Style.lift(Style.text("", 21, INK, 500))
 var loan: Label = Style.lift(Style.text("", 19, INK, 400))
@@ -26,7 +24,9 @@ var accept := Button.new()
 var decline := Button.new()
 var card: PanelContainer
 var trip: Control
-var speed_box: Control
+var dial := preload("res://scenes/career/speed_dial.gd").new()
+var on_air: Label = Style.lift(Style.text("", 21, INK, 500))
+var air_time := 0.0
 var pause: Control
 var chart: Control
 var edges: Array[TextureRect] = []
@@ -41,10 +41,6 @@ var action := {} # What the action key does here: text and a callable.
 var prompt: Label = Style.lift(Style.text("", 25, INK, 600))
 var prompt_box: Control
 var prompt_key: Control
-var fill_style := Style.box(INK, 0.0, 0.0, 2)
-var low_fill := Style.box(Style.WARN, 0.0, 0.0, 2)
-var tank := ProgressBar.new()
-var tank_note: Label = Style.lift(Style.text("", 17, INK, 500))
 
 
 static func label(size_px: int, color: Color) -> Label:
@@ -76,35 +72,29 @@ func setup(owner_world: Node3D) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	show_debug(false)
-	var credit: Label = world.get_node("HUD/Attribution")
-	credit.label_settings = null
-	credit.add_theme_font_size_override("font_size", 12)
-	credit.modulate = Color(1, 1, 1, 0.65)
-	credit.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 10)
+	# The map credit is on the title screen, the big map and the credits page.
+	world.get_node("HUD/Attribution").hide()
 	# A bright sky swallows small light text, so the edges darken a little.
 	edge(Rect2(0, 0, 1, 0), Rect2(0, 0, 0, 170), Vector2(0, 0), Vector2(0, 1), 0.5)
-	edge(Rect2(1, 1, 0, 0), Rect2(-420, -260, 420, 260), Vector2(1, 1), Vector2(0.15, 0.1), 0.6)
 	map = Minimap.new()
 	map.name = "Map"
 	add_child(map)
 	map.position = Vector2(20, 20)
 	map.setup(world)
 	var purse := stack([wallet, clock, loan], Control.PRESET_TOP_RIGHT)
-	for line: Label in [wallet, clock, loan, speed, gear, tank_note]:
+	for line: Label in [wallet, clock, loan]:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	purse.add_theme_constant_override("separation", -7)
 	trip = stack([heading, detail], Control.PRESET_CENTER_TOP)
 	for line: Label in [heading, detail, notice]:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	speed_box = stack([speed, gear, tank, tank_note], Control.PRESET_BOTTOM_RIGHT)
-	speed_box.custom_minimum_size.x = 150.0
-	# The digits are cut tall and narrow; their font box is taller still.
-	speed.custom_minimum_size.y = 1.0
-	speed_box.add_theme_constant_override("separation", 3)
-	speed.add_theme_constant_override("line_spacing", 0)
-	tank.show_percentage = false
-	tank.custom_minimum_size.y = 4.0
-	tank.add_theme_stylebox_override("background", Style.box(Color(Style.DARK, 0.45), 0.0, 0.0, 2))
+	dial.car = car
+	add_child(dial)
+	Style.place(dial, Rect2(1, 1, 0, 0), Rect2(-212, -206, 190, 186))
+	on_air.name = "OnAir"
+	add_child(on_air)
+	pin(on_air, Control.PRESET_BOTTOM_LEFT)
+	on_air.modulate.a = 0.0
 	prompt_box = HBoxContainer.new()
 	prompt_box.add_theme_constant_override("separation", 14)
 	prompt_key = keycap("E")
@@ -240,14 +230,9 @@ func build_card() -> void:
 func use_touch() -> void:
 	touch = true
 	# The right thumb is on the pedals, so speed moves beside the small map.
-	pin(speed_box, Control.PRESET_TOP_LEFT)
-	speed_box.grow_horizontal = Control.GROW_DIRECTION_END
-	speed_box.offset_left = 240.0
-	speed_box.custom_minimum_size.x = 110.0
-	for line: Label in [speed, gear, tank_note]:
-		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	Style.place(dial, Rect2(0, 0, 0, 0), Rect2(222, 8, 190, 186))
+	dial.scale = Vector2.ONE * 0.8
 	prompt_key.hide()
-	edges[1].hide()
 	accept.get_parent().hide()
 	# Both thumbs need the bottom, so requests and talk go to the top.
 	pin(card, Control.PRESET_CENTER_TOP)
@@ -278,10 +263,13 @@ func speak(who: String, words: String) -> void:
 	speech.text = "%s:  “%s”" % [who, words]
 	speech_time = 4.5 + words.length() * 0.055
 	speech_box.show()
+	if is_instance_valid(preload("res://scenes/career/radio.gd").only):
+		preload("res://scenes/career/radio.gd").only.hush()
 
 
 func ring(_caller: String) -> void:
 	if DisplayServer.get_name() != "headless":
+		ringer.volume_db = -14.0 + preload("res://scenes/career/sound_mix.gd").at("phone")
 		ringer.play()
 
 
@@ -306,16 +294,10 @@ func act() -> bool:
 	return true
 
 
-func show_tank() -> void:
-	tank.visible = car.fuel != INF
-	tank_note.visible = tank.visible
-	if not tank.visible:
-		return
-	var full: float = preload("res://scenes/career/cars.gd").LIST[car.get_meta(&"choice").id].tank
-	tank.value = 100.0 * car.fuel / full
-	var low: bool = car.fuel < full * 0.12
-	tank.add_theme_stylebox_override("fill", low_fill if low else fill_style)
-	tank_note.text = "Empty: find a pump" if car.fuel <= 0.0 else ("Low petrol" if low else "Petrol")
+# The station and the song, for a few seconds after either changes.
+func show_station(station: String, track: String) -> void:
+	on_air.text = station if track == "" else "%s\n%s" % [station, track]
+	air_time = 6.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -330,16 +312,15 @@ func _process(delta: float) -> void:
 	speech_box.visible = speech_time > 0.0 and prompt_box.visible == false
 	# Leave the centre mirror clear from the driver's seat.
 	map.scale = Vector2.ONE * (0.8 if world.get_node("Camera").cockpit else 1.0)
-	speed.text = "%.0f" % (car.linear_velocity.length() * 3.6)
-	gear.text = "km/h  ·  %s" % ("R" if car.reversing else str(car.gear))
-	show_tank()
+	air_time = maxf(0.0, air_time - delta)
+	on_air.modulate.a = clampf(air_time, 0.0, 1.0) if not card.visible else 0.0
 	var fares := world.get_node_or_null("TaxiFares")
 	card.visible = false
 	if testing:
 		map.clear_target()
 		trip.visible = true
 		heading.text = "Test drive  ·  %s" % testing
-		detail.text = "Drive as long as you like. X to go back inside"
+		detail.text = "Drive as long as you like"
 		return
 	if fares == null and not world.needs_registration:
 		trip.visible = false

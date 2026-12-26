@@ -18,6 +18,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return # Nobody is driving yet.
 	if event.is_action_pressed(&"horn"):
 		press(true)
 	elif event.is_action_released(&"horn"):
@@ -31,6 +33,7 @@ func press(down: bool) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	if down and not (playing and id in ONE_CALL):
+		volume_db = -6.0 + preload("res://scenes/career/sound_mix.gd").at("horn")
 		play()
 	elif not down and not id in ONE_CALL:
 		stop()

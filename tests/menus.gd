@@ -33,6 +33,27 @@ func run() -> void:
 	title.settings.controls.world.value = 0.0
 	check(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"World")), "Volume at zero must be silent.")
 	title.settings.controls.flashes.button_pressed = false
+	# Every set of menu sounds and every station must be complete.
+	var Sounds := preload("res://scenes/career/menu_sounds.gd")
+	for theme: String in Sounds.THEMES:
+		for kind: String in Sounds.KINDS:
+			check(theme == "off" or ResourceLoader.exists("res://assets/audio/ui/%s/%s.ogg" % [theme, kind]), "%s has no %s sound." % [theme, kind])
+	var radio: Node = career.radio
+	check(radio.station == "calm" and radio.player.stream != null, "The radio must start on the calm station.")
+	for station: Dictionary in radio.stations:
+		for track: Dictionary in station.tracks:
+			check(ResourceLoader.exists(radio.FOLDER + track.file), "%s is missing." % track.file)
+	for i in radio.stations.size():
+		radio.turn_dial()
+	check(radio.station == "off" and radio.player.stream == null, "The dial must end at off.")
+	radio.turn_dial()
+	check(radio.station == "calm", "After off comes the first station.")
+	# The sound desk only tells what was changed.
+	var Mix := preload("res://scenes/career/sound_mix.gd")
+	Mix.put("engine", -3.0)
+	check(Mix.numbers() == "Sound desk: engine -3" and is_equal_approx(Mix.at("engine"), -3.0), "The desk must report its numbers.")
+	Mix.clear()
+	check(Mix.numbers() == "Sound desk: no changes", "Reset must clear the desk.")
 	press(KEY_ESCAPE)
 	check(not title.settings.visible and title.visible and title.adjust.has_focus(), "Escape must go back one step.")
 	# Every creator in CREDITS.md is on the credits page.

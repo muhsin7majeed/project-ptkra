@@ -57,3 +57,13 @@ func _init() -> void:
 func show_step(text: String, share: float) -> void:
 	step.text = text
 	bar.value = maxf(bar.value, share)
+
+
+# Fades to the world behind it.
+func leave() -> void:
+	if DisplayServer.get_name() == "headless":
+		queue_free()
+		return
+	var tween := create_tween()
+	tween.tween_property(get_child(0), "modulate:a", 0.0, 0.6)
+	tween.tween_callback(queue_free)

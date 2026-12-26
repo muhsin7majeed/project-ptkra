@@ -55,7 +55,7 @@ func setup(owner_world: Node3D) -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side_panel.add_child(gap)
-	for item: Array in [[cancel, "Cancel this trip", cancel_trip], [close, "Back to driving" if OS.has_feature("android") else "Back to driving  (M)", toggle]]:
+	for item: Array in [[cancel, "Cancel this trip", cancel_trip], [close, "Back to driving" if Style.on_phone() else "Back to driving  (M)", toggle]]:
 		var button: Button = item[0]
 		button.text = item[1]
 		Style.dress(button, false, 21)
@@ -93,6 +93,9 @@ func setup(owner_world: Node3D) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# While nobody is driving, these keys may be typing a name.
+	if not visible and not (get_parent() as Control).visible:
+		return
 	if event.is_action_pressed(&"open_map") or (visible and (event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"game_pause"))):
 		if not visible and get_tree().paused:
 			return
@@ -105,6 +108,7 @@ func toggle() -> void:
 	get_tree().paused = visible
 	preload("res://scenes/career/menu_sounds.gd").tell("open" if visible else "back")
 	if visible:
+		Style.arrive(self, Vector2.ZERO, 0.22)
 		zoom = 1.0
 		pan = Vector2.ZERO
 		fill()

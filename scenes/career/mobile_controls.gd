@@ -32,7 +32,7 @@ func _ready() -> void:
 	key("fare_accept", "Accept", PRESET_BOTTOM_RIGHT, Rect2(-344, -272, 146, 70))
 	key("fare_switch", "Pass", PRESET_BOTTOM_RIGHT, Rect2(-476, -272, 118, 70))
 	var across := -110
-	for small: Array in [["game_pause", "pause-fill"], ["open_phone", "phone-fill"], ["drive_headlights", "headlights-fill"], ["drive_camera", "video-camera-fill"]]:
+	for small: Array in [["game_pause", "pause-fill"], ["open_phone", "phone-fill"], ["drive_headlights", "headlights-fill"], ["drive_camera", "video-camera-fill"], ["radio_next", "radio-fill"]]:
 		key(small[0], small[1], PRESET_TOP_RIGHT, Rect2(across, 118, 66, 58), true)
 		across -= 78
 	key("drive_reset", "arrow-counter-clockwise-bold", PRESET_TOP_RIGHT, Rect2(-110, 188, 66, 58), true)
@@ -130,14 +130,13 @@ func refresh() -> void:
 	var fares := world.get_node_or_null("TaxiFares")
 	var asked: bool = fares != null and fares.waiting_for_answer()
 	var riding: bool = fares != null and fares.accepted and fares.trip.stage < 2
-	var trying: bool = hud != null and hud.testing != ""
 	var offered: bool = hud != null and not hud.action.is_empty()
 	var accept := get_node("fare_accept") as Button
 	accept.visible = asked or offered
 	accept.text = "OK" if offered else "Accept"
 	var switch := get_node("fare_switch") as Button
-	switch.visible = asked or riding or trying
-	switch.text = "Finish" if trying else ("Cancel" if riding else "Pass")
+	switch.visible = asked or riding
+	switch.text = "Cancel" if riding else "Pass"
 
 
 # The face is an icon if there is one of that name, and words otherwise.

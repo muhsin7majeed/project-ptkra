@@ -55,7 +55,7 @@ func _ready() -> void:
 	Page.button(column, adjust, "Settings", open_page.bind(settings, adjust))
 	Page.button(column, thanks, "Credits", open_page.bind(credits, thanks))
 	Page.button(column, leave, "Quit", func() -> void: get_tree().quit())
-	leave.visible = not OS.has_feature("mobile")
+	leave.visible = not Style.on_phone()
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(note)
 	var map: Label = Style.lift(Style.text("Map data © OpenStreetMap contributors", 15, Color(Style.WHITE, 0.8), 450))

@@ -3,7 +3,7 @@ extends Node3D
 # What the tyres tell the driver: the road's roar growing with speed, loose stones,
 # a squeal once a tyre really slides, and every hole at the wheel that found it.
 const FOLDER := "res://assets/audio/car/%s.ogg"
-const FRONT_LEFT := 0
+const Mix := preload("res://scenes/career/sound_mix.gd")
 
 var car: RigidBody3D
 var camera: Camera3D
@@ -49,16 +49,16 @@ func _process(delta: float) -> void:
 	var down: float = car.grounded_wheels / 4.0
 	var rough: float = float(car.loose_wheels) / maxi(1, car.grounded_wheels) if down > 0.0 else 0.0
 	var inside := 2.5 if camera.cockpit else 0.0
-	ease_to(roar, -37.0 + 15.0 * smoothstep(4.0, 36.0, speed) + inside, speed > 2.0 and down > 0.0, delta)
+	ease_to(roar, Mix.at("road") - 37.0 + 15.0 * smoothstep(4.0, 36.0, speed) + inside, speed > 2.0 and down > 0.0, delta)
 	roar.pitch_scale = 0.75 + 0.45 * smoothstep(3.0, 36.0, speed)
-	ease_to(gravel, gravel_level(speed, rough), rough > 0.0 and speed > 0.8, delta)
+	ease_to(gravel, Mix.at("gravel") + gravel_level(speed, rough), rough > 0.0 and speed > 0.8, delta)
 	gravel.pitch_scale = 0.7 + 0.45 * smoothstep(1.0, 20.0, speed)
 	var worst := 0.0
 	for i in 4:
 		if car.touching[i] != Vector3.INF and not car.loose[i]:
 			worst = maxf(worst, car.slip[i])
 	# From a murmur at the edge of grip to a full cry, lower as it gets worse.
-	ease_to(squeal, lerpf(-34.0, -13.0, smoothstep(2.0, 7.5, worst)), worst > 2.0, delta, 14.0)
+	ease_to(squeal, Mix.at("squeal") + lerpf(-34.0, -13.0, smoothstep(2.0, 7.5, worst)), worst > 2.0, delta, 14.0)
 	squeal.pitch_scale = lerpf(1.12, 0.88, smoothstep(2.0, 14.0, worst))
 
 
@@ -105,6 +105,6 @@ func play(sound: AudioStream, at: Vector3, volume: float, pitch: float) -> void:
 	turn = (turn + 1) % voices.size()
 	voice.stream = sound
 	voice.global_position = at
-	voice.volume_db = volume
+	voice.volume_db = volume + Mix.at("potholes")
 	voice.pitch_scale = pitch
 	voice.play()

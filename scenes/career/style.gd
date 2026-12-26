@@ -17,6 +17,29 @@ const ICONS := "res://assets/ui/icons/%s.svg"
 const FADE := preload("res://scenes/career/fade.gdshader")
 
 static var cuts := {}
+
+
+# Touch keys and their words belong to phones, key names to everything else.
+static func on_phone() -> bool:
+	return OS.has_feature("mobile") or OS.has_environment("PTKR_TOUCH")
+
+
+# A screen part comes in from a little way off instead of blinking into being.
+static func arrive(part: Control, from := Vector2(0, 18), seconds := 0.24) -> void:
+	if DisplayServer.get_name() == "headless" or not part.is_inside_tree():
+		return
+	if part.has_meta(&"arriving") and is_instance_valid(part.get_meta(&"arriving")):
+		(part.get_meta(&"arriving") as Tween).custom_step(9.0)
+	var home := part.position
+	part.modulate.a = 0.0
+	part.position = home + from
+	var tween := part.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(part, "modulate:a", 1.0, seconds)
+	tween.tween_property(part, "position", home, seconds)
+	part.set_meta(&"arriving", tween)
+
+
 static var look: Theme
 
 

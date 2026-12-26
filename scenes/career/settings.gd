@@ -11,9 +11,10 @@ const DEFAULTS := {
 	"quality": "high", "fullscreen": true, "vsync": true,
 	"master": 1.0, "vehicles": 1.0, "traffic": 1.0, "world": 1.0, "menu": 1.0,
 	"look": 1.0, "shake": true, "flashes": true, "steer": "buttons", "tilt": 1.0,
+	"music": 0.8, "station": "calm", "chimes": "air",
 }
 const STEERING := {"buttons": "Buttons", "wheel": "Wheel", "tilt": "Tilt"}
-const BUSES := {"master": &"Master", "vehicles": &"Vehicles", "traffic": &"Traffic", "world": &"World", "menu": &"Menu"}
+const BUSES := {"master": &"Master", "vehicles": &"Vehicles", "traffic": &"Traffic", "world": &"World", "menu": &"Menu", "music": &"Music"}
 const FILE := "user://settings.cfg"
 
 static var path := FILE

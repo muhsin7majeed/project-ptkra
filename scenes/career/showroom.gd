@@ -153,8 +153,10 @@ func back() -> void:
 
 
 func turn_to(which: int) -> void:
+	var way := 1.0 if which > page else -1.0
 	page = which
 	refresh()
+	Style.arrive(body, Vector2(34.0 * way, 0))
 	if not main.disabled:
 		main.grab_focus()
 	else:

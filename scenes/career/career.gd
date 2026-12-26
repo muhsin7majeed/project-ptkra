@@ -6,6 +6,8 @@ extends Control
 const Profile := preload("res://scenes/career/profile.gd")
 const District := preload("res://scenes/world/north_alappuzha.tscn")
 const Hud := preload("res://scenes/career/driving_hud.gd")
+const Mix := preload("res://scenes/career/sound_mix.gd")
+const Arrival := preload("res://scenes/career/arrival.gd")
 const Cars := preload("res://scenes/career/cars.gd")
 const Settings := preload("res://scenes/career/settings.gd")
 const PETROL := 105.0 # Rupees a litre.
@@ -21,6 +23,10 @@ var report: Control
 var touch: Control
 var loading: CanvasLayer
 var intro: CanvasLayer
+var curtain := preload("res://scenes/career/curtain.gd").new()
+var radio := preload("res://scenes/career/radio.gd").new()
+var arrival: CanvasLayer
+var desk: Control
 var licence: Control
 var showroom := preload("res://scenes/career/showroom.gd").new()
 var title := preload("res://scenes/career/title_screen.gd").new()
@@ -45,10 +51,18 @@ func _ready() -> void:
 	title.drive_requested.connect(start_drive)
 	title.garage_requested.connect(open_garage_menu)
 	title.restart_requested.connect(restart)
-	showroom.test_requested.connect(start_test)
-	showroom.bought.connect(buy)
-	showroom.chosen.connect(choose_car)
-	showroom.left.connect(leave_showroom)
+	showroom.test_requested.connect(func(choice: Dictionary) -> void: curtain.through(start_test.bind(choice), 0.75))
+	showroom.bought.connect(func(choice: Dictionary, deposit: int, offer: Dictionary) -> void: curtain.through(buy.bind(choice, deposit, offer), 0.75))
+	showroom.chosen.connect(func(index: int) -> void:
+		if index < 0:
+			choose_car(index)
+		else:
+			curtain.through(choose_car.bind(index)))
+	showroom.left.connect(func() -> void:
+		if world == null or profile.has_car():
+			curtain.through(leave_showroom)
+		else:
+			leave_showroom())
 	load_profile()
 	show_title()
 	if staged:
@@ -57,6 +71,12 @@ func _ready() -> void:
 
 func load_profile() -> void:
 	profile = Profile.new(save_path)
+	Mix.restore()
+	add_child(curtain)
+	add_child(radio)
+	radio.tuned.connect(func(station: String, track: String) -> void:
+		if hud != null:
+			hud.show_station(station, track))
 	add_child(preload("res://scenes/career/menu_sounds.gd").new())
 	add_child(preload("res://scenes/career/frame_keeper.gd").new())
 	var error := profile.restore()
@@ -147,10 +167,11 @@ func start_drive() -> void:
 		# Two hidden frames draw the first real view.
 		await get_tree().process_frame
 		await get_tree().process_frame
-		loading.queue_free()
+		loading.leave()
 		loading = null
 	if profile.has_car():
 		fit_car()
+		arrive()
 		hud.say("Follow the marked route to registration" if world.needs_registration else "Good to see you, %s" % first_name())
 	else:
 		begin_story()
@@ -160,7 +181,16 @@ func build_hud() -> void:
 	hud = Hud.new()
 	world.get_node("HUD").add_child(hud)
 	hud.setup(world)
-	hud.pause.garage_requested.connect(open_garage)
+	hud.pause.garage_requested.connect(curtain.through.bind(open_garage))
+	hud.pause.test_ended.connect(func() -> void:
+		hud.pause.toggle()
+		curtain.through(end_test))
+	desk = preload("res://scenes/career/sound_desk.gd").new()
+	hud.add_child(desk)
+	hud.pause.settings.desk_requested.connect(func() -> void:
+		hud.pause.settings.close()
+		hud.pause.toggle()
+		desk.show())
 	clock = hud.clock
 	report = preload("res://scenes/career/day_report.gd").new()
 	hud.add_child(report)
@@ -169,7 +199,7 @@ func build_hud() -> void:
 	phone.setup(profile, world)
 	phone.repaid.connect(update_ledger)
 	world.get_node("Car").refitted.connect(fit_car)
-	if OS.has_feature("android"):
+	if preload("res://scenes/career/style.gd").on_phone():
 		enable_touch()
 	update_ledger()
 
@@ -200,12 +230,13 @@ func begin_story() -> void:
 		intro = preload("res://scenes/career/intro.gd").new()
 		add_child(intro)
 		intro.setup(world)
-		intro.finished.connect(ask_licence)
+		intro.finished.connect(curtain.through.bind(ask_licence))
 	else:
 		visit_showroom()
 
 
 func ask_licence() -> void:
+	intro.close()
 	intro = null
 	watch_showroom()
 	licence = preload("res://scenes/career/licence_screen.gd").new()
@@ -217,10 +248,12 @@ func sign_licence(driver: String, face: int) -> void:
 	profile.driver = driver
 	profile.face = face
 	profile.licence = "KL04 %d %07d" % [2026, rng.randi_range(100000, 9999999)]
-	licence.queue_free()
-	licence = null
-	if checkpoint() == OK:
-		visit_showroom()
+	if checkpoint() != OK:
+		return
+	curtain.through(func() -> void:
+		licence.queue_free()
+		licence = null
+		visit_showroom())
 
 
 func first_name() -> String:
@@ -280,6 +313,27 @@ func return_to_car() -> void:
 	view.make_current()
 
 
+# The view glides to its place behind the car. A name shows a new car off first.
+func arrive(title := "", below := "") -> void:
+	if curtain.plain or not hud.visible:
+		return
+	if is_instance_valid(arrival):
+		arrival.finish()
+	arrival = Arrival.new()
+	add_child(arrival)
+	arrival.setup(world, hud, touch)
+	# Let the car settle on its springs behind the curtain first.
+	arrival.set_process(false)
+	await get_tree().create_timer(0.5).timeout
+	if not is_instance_valid(arrival):
+		return
+	arrival.set_process(true)
+	if title:
+		arrival.show_off(title, below)
+	else:
+		arrival.glide()
+
+
 func start_test(choice: Dictionary) -> void:
 	testing = choice.duplicate()
 	var car: RigidBody3D = world.get_node("Car")
@@ -290,6 +344,7 @@ func start_test(choice: Dictionary) -> void:
 	world.get_node("Places").stand_cones()
 	set_down(world.get_node("Places").yard_start)
 	return_to_car()
+	arrive()
 	hud.testing = Cars.full_name(testing.id, testing.version)
 	hud.say("Try the cones, the slope and the rough patch")
 
@@ -345,6 +400,8 @@ func drive_off() -> void:
 		world.require_registration()
 	return_to_car()
 	fit_car()
+	var now := profile.car()
+	arrive("%s %s" % [Cars.LIST[now.id].maker, Cars.LIST[now.id].name], "%s. First, drive it to the registration office." % ["Paid in full" if profile.loan_for(now.plate).is_empty() else "%s a day to Theeram Bank" % Hud.rupees(profile.loan_for(now.plate).payment)])
 	update_ledger("Drive to the registration office in Thottappally" if world.needs_registration else "")
 
 
@@ -444,7 +501,7 @@ func action_here(car: RigidBody3D) -> Dictionary:
 		return {}
 	var places: Node3D = world.get_node("Places")
 	if in_bay(places.showroom_bay, car) and not on_trip():
-		return {"text": "Enter the showroom", "do": enter_showroom}
+		return {"text": "Enter the showroom", "do": curtain.through.bind(enter_showroom)}
 	for bay: Transform3D in places.pumps:
 		if in_bay(bay, car):
 			var room: float = Cars.LIST[profile.car().id].tank - car.fuel
@@ -558,8 +615,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"fare_accept") and hud.act():
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed(&"fare_switch") and not testing.is_empty():
-		end_test()
+	elif event.is_action_pressed(&"radio_next"):
+		radio.turn_dial()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"sound_desk"):
+		if desk.visible:
+			desk.close()
+		else:
+			desk.show()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"career_repay") and testing.is_empty():
 		phone.open_at("Bank")

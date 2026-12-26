@@ -15,6 +15,7 @@ var page := "Bank"
 var tabs := HBoxContainer.new()
 var body := VBoxContainer.new()
 var close := Button.new()
+var handset: Control
 
 
 func _ready() -> void:
@@ -33,6 +34,7 @@ func _ready() -> void:
 	case.add_theme_stylebox_override("panel", look)
 	Style.place(case, Rect2(0.5, 0, 0, 1), Rect2(-265, 26, 530, -52))
 	add_child(case)
+	handset = case
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
 	case.add_child(column)
@@ -52,7 +54,7 @@ func _ready() -> void:
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 3)
 	scroll.add_child(body)
-	close.text = "Put away" if OS.has_feature("android") else "Put away  (Tab)"
+	close.text = "Put away" if Style.on_phone() else "Put away  (Tab)"
 	Style.dress(close, false, 21)
 	close.pressed.connect(toggle)
 	column.add_child(close)
@@ -65,6 +67,9 @@ func setup(owner_profile: RefCounted, owner_world: Node3D) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# While nobody is driving, these keys may be typing a name.
+	if not visible and not (get_parent() as Control).visible:
+		return
 	if event.is_action_pressed(&"open_phone") or (visible and (event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"game_pause"))):
 		if not visible and (get_tree().paused or not world.can_process()):
 			return
@@ -77,6 +82,7 @@ func toggle() -> void:
 	get_tree().paused = visible
 	preload("res://scenes/career/menu_sounds.gd").tell("open" if visible else "back")
 	if visible:
+		Style.arrive(handset, Vector2(0, 70), 0.28)
 		turn_to(page)
 		close.grab_focus()
 

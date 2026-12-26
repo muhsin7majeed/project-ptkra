@@ -22,6 +22,22 @@ func run() -> void:
 	check(career.licence != null and career.licence.sign.disabled, "The licence needs a name.")
 	career.licence.submit()
 	check(career.profile.driver.is_empty(), "A blank licence must not be signed.")
+	# Typing a name must not open the map or anything else behind the page.
+	career.licence.name_box.grab_focus()
+	var view: int = career.world.get_node("Camera").view
+	for key in [KEY_M, KEY_C, KEY_P, KEY_TAB, KEY_N, KEY_G, KEY_F4]:
+		for down in [true, false]:
+			var press := InputEventKey.new()
+			press.physical_keycode = key
+			press.keycode = key
+			press.unicode = key if key < 128 and down else 0
+			press.pressed = down
+			Input.parse_input_event(press)
+			Input.flush_buffered_events()
+		if key == KEY_TAB:
+			career.licence.name_box.grab_focus()
+	check("MCP" in career.licence.name_box.text.to_upper(), "The name must take every letter: %s." % career.licence.name_box.text)
+	check(not career.hud.chart.visible and not career.phone.visible and not career.hud.pause.visible and not career.desk.visible and career.world.get_node("Camera").view == view and career.radio.station == "calm" and not career.world.get_node("Car").find_children("*", "AudioStreamPlayer3D", true, false).any(func(voice: Node) -> bool: return voice.has_method("press") and voice.playing), "Nothing behind the licence may answer the keyboard.")
 	career.licence.name_box.text = "  Asha Nair "
 	career.licence.refresh()
 	career.licence.choose(4)
@@ -42,7 +58,9 @@ func run() -> void:
 	for i in 40:
 		await physics_frame
 	check(car.grounded_wheels == 4 and car.fuel == INF, "The test car must stand ready.")
-	career.end_test()
+	career.hud.pause.toggle()
+	check(career.hud.pause.end_test.visible and not career.hud.pause.garage.visible, "The pause menu must offer the way back.")
+	career.hud.pause.end_test.pressed.emit()
 	check(career.showroom.visible and career.testing.is_empty(), "Ending the test leads back inside.")
 	career.showroom.browse(-4)
 	check(not career.showroom.main.disabled, "The Ace must be affordable.")

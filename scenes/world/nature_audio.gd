@@ -4,6 +4,8 @@ extends Node
 # goes through the Nature bus, which is muffled inside the car.
 const FOLDER := "res://assets/audio/nature/%s.ogg"
 const Settings := preload("res://scenes/career/settings.gd")
+const Mix := preload("res://scenes/career/sound_mix.gd")
+const NAMES := {"stream": "river", "rain_roof": "rain on roof", "rough_road": "road"}
 const LOOPS := ["birds", "insects", "wind", "stream", "rain", "rain_roof", "rough_road"]
 
 var world: Node3D
@@ -81,7 +83,7 @@ func _process(delta: float) -> void:
 	var wanted := targets()
 	for label: String in LOOPS:
 		levels[label] = lerpf(levels[label], wanted[label], quick if label == "rough_road" else blend)
-		players[label].volume_db = MIX[label] + linear_to_db(maxf(levels[label], 0.0001))
+		players[label].volume_db = MIX[label] + Mix.at(NAMES.get(label, label)) + linear_to_db(maxf(levels[label], 0.0001))
 	players["rough_road"].pitch_scale = 0.8 + 0.5 * smoothstep(2.0, 25.0, car.linear_velocity.length())
 	muffle.cutoff_hz = lerpf(muffle.cutoff_hz, 2600.0 if camera.cockpit else 18000.0, quick)
 

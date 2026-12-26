@@ -125,10 +125,13 @@ Hill heights: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/),
 | [Highway drive interior](https://freesound.org/s/521766/) | gecop | CC0 |
 | [tire-squeal](https://freesound.org/s/850041/) | JeffPearson | CC0 |
 | [Punching rubber tire](https://freesound.org/s/445781/) | DDT197 | CC0 |
-| [Warm_UI_Click_6](https://freesound.org/s/883407/) | SignatureSoundsOrg | CC0 |
-| [UI Buttons](https://freesound.org/s/762132/) | IENBA | CC0 |
-| [UI Button Sound (Cancel / Back / Exit)](https://freesound.org/s/833628/) | Nomagician | CC0 |
-| [UI Modal Open Chime](https://freesound.org/s/878249/) | Qvantor | CC0 |
+| [Kalimba A3.wav](https://freesound.org/s/441136/) | nemaavla | CC0 |
+| [Woodblock-soft.wav](https://freesound.org/s/692828/) | hollandm | CC0 |
+| [Tiny_Soft_Lay_Down_Wood_Table_12.wav](https://freesound.org/s/551921/) | Joao_Janz | CC0 |
+| [Turned page](https://freesound.org/s/667180/) | MBPL | CC0 |
+| [Book_Page_Turn_08](https://freesound.org/s/699337/) | Valenspire | CC0 |
+| [PaperSlide.wav](https://freesound.org/s/464302/) | eyesonlegs | CC0 |
+| [radio_tuning.wav](https://freesound.org/s/185905/) | Eirikr | CC0 |
 | [Phone Ringtone](https://freesound.org/s/539661/) | jhyland | CC0 |
 | [Metal Impact Sounds](https://opengameart.org/content/metal-impact-sounds) | BMacZero | CC0 |
 | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 |
@@ -137,6 +140,20 @@ Hill heights: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/),
 | [Rain loop 1](https://opengameart.org/content/amb-rain-loop-1) | Kresiek The Furry | CC0 |
 | [Rain on window loop](https://opengameart.org/content/rain-on-window-loop) | alxl | CC0 |
 | [Thunder ambience field recording](https://opengameart.org/content/thunder-lightning-ambience-field-recording) | Gregor Quendel | CC BY 4.0 |
+
+## Music
+
+| Work | Creator | Licence |
+| --- | --- | --- |
+| [LOFI AMBIENT SONGS !](https://archive.org/details/loyalty-freak-music-lofi-ambient-songs) | Loyalty Freak Music | CC0 |
+| [CHILL FOR REAL !](https://archive.org/details/loyalty-freak-music-chill-for-real) | Loyalty Freak Music | CC0 |
+| [POSITIVE ATTITUDE !](https://archive.org/details/LoyaltyFreakMusicPOSITIVEATTITUDE20170920175908839) | Loyalty Freak Music | CC0 |
+| [INSTRUMENTAL R&B BEATS TO SING OR RAP ON](https://archive.org/details/LoyaltyFreakMusic-INSTRUMENTALRBBEATSTOSINGORRAPON) | Loyalty Freak Music | CC0 |
+| [Cliff Road Chill](https://archive.org/details/komiku-cliff-road-chill) | Komiku | CC0 |
+| [Pretty and Invisible](https://archive.org/details/PrettyAndInvisible) | Monplaisir | CC0 |
+| [Free To Use](https://archive.org/details/Monplaisir-FreeToUse) | Monplaisir | CC0 |
+| [The Complete Chopin Collection](https://archive.org/details/musopen-chopin) | Musopen | CC0 |
+| [Guts and Bourbon, Lobby Time, Backbay Lounge, George Street Shuffle](https://incompetech.com/music/royalty-free/music.html) | Kevin MacLeod (incompetech.com) | CC BY 4.0 |
 
 ## Fonts, icons and engine
 

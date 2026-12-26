@@ -29,6 +29,7 @@ var world: Node3D
 var eye := Camera3D.new()
 var words: Label = Hud.label(25, Hud.INK)
 var clock := 0.0
+var over := false
 var veil := ColorRect.new()
 var view := -1
 var stand := Transform3D.IDENTITY
@@ -70,7 +71,7 @@ func setup(owner_world: Node3D) -> void:
 	for line: Label in [host, words]:
 		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var skip: Label = Hud.label(15, Hud.SOFT)
-	skip.text = "Press any key to skip"
+	skip.text = "Tap to skip" if preload("res://scenes/career/style.gd").on_phone() else "Press any key to skip"
 	add_child(skip)
 	skip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 20)
 	show_moment()
@@ -115,9 +116,14 @@ func _input(event: InputEvent) -> void:
 
 
 func finish() -> void:
-	if is_queued_for_deletion():
+	if over:
 		return
+	over = true
 	set_process(false)
+	finished.emit()
+
+
+# The last view stays until the curtain has closed over it.
+func close() -> void:
 	eye.queue_free()
 	queue_free()
-	finished.emit()

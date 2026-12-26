@@ -60,6 +60,8 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if not car.visible:
+		return # Nobody is driving yet, and keys may be typing a name.
 	if event.is_action_pressed(&"drive_camera"):
 		use_view((view + 1) % VIEWS.size())
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:

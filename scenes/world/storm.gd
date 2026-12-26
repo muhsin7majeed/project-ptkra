@@ -74,7 +74,7 @@ func roll(distance: float) -> void:
 	for voice in voices:
 		if not voice.playing:
 			voice.stream = claps[rng.randi() % claps.size()]
-			voice.volume_db = lerpf(-15.0, -1.0, near)
+			voice.volume_db = lerpf(-15.0, -1.0, near) + preload("res://scenes/career/sound_mix.gd").at("thunder")
 			voice.pitch_scale = lerpf(0.72, 1.0, near) * rng.randf_range(0.94, 1.05)
 			voice.play()
 			return

@@ -54,7 +54,7 @@ v1 is an Android release on Google Play, with the app ID `com.ptkra.drive`. Work
 | 8. Rain | Research how to draw rain artistically, and why it looks wrong in headlights at night. Wet roads that reflect, puddles that splash, drops on the car and the glass, working wipers, longer braking and less grip | The owner enjoys driving in it, by day and by night |
 | 9. World and effects | The owner's assets below. Light tyre smoke, dust and exhaust, never overdone. Beach sand that drags and slides | Towns look like Kerala, still at 60 fps |
 | 10. First drive | Short prompts for driving, pickup, petrol, phone and payments | A new player finishes a ride without help |
-| 11. Music and radio | Sourced tracks with clear rights, on a radio that can be switched off | Every track is credited |
+| 11. Music and radio (built early, 2026-12-26) | Sourced tracks with clear rights, on a radio that can be switched off | Every track is credited. The owner still has to judge the tracks, and Malayalam or Indian music with clear rights would be welcome |
 | 12. An ending for v1 | The story ends when the player earns the Kiri ’86. They can then keep taking fares, buy the other cars, or just drive | Playable from start to end |
 | 13. Beta | Store file (AAB), signing key, privacy policy, age rating, store text and pictures. Cheaper phones, long drives, heat | 12 testers for 14 days, if Google requires it for the account |
 | 14. v1 | Fix what the beta finds, then release | |
@@ -67,6 +67,17 @@ Fixed notes are removed from here once the owner is happy with them.
 
 | Note | Where |
 | --- | --- |
+| Typing M in the licence name opened the map | Fixed 2026-12-26. Keys only work on the screen that is showing |
+| Screens change too suddenly, and cars drop onto the ground | Built 2026-12-26, owner to judge. The screen dims while the scene changes, and the camera glides in behind the car |
+| Show off a new car after buying it | Built 2026-12-26, owner to judge. The camera walks round it, then moves to the road |
+| Menu sounds are harsh, like hit marks | Four soft sets, under Settings, Sound. **Owner to pick one** |
+| Sound levels are not right | A sound desk (F4, or Settings, Sound while driving) with a slider for each sound. **Owner to send the copied numbers**; they go into `scenes/career/sound_mix.gd` |
+| Radio with several styles, calm by default | Built 2026-12-26: six stations, N to change. Owner to judge the tracks |
+| Take "X to go back" off the test drive | Moved to the pause menu, 2026-12-26 |
+| Map label on the driving screen | Moved to the big map, title and credits, 2026-12-26. OpenStreetMap allows this for games |
+| Black box behind the speedometer | Gone 2026-12-26. Speed now sits in a dial of engine revs, owner to judge |
+| Touch controls only on phones, key names only on computers | Checked 2026-12-26 |
+| Setup steps for someone new | In the README, tried on a fresh copy |
 | Shadows move tick by tick when parked | Left as it is, 2026-12-26. The clock runs 12 times faster than real life, and the choice is small steps or a constant shimmer. Skyrim shipped with steps too. Holding shadows while parked was tried and dropped as a trick |
 | A line across the screen divides shadow quality | Fixed 2026-12-26, owner to confirm. It was the end of the shadows' range; they now thin out over half of it |
 | Signs, posts, plants and boats without shadows | Fixed 2026-12-26, owner to confirm |
@@ -116,5 +127,7 @@ Checked 2026-12-26. Everything we use must be free to redistribute in a paid or 
 - Profile representative driving, including rain at night, on Iris Xe and RTX 3060 Ti before naming minimum specs. Record the actual resolution, preset, and frame times. Ship with asset and map attribution.
 
 ## Later
+
+**Phones and maps (v2, owner's idea of 2026-12-26).** The driver starts with an old keypad phone and a paper map to unfold and read, with no small map on the screen. Later they buy a smartphone, which looks and works like a real one: it adds the small map, clients from a ride app, and a digital map with sights and photo spots nearby. Exploring uncovers the map: sights, petrol pumps and new kinds of fares appear once the player has been there. The paper map should still show every road, so nobody is ever lost, and the fog should hide places rather than roads. The two ideas belong together: exploring fills the paper map by hand, and the smartphone is the reward that saves the trouble.
 
 Expand the district when fares or free drives outgrow the existing map, moving the road blocks outward along the roads already laid. Consider Panoor and Thrikkunnappuzha first, then Arattupuzha, Karthikappally, Haripad, and Kayamkulam. Fictional ride-hailing, calls from repeat customers, and ad hoc roadside requests can all feed the same trip system. Buyable infotainment and reversing cameras improve convenience; basic navigation can't depend on equipment. Houseboat traffic, more cars, seasons, live weather, iOS and web are later work.

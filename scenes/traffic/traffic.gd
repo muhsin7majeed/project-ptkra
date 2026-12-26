@@ -35,6 +35,7 @@ const AMBER := Color("ff9a1f")
 const HEAD := Color("fff0cc")
 const TAIL := Color("ff2a1c")
 # Small, medium and large, each a loop of a real engine near 2,000 rpm.
+const Mix := preload("res://scenes/career/sound_mix.gd")
 const ENGINES := [preload("res://assets/audio/engines/ace_on_2165.wav"), preload("res://assets/audio/engines/kiri_on_1932.wav"), preload("res://assets/audio/engines/eugene_on_2025.wav")]
 const SHIFTS := [0.0, 4.5, 8.5, 13.0, 40.0] # Metres a second at which traffic changes up.
 const Shade := preload("res://scenes/vehicle/contact_shadow.gd")
@@ -182,7 +183,7 @@ func sound(vehicle: Vehicle, delta: float) -> void:
 	vehicle.engine.pitch_scale = lerpf(vehicle.engine.pitch_scale, vehicle.voice * revs, 1.0 - exp(-7.0 * delta))
 	var working: bool = vehicle.speed > vehicle.last_speed + 0.2 * delta
 	vehicle.last_speed = vehicle.speed
-	vehicle.engine.volume_db = lerpf(vehicle.engine.volume_db, -10.0 if working else (-19.0 if vehicle.speed < 0.3 else -14.5), 1.0 - exp(-4.0 * delta))
+	vehicle.engine.volume_db = lerpf(vehicle.engine.volume_db, (-10.0 if working else (-19.0 if vehicle.speed < 0.3 else -14.5)) + Mix.at("traffic engines"), 1.0 - exp(-4.0 * delta))
 
 
 # Polite taps at first, longer and more often the longer the driver waits.
@@ -206,6 +207,7 @@ func honk(vehicle: Vehicle, waited: float) -> void:
 
 
 func press_horn(vehicle: Vehicle, down: bool) -> void:
+	vehicle.horn.volume_db = -7.0 + Mix.at("traffic horns")
 	if DisplayServer.get_name() == "headless":
 		return
 	if down and not vehicle.horn.playing:

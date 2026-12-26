@@ -1,15 +1,52 @@
 # PTKR
 
-A desktop taxi-driving prototype. Take passengers or free drive on a 4.9 km loop and 20 km of small streets, all based on real roads in northern Alappuzha. The original fictional Coast Road remains playable separately.
+A relaxed taxi-driving game set in northern Alappuzha, Kerala, on 25 km of roads that follow the real ones. It runs on Linux, Windows and Android, and is made with Godot.
 
-Project direction: [roadmap and V1 criteria](docs/roadmap.md) · [Alappuzha world guide](docs/alappuzha-world.md).
+[Roadmap](docs/roadmap.md) · [World guide](docs/alappuzha-world.md) · [Credits](CREDITS.md)
 
-Use Godot 4.7.2. Open `project.godot` and press **F5** for the taxi career, or run these commands from the project root:
+## Getting started
 
-```sh
-godot --headless --editor --path . --import
-godot --path .
-```
+You need **[Godot 4.7.2](https://godotengine.org/download/archive/)** (the standard build, not .NET), Git, and about 2 GB of free space. Any computer from the last few years with Vulkan or OpenGL 3.3 will do.
+
+1. Get the project. `--depth 1` skips the history and saves a long download.
+
+   ```sh
+   git clone --depth 1 https://github.com/muhsin7majeed/project-ptkra.git
+   cd project-ptkra
+   ```
+
+2. Let Godot prepare the models, textures and sounds. This is needed once and takes from half a minute to a few minutes. A few errors about a missing font are normal here, because the font is not prepared yet.
+
+   ```sh
+   godot --headless --path . --import
+   ```
+
+3. Play.
+
+   ```sh
+   godot --path .
+   ```
+
+If you would rather not use a terminal, open Godot, choose **Import**, pick `project.godot`, wait for the import to finish and press **F5**. If the `godot` command is not found, use the full path of the program you downloaded.
+
+### On an Android phone
+
+1. In Godot, open **Editor, Manage Export Templates** and install the 4.7.2 templates.
+2. Install a JDK 17 and the Android SDK, and give Godot both folders under **Editor Settings, Export, Android**. Godot's [Android guide](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html) covers each step.
+3. Turn on USB debugging on the phone, plug it in and build with a debug key:
+
+   ```sh
+   mkdir -p .scratch
+   export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$HOME/.local/share/godot/keystores/debug.keystore"
+   export GODOT_ANDROID_KEYSTORE_RELEASE_USER=androiddebugkey
+   export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=android
+   godot --headless --path . --export-release "Android Preview" .scratch/ptkra.apk
+   adb install -r .scratch/ptkra.apk
+   ```
+
+   That is where Godot keeps its debug key on Linux. On Windows it is in `%APPDATA%\Godot\keystores`, on a Mac in `~/Library/Application Support/Godot/keystores`.
+
+## Playing
 
 Pick **Start** on the title screen. After the opening (any key skips it), pick a photo, sign the licence and choose a car at the showroom. Test drives are free. The first car comes with a loan, and the bank collects a payment every in-game morning at 6. Drive to the registration office in Thottappally, then look for people at the stops: their request appears when you are close, and stopping beside them accepts it. Press **E** or **A** to accept, fill up or enter the showroom, **Tab** or **D-pad up** for the phone, **M** for the map, and **Esc** or **Start** to pause and see every control. Everything saves automatically, and Continue resumes on the road nearest to where you stopped. An unfinished ride is dropped without payment. Careers from before version 0.5 are kept as `career.cfg.old`. To drive the hill test road, run `godot --path . res://scenes/hills/hill_map.tscn`. For standalone Quickstep free drive, run `godot --path . res://scenes/world/north_alappuzha.tscn`.
 
@@ -37,7 +74,11 @@ To try Kiri ’86, open `scenes/test/kiri86_speed_strip.tscn` and press **F6**, 
 
 ### Settings and builds
 
-Settings has four graphics levels, fullscreen, VSync, three volumes, mouse speed, camera shake and lightning flashes. They are kept in `settings.cfg`, apart from the career. Starting a new career renames the old one to `career.cfg.old`.
+Settings has pages for picture, sound and driving, kept in `settings.cfg`, apart from the career.
+
+Press **N** or **RB / R1** for the next radio station. Press **F4** for the sound desk, which sets every sound on its own while you drive; **Copy numbers** puts the changes on the clipboard.
+
+ Starting a new career renames the old one to `career.cfg.old`.
 
 To export, install the Godot 4.7.2 templates, then run:
 
