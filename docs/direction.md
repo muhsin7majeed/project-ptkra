@@ -12,6 +12,7 @@ A peaceful, good-looking tropical place that is a pleasure to drive around. The 
 - **The theme is open.** Buildings, plants, vehicles and props can come from any tropical place. Mix what blends together. Nothing has to be Indian or Keralan.
 - **Source models, don't make them.** Browse Sketchfab and similar sites, and look at pictures before downloading. Ask before modelling anything in code. Roads, banks and water that must follow the map are the exception.
 - **People only if they are detailed.** No blocky characters. Leaving people out is better than bad ones.
+- **Relaxed tone.** A calm drive through a lush Kerala, with varied roads and landscapes. The player can't fail. The story and career are in [career design](career-design.md).
 - **Desktop first.** Phone work is on hold until the owner asks for it (2026-12-25). The targets below apply when it resumes.
 - **It must run on phones, steadily.** Phones like the Galaxy S23 (Snapdragon 8 Gen 2) hold 60 fps. Mid-range phones hold at least 30 fps. Steady matters more than the average: the owner sees drops on the S23 now, so judge the slowest 1% of frames and long drives, not only typical frames.
 - **Desktop keeps the full look.** Phones may get their own settings, models and shortcuts. Never lower the desktop version to suit a phone.

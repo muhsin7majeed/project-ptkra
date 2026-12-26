@@ -37,6 +37,8 @@ Concept images supplied on 2026-12-25 set the direction: a bright, slightly pain
 
 The six desktop milestones agreed on 2026-12-25 are built. The owner's first play-through on 2026-12-26 led to the fixes under [play-through fixes](direction.md#play-through-fixes) and to this order. Effort is a rough guess: S is under a day of work, M a few days, L a week or more.
 
+The career, story and new areas are being designed in [career design](career-design.md). Once approved, its order of work replaces stages A to C and F below.
+
 ### A. Make it a taxi
 
 Cheap, and seen on every drive. The owner asked how hard each is; none has been approved to build yet.
