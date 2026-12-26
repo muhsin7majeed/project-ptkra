@@ -49,7 +49,7 @@ v1 is an Android release on Google Play, with the app ID `com.ptkra.drive`. Work
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 6. Interface (next) | One new style for buttons, cards, the phone, showroom and touch keys, with icons and larger text. Player portraits on the licence. Steering by buttons, wheel or tilt. Choose the car first, then version and colour, then the loan. Nothing goes off a phone's screen | The owner approves a sample screen, then the rest is built |
+| 6. Interface (next) | One new style for buttons, cards, the phone, showroom and touch keys, with icons and larger text. Player portraits on the licence. Steering by buttons, wheel or tilt. Choose the car first, then version and colour, then the loan. Nothing goes off a phone's screen | A sample car page is ready in `scenes/career/samples/car_page.tscn` (2026-12-26). The owner approves it, then the rest is built |
 | 7. Light and sky | Warm yellow lamps everywhere, no white ones. Sunrise and sunset that colour the sky, clouds, water, fog and land. Research first | Evening and night drives are worth taking for their own sake |
 | 8. Rain | Research how to draw rain artistically, and why it looks wrong in headlights at night. Wet roads that reflect, puddles that splash, drops on the car and the glass, working wipers, longer braking and less grip | The owner enjoys driving in it, by day and by night |
 | 9. World and effects | The owner's assets below. Light tyre smoke, dust and exhaust, never overdone. Beach sand that drags and slides | Towns look like Kerala, still at 60 fps |

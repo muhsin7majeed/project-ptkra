@@ -138,9 +138,9 @@ Hill heights: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/),
 | [Rain on window loop](https://opengameart.org/content/rain-on-window-loop) | alxl | CC0 |
 | [Thunder ambience field recording](https://opengameart.org/content/thunder-lightning-ambience-field-recording) | Gregor Quendel | CC BY 4.0 |
 
-## Font and engine
+## Fonts, icons and engine
 
-[Noto Sans Malayalam](https://fonts.google.com/noto/specimen/Noto+Sans+Malayalam) by the Noto Project Authors, SIL Open Font License 1.1. Made with [Godot Engine](https://godotengine.org), MIT licence.
+[Noto Sans Malayalam](https://fonts.google.com/noto/specimen/Noto+Sans+Malayalam) by the Noto Project Authors, SIL Open Font License 1.1. [Baloo Chettan 2](https://github.com/EkType/Baloo2) by the Baloo 2 Project Authors, SIL Open Font License 1.1. [Phosphor Icons](https://github.com/phosphor-icons/core), MIT licence. Made with [Godot Engine](https://godotengine.org), MIT licence.
 
 ## Licences
 
