@@ -2,7 +2,14 @@ extends Camera3D
 
 const CHASE_DISTANCE := 6.0
 const CHASE_HEIGHT := 1.4
+const FAR_DISTANCE := 9.0
+const FAR_HEIGHT := 2.6
 const LOOK_SPEED := 0.003
+const LOOK_AHEAD := 1.3 # Metres beyond the car, at speed.
+# The view key goes through these.
+const VIEWS := ["near", "driver", "far", "bonnet"]
+const STIFF_SLOW := 5.5
+const STIFF_FAST := 8.0
 
 @onready var car := get_node("../Car")
 @onready var status: Label = get_node("../HUD/Status")
@@ -16,11 +23,21 @@ static var shaking := true
 
 var compact_hud := false
 var cockpit := false
+var view := 0
+var hood := Vector3.INF # A place on the bonnet, found when first needed.
 var looking := false
 var glance := Vector2.ZERO
 
 var sweep := PhysicsShapeQueryParameters3D.new()
 var heading := 0.0
+var turning := 0.0 # How fast the heading changes.
+var height := 0.0
+var pull := 0.0
+var speed_before := 0.0
+var backing := 0.0 # Seconds spent in reverse.
+var swing := 0.0 # 0 behind the car, 1 in front of it.
+var since_look := 9.0
+var peek := 0.0
 var last_position := Vector3.INF
 var reach := 1.0
 var trauma := 0.0
@@ -40,12 +57,8 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if seat != null and event.is_action_pressed(&"drive_camera"):
-		cockpit = not cockpit
-		seat.set_cockpit(cockpit)
-		glance = Vector2.ZERO
-		last_position = Vector3.INF
-		fov = 70.0 if cockpit else chase_fov
+	if event.is_action_pressed(&"drive_camera"):
+		use_view((view + 1) % VIEWS.size())
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		if event.pressed:
 			looking = true
@@ -56,11 +69,40 @@ func _input(event: InputEvent) -> void:
 		look_by(event.screen_relative)
 
 
+func use_view(which: int) -> void:
+	if VIEWS[which] == "driver" and seat == null:
+		which += 1
+	view = which
+	var inside: bool = VIEWS[view] == "driver"
+	if inside != cockpit:
+		cockpit = inside
+		seat.set_cockpit(cockpit)
+	glance = Vector2.ZERO
+	last_position = Vector3.INF
+	fov = 70.0 if cockpit or VIEWS[view] == "bonnet" else chase_fov
+
+
+# The top of the bonnet, a little ahead of the windscreen.
+func find_hood() -> Vector3:
+	var front := 2.0
+	var top := 0.9
+	var here: Transform3D = car.global_transform.affine_inverse()
+	for part: MeshInstance3D in car.find_children("*", "MeshInstance3D", true, false):
+		if part.mesh != null and part.is_visible_in_tree():
+			var box: AABB = here * part.global_transform * part.get_aabb()
+			front = maxf(front, box.end.z) if box.end.z < 3.5 else front
+	if seat != null:
+		top = seat.position.y - 0.02
+	return Vector3(0, top, front - 0.75)
+
+
 # After a change of car: find the new seat and go back outside.
 func reseat() -> void:
 	seat = car.get_node_or_null("DriverEye")
+	hood = Vector3.INF
 	if cockpit:
 		cockpit = false
+		view = 0
 		fov = chase_fov
 	last_position = Vector3.INF
 
@@ -107,12 +149,22 @@ func end_look() -> void:
 
 func _process(delta: float) -> void:
 	var pose: Transform3D = car.get_global_transform_interpolated()
-	if not looking:
-		glance *= exp(-10.0 * delta)
+	if last_position.distance_to(pose.origin) > 10.0:
+		snap_to(pose)
+	last_position = pose.origin
+	settle_glance(delta)
 	if cockpit:
 		global_transform = pose * seat.transform
-		rotate_object_local(Vector3.UP, glance.x)
+		# Drivers look a little into the bend.
+		peek = lerpf(peek, car.steering * 0.3, 1.0 - exp(-5.0 * delta))
+		rotate_object_local(Vector3.UP, glance.x + peek)
 		rotate_object_local(Vector3.RIGHT, glance.y)
+	elif VIEWS[view] == "bonnet":
+		if hood == Vector3.INF:
+			hood = find_hood()
+		global_transform = pose * Transform3D(Basis(Vector3.UP, PI), hood)
+		rotate_object_local(Vector3.UP, glance.x)
+		rotate_object_local(Vector3.RIGHT, glance.y - 0.05)
 	else:
 		update_chase(pose, delta)
 	apply_shake(delta)
@@ -125,18 +177,61 @@ func _process(delta: float) -> void:
 		status.text += " · C / R3 view"
 
 
+# A view the player has chosen stays while the car stands. Driving off brings it
+# gently back behind the car.
+func settle_glance(delta: float) -> void:
+	if looking:
+		since_look = 0.0
+		return
+	since_look += delta
+	if car.linear_velocity.length() > 1.2 and since_look > 0.7:
+		glance *= exp(-3.0 * delta)
+
+
+func snap_to(pose: Transform3D) -> void:
+	heading = atan2(pose.basis.z.x, pose.basis.z.z)
+	turning = 0.0
+	height = pose.origin.y
+	pull = 0.0
+	backing = 0.0
+	swing = 0.0
+	speed_before = 0.0
+	glance = Vector2.ZERO
+
+
+# The camera hangs on a spring behind the car. It swings out in bends, falls
+# back under power, rides over bumps softly, and moves to the front in reverse.
 func update_chase(pose: Transform3D, delta: float) -> void:
-	var yaw := atan2(pose.basis.z.x, pose.basis.z.z)
-	var blend := 1.0 - exp(-8.0 * delta)
-	if last_position.distance_to(pose.origin) > 10.0:
-		blend = 1.0
-	last_position = pose.origin
-	heading = lerp_angle(heading, yaw, blend)
-	var focus := pose.origin + Vector3.UP * 1.25
-	var offset := Vector3(0, CHASE_HEIGHT, -CHASE_DISTANCE).rotated(Vector3.RIGHT, -glance.y)
-	offset = offset.rotated(Vector3.UP, heading + glance.x)
+	delta = minf(delta, 0.05)
+	var velocity: Vector3 = car.linear_velocity
+	var speed := velocity.length()
+	var forward := velocity.dot(pose.basis.z)
+	# Aim between where the car points and where it is really going.
+	var target := atan2(pose.basis.z.x, pose.basis.z.z)
+	if forward > 3.0:
+		target = lerp_angle(target, atan2(velocity.x, velocity.z), 0.35 * smoothstep(3.0, 10.0, forward))
+	var stiff := lerpf(STIFF_SLOW, STIFF_FAST, smoothstep(3.0, 25.0, speed))
+	turning += (stiff * stiff * angle_difference(heading, target) - 2.0 * stiff * turning) * delta
+	heading = wrapf(heading + turning * delta, -PI, PI)
+	# Reverse for a moment, not just a twitch, and the view goes round.
+	if car.reversing and forward < -0.5:
+		backing = minf(backing + delta, 0.5)
+	elif forward > 0.3 or not car.reversing:
+		backing = maxf(backing - delta * 2.0, 0.0)
+	swing = lerpf(swing, 1.0 if backing > 0.25 else 0.0, 1.0 - exp(-3.4 * delta))
+	var push := clampf((forward - speed_before) / delta * 0.07, -0.45, 0.6)
+	speed_before = forward
+	pull = lerpf(pull, push, 1.0 - exp(-2.6 * delta))
+	height = lerpf(height, pose.origin.y, 1.0 - exp(-11.0 * delta))
+	fov = chase_fov + 9.0 * smoothstep(7.0, 36.0, speed)
+	var focus := Vector3(pose.origin.x, height + 1.25, pose.origin.z) + pose.basis.z.slide(Vector3.UP) * LOOK_AHEAD * (1.0 - 2.0 * swing) * smoothstep(1.0, 9.0, speed)
+	var far: bool = VIEWS[view] == "far"
+	var away := (FAR_DISTANCE if far else CHASE_DISTANCE) + 0.8 * smoothstep(6.0, 34.0, speed) + pull * (1.0 - swing)
+	var offset := Vector3(0, FAR_HEIGHT if far else CHASE_HEIGHT, -away).rotated(Vector3.RIGHT, -glance.y)
+	offset = offset.rotated(Vector3.UP, heading + glance.x + swing * PI)
 	sweep.transform = Transform3D(Basis.IDENTITY, focus)
 	sweep.motion = offset
 	var clear := get_world_3d().direct_space_state.cast_motion(sweep)[0]
-	reach = minf(clear, lerpf(reach, 1.0, blend))
+	reach = minf(clear, lerpf(reach, 1.0, 1.0 - exp(-8.0 * delta)))
 	global_transform = Transform3D(Basis.looking_at(-offset), focus + offset * reach)
+	rotate_object_local(Vector3.BACK, clampf(turning * speed * 0.0014, -0.022, 0.022))

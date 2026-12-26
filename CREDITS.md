@@ -86,6 +86,8 @@ Hill heights: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/),
 
 [Clean Asphalt](https://polyhaven.com/a/clean_asphalt), [Asphalt 02](https://polyhaven.com/a/asphalt_02) by Rob Tuytel, [Gravel Road](https://polyhaven.com/a/gravel_road) by Amal Kumar and [Concrete Floor 02](https://polyhaven.com/a/concrete_floor_02), all from Poly Haven, CC0.
 
+[Asphalt Damage Set 002](https://ambientcg.com/a/AsphaltDamageSet002) by ambientCG, CC0, for the potholes.
+
 ## People
 
 [Animated Characters Protagonists](https://kenney.nl/assets/animated-characters-protagonists) by Kenney, CC0, from [OpenGameArt](https://opengameart.org/content/animated-characters-2).
@@ -104,6 +106,13 @@ Hill heights: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/),
 | [Racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops) | domasx2 | CC0 |
 | [Car sound effects pack](https://opengameart.org/content/car-sound-effects-pack-low-quality) | GGBotNet | CC0 |
 | [Car horn, very long](https://freesound.org/s/436587/) | Julien Matthey | CC0 |
+| [beep beep car](https://freesound.org/s/254907/) | tsidilin | CC0 |
+| [G37-11-Car Horn Beeps](https://freesound.org/s/438616/) | craigsmith | CC0 |
+| [powerfull horn](https://freesound.org/s/546528/) | trezz77 | CC0 |
+| [G37-12-Assorted Car Horns](https://freesound.org/s/438617/) | craigsmith | CC0 |
+| [R18-31-Old Car Ahooga Horn](https://freesound.org/s/480002/) | craigsmith | CC0 |
+| [Nissan Maxima handbrake turn (04-25-2009)](https://freesound.org/s/71741/) | audible-edge | CC0 |
+| [handbrake on](https://freesound.org/s/629323/) | greatsoundstube | CC0 |
 | [Phone Ringtone](https://freesound.org/s/539661/) | jhyland | CC0 |
 | [Metal Impact Sounds](https://opengameart.org/content/metal-impact-sounds) | BMacZero | CC0 |
 | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 |

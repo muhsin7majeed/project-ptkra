@@ -23,6 +23,8 @@ func _ready() -> void:
 	key("fare_accept", "Accept", PRESET_BOTTOM_RIGHT, Rect2(-354, -376, 144, 80))
 	key("fare_switch", "Skip", PRESET_BOTTOM_RIGHT, Rect2(-354, -282, 144, 80))
 	key("drive_reset", "Reset", PRESET_BOTTOM_RIGHT, Rect2(-196, -316, 142, 76))
+	key("handbrake", "HAND\nBRAKE", PRESET_BOTTOM_RIGHT, Rect2(-512, -184, 144, 130))
+	key("horn", "Horn", PRESET_BOTTOM_RIGHT, Rect2(-512, -282, 144, 80))
 	refresh()
 
 
@@ -108,6 +110,11 @@ func release(index: int) -> void:
 
 
 func _notification(what: int) -> void:
+	# The map, phone and pause menu have the screen to themselves.
+	if what == NOTIFICATION_PAUSED:
+		modulate.a = 0.0
+	elif what == NOTIFICATION_UNPAUSED:
+		modulate.a = 1.0
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_PAUSED, NOTIFICATION_EXIT_TREE]:
 		for index in held.keys():
 			release(index)

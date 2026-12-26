@@ -384,6 +384,8 @@ func enable_touch() -> void:
 	touch = preload("res://scenes/career/mobile_controls.gd").new()
 	touch.name = "Touch"
 	world.get_node("HUD").add_child(touch)
+	# Under the HUD, so the map, phone and pause cover the driving keys.
+	world.get_node("HUD").move_child(touch, hud.get_index())
 	touch.hud = hud
 	hud.use_touch()
 	update_ledger()

@@ -184,16 +184,10 @@ func build_yard(plot: Node3D, site: Dictionary, worn: Node3D) -> void:
 	world.finish(yellow_paint, "SlopeBars")
 	world.finish(tar, "YardAsphalt", 0.98)
 	world.finish(dirt, "YardDirt", 0.62)
-	var holes: Array[Transform3D] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 50
-	for k in 16:
-		worn.add_hole(holes, frame * Vector3(rng.randf_range(3.0, 20.0), FLOOR, rng.randf_range(-111.0, -95.0)), rng)
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(2, 2)
-	var broken := ShaderMaterial.new()
-	broken.shader = preload("res://scenes/world/potholes.gdshader")
-	world.batch_groves("YardHoles", plane, broken, holes)
+	for k in 9:
+		worn.add_hole(frame * Vector3(rng.randf_range(3.0, 20.0), FLOOR, rng.randf_range(-110.0, -96.0)), rng, rng.randf_range(0.45, 0.95))
 	for k in 6:
 		add_cone(plot, Vector3(-12.0, FLOOR, -54.0 - k * 9.0))
 	var white: StandardMaterial3D = world.paint(Color("ece8dc"))

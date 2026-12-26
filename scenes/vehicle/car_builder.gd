@@ -25,6 +25,7 @@ static func build(choice: Dictionary) -> RigidBody3D:
 	car.continuous_cd = true
 	car.torque_scale = spec.torque * version.torque
 	car.rough_road = spec.rough
+	car.eased = true
 	if spec.sound:
 		car.engine_sound = load("res://assets/audio/car/engine_%s.ogg" % spec.sound)
 	car.engine_reference = spec.reference
@@ -49,13 +50,19 @@ static func build(choice: Dictionary) -> RigidBody3D:
 	eye.parts = parts
 	eye.seat = spec.seat
 	eye.mirror_at = spec.mirror
-	eye.dials = spec.dials
+	eye.panel = spec.panel
+	car.set_meta(&"tank", spec.tank)
 	car.add_child(eye)
 	var lights := Lights.new()
 	lights.name = "Lights"
 	lights.parts = parts
 	lights.length = body.size.z
 	car.add_child(lights)
+	var horn := preload("res://scenes/vehicle/car_horn.gd").new()
+	horn.name = "Horn"
+	horn.id = id
+	horn.position = Vector3(0, 0.6, body.size.z * 0.45)
+	car.add_child(horn)
 	var plates := Plates.new()
 	plates.name = "Plates"
 	plates.parts = parts

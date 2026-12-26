@@ -6,6 +6,8 @@ const Hud := preload("res://scenes/career/driving_hud.gd")
 const CONTROLS := [
 	["Accelerate / brake", "W  S   or arrows", "RT  LT"],
 	["Steer", "A  D   or arrows", "Left stick"],
+	["Handbrake", "Space", "X / Square"],
+	["Horn", "G", "Left stick click"],
 	["Reverse", "Stop, release, then brake", "Same with LT"],
 	["Accept, fill up, go in", "E", "A / Cross"],
 	["Decline, cancel, end test", "X", "B / Circle"],

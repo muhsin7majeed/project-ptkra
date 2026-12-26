@@ -9,7 +9,7 @@ const BACK := 0.4
 var parts: Dictionary
 var seat := Vector3.ZERO
 var mirror_at := Vector3.ZERO
-var dials := Vector3.ZERO
+var panel := {}
 var car: RigidBody3D
 var wheel := Node3D.new()
 var wheel_rest: Basis
@@ -40,7 +40,9 @@ func _ready() -> void:
 	adopt_rim.call_deferred(rim)
 	var gauges := preload("res://scenes/vehicle/gauges.gd").new()
 	gauges.name = "Gauges"
-	gauges.transform = transform.affine_inverse() * Transform3D(Basis(Vector3.RIGHT, 0.25), hub + dials)
+	gauges.dials = panel.dials
+	gauges.screen = panel.screen
+	gauges.transform = transform.affine_inverse() * Transform3D(Basis(Vector3.RIGHT, panel.tilt), hub + panel.at)
 	add_child(gauges)
 	mirror.name = "Mirror"
 	mirror.transform = transform.affine_inverse() * Transform3D(Basis(Vector3.UP, 0.22), mirror_at)

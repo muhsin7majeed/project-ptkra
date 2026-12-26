@@ -10,6 +10,7 @@ var environment: Environment
 var sky := ShaderMaterial.new()
 var water: Array[ShaderMaterial] = []
 var road: ShaderMaterial
+var potholes: Array[ShaderMaterial] = []
 var lane: StandardMaterial3D
 var dry_color: Color
 var dry_roughness: float
@@ -54,6 +55,7 @@ func _init(world: Node3D) -> void:
 	lane = world.get_node("CoastalPocketRoad").get_active_material(0)
 	dry_color = lane.albedo_color
 	dry_roughness = lane.roughness
+	potholes = world.get_node("Worn").looks
 	car = world.get_node("Car")
 	rain.setup(car)
 	rain.set_meta(&"foreign", true)
@@ -72,6 +74,8 @@ func apply_time(seconds: float) -> void:
 		shower = 0.0
 		wet = 0.0
 	road.set_shader_parameter("wetness", wet)
+	for look in potholes:
+		look.set_shader_parameter("wetness", wet)
 	lane.roughness = lerpf(dry_roughness, 0.36, wet)
 	lane.albedo_color = dry_color.lerp(dry_color.darkened(0.3), wet)
 	var angle := TAU * (seconds / 86400.0 - 0.5)

@@ -67,9 +67,25 @@ func run() -> void:
 	await process_frame
 	check(camera.global_basis.z.z < -0.9, "Dragging right should orbit to look right.")
 	mouse_button(false)
-	for i in 35:
+	for i in 60:
 		await physics_frame
-	check(camera.global_basis.z.x < -0.95, "Chase did not recenter.")
+	check(camera.global_basis.z.z < -0.9, "The view must stay where it was put while the car stands.")
+	car.linear_velocity = Vector3(5, 0, 0)
+	for i in 180:
+		await physics_frame
+	check(camera.global_basis.z.x < -0.95, "Driving off must bring the view back behind the car.")
+	# Reversing shows what is behind; driving on brings the view back.
+	car.reversing = true
+	car.linear_velocity = Vector3(-3, 0, 0)
+	for i in 150:
+		await physics_frame
+	check(camera.position.x > car.position.x + 5.0 and camera.global_basis.z.x > 0.9, "Reversing must look backwards.")
+	car.reversing = false
+	car.linear_velocity = Vector3(5, 0, 0)
+	for i in 150:
+		await physics_frame
+	check(camera.position.x < car.position.x - 5.0, "Driving forward must look forward again.")
+	car.linear_velocity = Vector3.ZERO
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_C
 	tap(key)

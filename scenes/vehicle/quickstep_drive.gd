@@ -6,6 +6,7 @@ const SPRING_RATE := 30_000.0
 const DAMPING := 3850.0
 const TIRE_CORNERING := 5200.0
 const BRAKE_FORCE := 4150.0
+const HANDBRAKE_FORCE := 5200.0
 const FINAL_DRIVE := 3.9
 const GEARS: Array[float] = [3.45, 2.06, 1.46, 1.12, 0.86]
 const WIND_DRAG := 0.54
@@ -43,13 +44,20 @@ var wheel_spin := [0.0, 0.0, 0.0, 0.0]
 var spawn: Transform3D
 var steering := 0.0
 var throttle := 0.0
+# Career cars steer softly and have a handbrake; the comparison car stays as it was.
+var eased := false
+var handbrake := 0.0
+var slip := [0.0, 0.0, 0.0, 0.0] # Metres a second each tyre slides, for marks and squeal.
+var touching: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
+var loose := [false, false, false, false]
+var holes_were := [0.0, 0.0, 0.0, 0.0]
 var brake_was_down := false
 var brake_applied := false
 var reversing := false
 var reset_pending := false
 # Worn patches by 8 m cell: position, with the radius in w. Set by the world.
 static var potholes := {}
-const HOLE_DEPTH := 0.075
+const DEEPEST := 0.13 # Metres.
 # Litres left. Below zero the engine only limps, so nobody is stranded.
 var fuel := INF
 var mileage := 6.0
@@ -118,15 +126,27 @@ func refit(choice: Dictionary) -> void:
 			continue
 		remove_child(child)
 		child.queue_free()
-	for key in ["mass", "center_of_mass", "torque_scale", "rough_road", "engine_sound", "engine_reference", "wheel_names"]:
+	for key in ["mass", "center_of_mass", "torque_scale", "rough_road", "eased", "engine_sound", "engine_reference", "wheel_names"]:
 		set(key, fresh.get(key))
 	set_meta(&"choice", choice)
+	set_meta(&"tank", fresh.get_meta(&"tank"))
 	for child in fresh.get_children():
 		fresh.remove_child(child)
 		add_child(child)
 	fresh.free()
 	find_wheels()
 	refitted.emit()
+
+
+# Keys and buttons are all or nothing, so the wheel is turned as arms would turn
+# it: quick to begin, softer near the end, slower at speed, and quicker back to
+# the middle. A stick or a touch wheel already says how far, and is followed.
+func ease_steering(input: float, most: float, speed: float, step: float) -> void:
+	var wanted := input * most
+	var returning := absf(wanted) < absf(steering) or wanted * steering < 0.0
+	var pace := lerpf(8.5, 4.5, smoothstep(4.0, 26.0, speed)) * (1.5 if returning else 1.0)
+	var change := (wanted - steering) * (1.0 - exp(-pace * step))
+	steering += clampf(change, -step * 2.0, step * 2.0)
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -166,7 +186,11 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 	var steering_input := Input.get_axis(&"drive_right", &"drive_left")
 	var max_angle := deg_to_rad(lerpf(32.0, 7.0, smoothstep(3.0, 28.0, absf(speed))))
-	steering = move_toward(steering, steering_input * max_angle, step * 2.4)
+	if eased:
+		ease_steering(steering_input, max_angle, absf(speed), step)
+	else:
+		steering = move_toward(steering, steering_input * max_angle, step * 2.4)
+	handbrake = Input.get_action_strength(&"handbrake") if eased else 0.0
 
 	var ground_velocity := state.linear_velocity.slide(Vector3.UP)
 	state.apply_central_force(-WIND_DRAG * ground_velocity.length() * ground_velocity)
@@ -195,9 +219,12 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var travel := SUSPENSION_REST
 		if not contact.is_empty() and contact.normal.dot(up) > 0.4:
 			grounded_wheels += 1
-			var hole := hole_at(contact.position) * (1.0 - 0.55 * rough_road)
-			jolt = maxf(jolt, hole * clampf(absf(speed) / 12.0, 0.0, 1.0))
-			travel = clampf(anchor.distance_to(contact.position) - radius + hole * HOLE_DEPTH, 0.0, SUSPENSION_REST)
+			var hole := hole_at(contact.position) * (1.0 - 0.45 * rough_road)
+			jolt = maxf(jolt, hole / DEEPEST * clampf(absf(speed) / 9.0, 0.0, 1.0))
+			# Climbing out, the edge of the hole holds the wheel back.
+			var climb := clampf((holes_were[index] - hole) / step, 0.0, 2.5)
+			holes_were[index] = hole
+			travel = clampf(anchor.distance_to(contact.position) - radius + hole, 0.0, SUSPENSION_REST)
 			var offset: Vector3 = contact.position - state.transform.origin
 			var velocity := state.linear_velocity + state.angular_velocity.cross(offset - state.transform.basis * center_of_mass)
 			var normal: Vector3 = contact.normal
@@ -208,15 +235,28 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			var brake_force := clampf(-rolling_speed * mass / (4.0 * step), -brake * BRAKE_FORCE, brake * BRAKE_FORCE)
 			var rolling_drag := clampf(rolling_speed * 65.0, -ROLLING_FORCE, ROLLING_FORCE)
 			var push := drive_force * 0.5 if front else 0.0
-			var tire := wheel_forward * (push + brake_force - rolling_drag) - sideways * velocity.dot(sideways) * TIRE_CORNERING
+			var side_speed := velocity.dot(sideways)
+			var locked := handbrake if not front else 0.0
+			# A locked wheel drags along instead of rolling, and no longer steers.
+			brake_force += clampf(-rolling_speed * mass / (2.0 * step), -locked * HANDBRAKE_FORCE, locked * HANDBRAKE_FORCE)
+			brake_force -= signf(rolling_speed) * climb * normal_load * 0.32
+			var tire := wheel_forward * (push + brake_force - rolling_drag) - sideways * side_speed * TIRE_CORNERING * (1.0 - 0.72 * locked)
 			var grip: float = contact.collider.get_parent().get_meta(&"grip", 0.62)
 			if grip < 0.8:
 				loose_wheels += 1
 				grip = lerpf(grip, 0.8, rough_road * 0.6)
-			state.apply_force(normal * normal_load + tire.limit_length(grip * normal_load), offset)
-			wheel_rates[index] = rolling_speed / radius
+			var most := grip * normal_load * (1.0 - 0.22 * locked)
+			state.apply_force(normal * normal_load + tire.limit_length(most), offset)
+			touching[index] = contact.position
+			loose[index] = grip < 0.8
+			slip[index] = maxf(absf(side_speed), absf(rolling_speed) * locked)
+			if tire.length() > most * 1.25 and normal_load > 0.0:
+				slip[index] = maxf(slip[index], minf(6.0, absf(rolling_speed) * 0.25))
+			wheel_rates[index] = rolling_speed / radius * (1.0 - locked)
 		else:
 			spin_free(index, drive_force, brake, radius, step)
+			touching[index] = Vector3.INF
+			slip[index] = 0.0
 		wheel_spin[index] = fposmod(wheel_spin[index] + wheel_rates[index] * step, TAU)
 		var visual_offset := Vector3.UP * (ANCHOR_LIFT - travel)
 		var turned := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, wheel_spin[index])
@@ -234,13 +274,18 @@ func spin_free(index: int, drive_force: float, brake: float, radius: float, step
 	wheel_rates[index] = rate * exp(-0.35 * step)
 
 
+# How deep the ground is here, in metres: a steep edge and a rough, flat floor.
 static func hole_at(point: Vector3) -> float:
 	var depth := 0.0
 	for hole: Vector4 in potholes.get(Vector2i(floori(point.x / 8.0), floori(point.z / 8.0)), []):
 		var away := Vector2(point.x - hole.x, point.z - hole.z).length() / hole.w
 		if away < 1.0 and absf(point.y - hole.y) < 0.4:
-			depth = maxf(depth, 1.0 - away * away)
+			depth = maxf(depth, depth_of(hole.w) * (1.0 - smoothstep(0.7, 1.0, away)))
 	return depth
+
+
+static func depth_of(radius: float) -> float:
+	return clampf(0.045 + 0.095 * radius, 0.06, DEEPEST)
 
 
 func drivetrain_force(speed: float, pedal: float, step: float) -> float:

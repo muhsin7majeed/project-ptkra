@@ -636,6 +636,16 @@ func extent(model: Node3D) -> AABB:
 func adopt(look: Dictionary) -> Node3D:
 	var model := load("res://assets/vehicles/traffic/%s.glb" % look.file).instantiate() as Node3D
 	model.transform = Transform3D(Basis(Vector3.UP, look.turn).scaled(Vector3.ONE * float(look.scale)), Vector3.ZERO)
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			var skin := part.mesh.surface_get_material(i) as BaseMaterial3D
+			if skin != null and skin.resource_name == "Farmer_truck":
+				# The whole truck is one see-through material, so its far side
+				# showed through its near side.
+				var solid := skin.duplicate() as BaseMaterial3D
+				solid.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+				solid.albedo_texture = preload("res://assets/vehicles/traffic/farm_truck_solid.png")
+				part.set_surface_override_material(i, solid)
 	var bounds := extent(model)
 	var middle := bounds.get_center()
 	model.position = -Vector3(middle.x, bounds.position.y, middle.z)

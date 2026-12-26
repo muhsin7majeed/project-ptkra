@@ -117,6 +117,7 @@ func _ready() -> void:
 		places.name = "Places"
 		add_child(places)
 		places.build(self, worn)
+		worn.show_all(self)
 		await breathe("Switching on the lights", 0.54)
 		build_streetlights()
 		var solids := preload("res://scenes/world/solids.gd").new()
@@ -133,6 +134,11 @@ func _ready() -> void:
 		crash.name = "Crash"
 		add_child(crash)
 		crash.setup($Car, $Camera)
+		if $Car.eased:
+			var marks := preload("res://scenes/vehicle/tire_marks.gd").new()
+			add_child(marks)
+			marks.setup($Car)
+			marks.layout = layout
 		var nature := preload("res://scenes/world/nature_audio.gd").new()
 		add_child(nature)
 		nature.setup(self)

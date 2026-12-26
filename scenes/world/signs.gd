@@ -22,6 +22,9 @@ const BOARDS: Array[Array] = [
 	[24, -1, "തോട്ടപ്പള്ളി", "THOTTAPPALLY"],
 ]
 const SHIELDS: Array[Array] = [[1246, 1], [1590, -1], [1780, 1], [2060, -1]]
+const ARROW := 0.72 # Metres.
+const ROW := 1.4
+const TURNS := {"↑": 0.0, "←": PI * 0.5, "→": -PI * 0.5}
 # Small signs: file, ring sample, way.
 const SMALL: Array[Array] = [
 	["children", 612, 1], ["children", 668, -1], ["children", 1212, 1], ["children", 1262, -1], ["children", 1112, 1], ["children", 1150, -1],
@@ -36,6 +39,7 @@ var layout: RefCounted
 var roadside: Node3D
 var steel: StandardMaterial3D
 var placed := 0
+var arrow_shape: ArrayMesh
 var missed: Array[String] = []
 
 
@@ -101,16 +105,58 @@ func stand(spot: Transform3D, sight: bool) -> Node3D:
 	return holder
 
 
+# Each destination has its own row: a painted arrow beside both languages.
+# Letters for arrows are too thin to read from a moving car.
 func place_board(spot: Transform3D, malayalam: String, english: String) -> void:
 	var holder := stand(spot, true)
+	var here := malayalam.split("  ·  ")
+	var names: Array[String] = []
+	var turns: Array[String] = []
+	for part in english.split("   ") if here.size() > 1 else PackedStringArray([english]):
+		var turn := ""
+		for arrow: String in TURNS:
+			if arrow in part:
+				turn = arrow
+		turns.append(turn)
+		names.append(part.replace(turn, "").strip_edges() if turn else part)
+	var tall := ROW * here.size() + 0.1
+	var foot := 2.2
 	for x: float in [-1.5, 1.5]:
-		world.local_box(holder, Vector3(x, 1.75, -0.06), Vector3(0.11, 3.5, 0.11), steel)
-	var white: StandardMaterial3D = world.paint(Color("f5f3ea"), true)
-	var green: StandardMaterial3D = world.paint(GREEN, true)
-	world.local_box(holder, Vector3(0, 2.95, 0.0), Vector3(4.4, 1.5, 0.05), white)
-	world.local_box(holder, Vector3(0, 2.95, 0.012), Vector3(4.26, 1.36, 0.05), green)
-	write(holder, malayalam, Vector3(0, 3.26, 0.045), 0.0062, 3.9)
-	write(holder, english, Vector3(0, 2.63, 0.045), 0.0052, 3.9)
+		world.local_box(holder, Vector3(x, (foot + tall) * 0.5, -0.06), Vector3(0.11, foot + tall, 0.11), steel)
+	world.local_box(holder, Vector3(0, foot + tall * 0.5, 0.0), Vector3(4.4, tall, 0.05), world.paint(Color("f5f3ea"), true))
+	world.local_box(holder, Vector3(0, foot + tall * 0.5, 0.012), Vector3(4.26, tall - 0.14, 0.05), world.paint(GREEN, true))
+	for row in here.size():
+		var middle := foot + tall - 0.05 - ROW * (row + 0.5)
+		var x := 0.0
+		var room := 3.9
+		if turns[row]:
+			var side := 1.0 if turns[row] == "→" else -1.0
+			room = 3.9 - ARROW - 0.2
+			x = -side * (ARROW + 0.2) * 0.5
+			var arrow := MeshInstance3D.new()
+			arrow.mesh = arrow_mesh()
+			arrow.position = Vector3(side * (1.95 - ARROW * 0.5), middle, 0.045)
+			arrow.rotation.z = TURNS[turns[row]]
+			arrow.visibility_range_end = 160.0
+			arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			holder.add_child(arrow)
+		write(holder, here[row], Vector3(x, middle + 0.31, 0.045), 0.0062, room)
+		write(holder, names[row], Vector3(x, middle - 0.32, 0.045), 0.0052, room)
+
+
+# Points up, faces the driver.
+func arrow_mesh() -> ArrayMesh:
+	if arrow_shape != null:
+		return arrow_shape
+	var half := ARROW * 0.5
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.BACK)
+	for point: Vector2 in [Vector2(-1, 0.05), Vector2(0, 1), Vector2(1, 0.05), Vector2(-0.3, 0.06), Vector2(0.3, 0.06), Vector2(0.3, -1), Vector2(-0.3, 0.06), Vector2(0.3, -1), Vector2(-0.3, -1)]:
+		tool.add_vertex(Vector3(point.x, point.y, 0) * half)
+	tool.set_material(world.paint(LETTERS, true))
+	arrow_shape = tool.commit()
+	return arrow_shape
 
 
 func write(holder: Node3D, text: String, at: Vector3, size: float, room: float) -> void:
