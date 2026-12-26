@@ -181,6 +181,12 @@ In order of gain for effort. None has been tried on a phone since the S23 measur
 
 **Rule for lamps:** never switch `emission_enabled`, or any other material feature, while driving. Change its strength.
 
+## Phone check, 2026-12-26
+
+Version 0.5.2 on the Galaxy S23, by touch: title, intro, licence, showroom, driving and Continue all work. First load about 21 s, later loads under 10 s. Storing textures compressed cut memory while driving from 2.2 GB to 1.2 GB. Keep `compress/mode=2` on every new texture used in the world, and at most 1024 pixels for vehicles.
+
+Full resolution, High plants, typical / 95th percentile in ms, before the memory fix: lanes 16.0 / 33.0, Kumarakodi Road 13.2 / 20.2, Pallana 11.8 / 16.9, coast 12.3 / 16.3, NH66 10.0 / 12.8. Phones now start on Medium, which draws fewer pixels. Not tested: long drives and heat, and any phone below an S23.
+
 ## Performance plan
 
 The 60 fps budget is 16.7 ms a frame and the 30 fps budget is 33.3 ms. Aim for 12 ms and 25 ms so a warm phone still has room.

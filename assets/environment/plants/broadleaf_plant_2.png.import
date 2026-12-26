@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bufg5g0xqheev"
-path="res://.godot/imported/broadleaf_plant_2.png-b2eef71f7e997eeb72705b80582bb156.ctex"
+path.s3tc="res://.godot/imported/broadleaf_plant_2.png-b2eef71f7e997eeb72705b80582bb156.s3tc.ctex"
+path.etc2="res://.godot/imported/broadleaf_plant_2.png-b2eef71f7e997eeb72705b80582bb156.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a2b19b30b4ee6cc7d26995d725ce6e31"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/plants/broadleaf_plant_2.png"
-dest_files=["res://.godot/imported/broadleaf_plant_2.png-b2eef71f7e997eeb72705b80582bb156.ctex"]
+dest_files=["res://.godot/imported/broadleaf_plant_2.png-b2eef71f7e997eeb72705b80582bb156.s3tc.ctex", "res://.godot/imported/broadleaf_plant_2.png-b2eef71f7e997eeb72705b80582bb156.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

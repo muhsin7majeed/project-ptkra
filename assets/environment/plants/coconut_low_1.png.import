@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhb26o5q7hv37"
-path="res://.godot/imported/coconut_low_1.png-69c1e8b1066fa58f5edb6c240a8330fb.ctex"
+path.s3tc="res://.godot/imported/coconut_low_1.png-69c1e8b1066fa58f5edb6c240a8330fb.s3tc.ctex"
+path.etc2="res://.godot/imported/coconut_low_1.png-69c1e8b1066fa58f5edb6c240a8330fb.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "404a56b812ba01e0b1048d3da3794216"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/plants/coconut_low_1.png"
-dest_files=["res://.godot/imported/coconut_low_1.png-69c1e8b1066fa58f5edb6c240a8330fb.ctex"]
+dest_files=["res://.godot/imported/coconut_low_1.png-69c1e8b1066fa58f5edb6c240a8330fb.s3tc.ctex", "res://.godot/imported/coconut_low_1.png-69c1e8b1066fa58f5edb6c240a8330fb.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

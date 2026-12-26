@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhmi3l0x51n40"
-path="res://.godot/imported/asian_shop_1.png-e0e8cbd41fa4ddf469f6945b0e8a0150.ctex"
+path.s3tc="res://.godot/imported/asian_shop_1.png-e0e8cbd41fa4ddf469f6945b0e8a0150.s3tc.ctex"
+path.etc2="res://.godot/imported/asian_shop_1.png-e0e8cbd41fa4ddf469f6945b0e8a0150.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0542e725af799b69099fb16ebc29d322"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/shops/asian_shop_1.png"
-dest_files=["res://.godot/imported/asian_shop_1.png-e0e8cbd41fa4ddf469f6945b0e8a0150.ctex"]
+dest_files=["res://.godot/imported/asian_shop_1.png-e0e8cbd41fa4ddf469f6945b0e8a0150.s3tc.ctex", "res://.godot/imported/asian_shop_1.png-e0e8cbd41fa4ddf469f6945b0e8a0150.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

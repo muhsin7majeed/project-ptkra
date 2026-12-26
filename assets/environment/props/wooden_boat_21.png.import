@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://coet01c445bxe"
-path="res://.godot/imported/wooden_boat_21.png-ed2767559d061260ae4934de0aa8c1fd.ctex"
+path.s3tc="res://.godot/imported/wooden_boat_21.png-ed2767559d061260ae4934de0aa8c1fd.s3tc.ctex"
+path.etc2="res://.godot/imported/wooden_boat_21.png-ed2767559d061260ae4934de0aa8c1fd.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "70d86b58e082ad9a3d4bd29ee3b9fec5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/props/wooden_boat_21.png"
-dest_files=["res://.godot/imported/wooden_boat_21.png-ed2767559d061260ae4934de0aa8c1fd.ctex"]
+dest_files=["res://.godot/imported/wooden_boat_21.png-ed2767559d061260ae4934de0aa8c1fd.s3tc.ctex", "res://.godot/imported/wooden_boat_21.png-ed2767559d061260ae4934de0aa8c1fd.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

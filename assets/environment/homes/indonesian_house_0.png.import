@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bq6cu3lx45kx3"
-path="res://.godot/imported/indonesian_house_0.png-ceb6a27a586fad00078614f731a39a90.ctex"
+path.s3tc="res://.godot/imported/indonesian_house_0.png-ceb6a27a586fad00078614f731a39a90.s3tc.ctex"
+path.etc2="res://.godot/imported/indonesian_house_0.png-ceb6a27a586fad00078614f731a39a90.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "389e2ab210f6e8e84ff5d3056bb38f18"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/homes/indonesian_house_0.png"
-dest_files=["res://.godot/imported/indonesian_house_0.png-ceb6a27a586fad00078614f731a39a90.ctex"]
+dest_files=["res://.godot/imported/indonesian_house_0.png-ceb6a27a586fad00078614f731a39a90.s3tc.ctex", "res://.godot/imported/indonesian_house_0.png-ceb6a27a586fad00078614f731a39a90.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

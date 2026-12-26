@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfq6qu4exij7k"
-path="res://.godot/imported/kiri94_12.png-395b37e2196208705ea0ecafadd9551d.ctex"
+path.s3tc="res://.godot/imported/kiri94_12.png-395b37e2196208705ea0ecafadd9551d.s3tc.ctex"
+path.etc2="res://.godot/imported/kiri94_12.png-395b37e2196208705ea0ecafadd9551d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d257a751601295b4218f36f860abceb6"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vehicles/traffic/kiri94_12.png"
-dest_files=["res://.godot/imported/kiri94_12.png-395b37e2196208705ea0ecafadd9551d.ctex"]
+dest_files=["res://.godot/imported/kiri94_12.png-395b37e2196208705ea0ecafadd9551d.s3tc.ctex", "res://.godot/imported/kiri94_12.png-395b37e2196208705ea0ecafadd9551d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

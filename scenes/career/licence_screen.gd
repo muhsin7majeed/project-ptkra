@@ -12,6 +12,7 @@ var sign := Button.new()
 var photo := PanelContainer.new()
 var initials: Label = Hud.label(64, Color("f7f4ea"))
 var tone := 0
+var middle: CenterContainer
 
 
 func _ready() -> void:
@@ -21,7 +22,7 @@ func _ready() -> void:
 	shade.color = Color(0.03, 0.06, 0.07, 0.55)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
-	var middle := CenterContainer.new()
+	middle = CenterContainer.new()
 	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(middle)
 	var column := VBoxContainer.new()
@@ -101,3 +102,11 @@ func submit() -> void:
 	var driver := name_box.text.strip_edges()
 	if not driver.is_empty():
 		signed.emit(driver, tone)
+
+
+# A phone's keyboard covers half the screen, so lift the name above it.
+func _process(_delta: float) -> void:
+	var window := get_window()
+	var covered := DisplayServer.virtual_keyboard_get_height() * get_viewport_rect().size.y / maxf(1.0, window.size.y) if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) else 0.0
+	var foot := name_box.get_global_rect().end.y - middle.position.y + 14.0
+	middle.position.y = minf(0.0, get_viewport_rect().size.y - covered - foot) if covered > 0.0 else 0.0

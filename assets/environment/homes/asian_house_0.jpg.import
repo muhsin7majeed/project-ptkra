@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvgjlrf5xonqq"
-path="res://.godot/imported/asian_house_0.jpg-5f9137af1462a7ba879f9c004d85cd0d.ctex"
+path.s3tc="res://.godot/imported/asian_house_0.jpg-5f9137af1462a7ba879f9c004d85cd0d.s3tc.ctex"
+path.etc2="res://.godot/imported/asian_house_0.jpg-5f9137af1462a7ba879f9c004d85cd0d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cf5599ddf0c84100aae6bac8afc6c19c"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/homes/asian_house_0.jpg"
-dest_files=["res://.godot/imported/asian_house_0.jpg-5f9137af1462a7ba879f9c004d85cd0d.ctex"]
+dest_files=["res://.godot/imported/asian_house_0.jpg-5f9137af1462a7ba879f9c004d85cd0d.s3tc.ctex", "res://.godot/imported/asian_house_0.jpg-5f9137af1462a7ba879f9c004d85cd0d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bfdb4k27dsvm4"
-path="res://.godot/imported/old_scooter_3.png-af5def6a8b9826c3622a7d2fe9e684b8.ctex"
+path.s3tc="res://.godot/imported/old_scooter_3.png-af5def6a8b9826c3622a7d2fe9e684b8.s3tc.ctex"
+path.etc2="res://.godot/imported/old_scooter_3.png-af5def6a8b9826c3622a7d2fe9e684b8.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f84fd32853915b1dc93b15d624dd7d04"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/props/old_scooter_3.png"
-dest_files=["res://.godot/imported/old_scooter_3.png-af5def6a8b9826c3622a7d2fe9e684b8.ctex"]
+dest_files=["res://.godot/imported/old_scooter_3.png-af5def6a8b9826c3622a7d2fe9e684b8.s3tc.ctex", "res://.godot/imported/old_scooter_3.png-af5def6a8b9826c3622a7d2fe9e684b8.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

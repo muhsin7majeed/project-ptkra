@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qeiko04s4gu2"
-path="res://.godot/imported/road_closed_1.png-742473ea1eeab935da248cbb326ab87d.ctex"
+path.s3tc="res://.godot/imported/road_closed_1.png-742473ea1eeab935da248cbb326ab87d.s3tc.ctex"
+path.etc2="res://.godot/imported/road_closed_1.png-742473ea1eeab935da248cbb326ab87d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d71ba26e8c78c82258d85fbd25951c8f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/props/road_closed_1.png"
-dest_files=["res://.godot/imported/road_closed_1.png-742473ea1eeab935da248cbb326ab87d.ctex"]
+dest_files=["res://.godot/imported/road_closed_1.png-742473ea1eeab935da248cbb326ab87d.s3tc.ctex", "res://.godot/imported/road_closed_1.png-742473ea1eeab935da248cbb326ab87d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

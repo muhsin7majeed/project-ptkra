@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dr8gv83tgb2qn"
-path="res://.godot/imported/farm_truck_1.png-0ac3c8d69427a0ab78e8a57b8750ba8a.ctex"
+path.s3tc="res://.godot/imported/farm_truck_1.png-0ac3c8d69427a0ab78e8a57b8750ba8a.s3tc.ctex"
+path.etc2="res://.godot/imported/farm_truck_1.png-0ac3c8d69427a0ab78e8a57b8750ba8a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0c8caa7bfa94e7b43bfab25d6020e559"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/vehicles/traffic/farm_truck_1.png"
-dest_files=["res://.godot/imported/farm_truck_1.png-0ac3c8d69427a0ab78e8a57b8750ba8a.ctex"]
+dest_files=["res://.godot/imported/farm_truck_1.png-0ac3c8d69427a0ab78e8a57b8750ba8a.s3tc.ctex", "res://.godot/imported/farm_truck_1.png-0ac3c8d69427a0ab78e8a57b8750ba8a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=1024
 detect_3d/compress_to=1

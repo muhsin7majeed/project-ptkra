@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://srml1s71irh7"
-path="res://.godot/imported/striped_barrier_1.png-0ee3f469d40930ab23b77ae72708f53e.ctex"
+path.s3tc="res://.godot/imported/striped_barrier_1.png-0ee3f469d40930ab23b77ae72708f53e.s3tc.ctex"
+path.etc2="res://.godot/imported/striped_barrier_1.png-0ee3f469d40930ab23b77ae72708f53e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0b35afae7b0d0d76f2fd19812850db87"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/props/striped_barrier_1.png"
-dest_files=["res://.godot/imported/striped_barrier_1.png-0ee3f469d40930ab23b77ae72708f53e.ctex"]
+dest_files=["res://.godot/imported/striped_barrier_1.png-0ee3f469d40930ab23b77ae72708f53e.s3tc.ctex", "res://.godot/imported/striped_barrier_1.png-0ee3f469d40930ab23b77ae72708f53e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

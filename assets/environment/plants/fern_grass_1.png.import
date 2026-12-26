@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drcc705f28h0s"
-path="res://.godot/imported/fern_grass_1.png-ad5fff3dc23a126dde9cd3357fe7d195.ctex"
+path.s3tc="res://.godot/imported/fern_grass_1.png-ad5fff3dc23a126dde9cd3357fe7d195.s3tc.ctex"
+path.etc2="res://.godot/imported/fern_grass_1.png-ad5fff3dc23a126dde9cd3357fe7d195.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "24d81fc3afead89e9f1a9a153253dac9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/plants/fern_grass_1.png"
-dest_files=["res://.godot/imported/fern_grass_1.png-ad5fff3dc23a126dde9cd3357fe7d195.ctex"]
+dest_files=["res://.godot/imported/fern_grass_1.png-ad5fff3dc23a126dde9cd3357fe7d195.s3tc.ctex", "res://.godot/imported/fern_grass_1.png-ad5fff3dc23a126dde9cd3357fe7d195.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

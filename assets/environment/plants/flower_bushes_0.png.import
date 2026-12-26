@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ci06db5p8etmx"
-path="res://.godot/imported/flower_bushes_0.png-345a1650386bc40f87eba14b28b4e98c.ctex"
+path.s3tc="res://.godot/imported/flower_bushes_0.png-345a1650386bc40f87eba14b28b4e98c.s3tc.ctex"
+path.etc2="res://.godot/imported/flower_bushes_0.png-345a1650386bc40f87eba14b28b4e98c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "372dbc6018c281d7e8299825a5fc0768"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/plants/flower_bushes_0.png"
-dest_files=["res://.godot/imported/flower_bushes_0.png-345a1650386bc40f87eba14b28b4e98c.ctex"]
+dest_files=["res://.godot/imported/flower_bushes_0.png-345a1650386bc40f87eba14b28b4e98c.s3tc.ctex", "res://.godot/imported/flower_bushes_0.png-345a1650386bc40f87eba14b28b4e98c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

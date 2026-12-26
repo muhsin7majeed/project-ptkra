@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cucu3da6sg3uk"
-path="res://.godot/imported/palm_far.png-890ea52fc820a08d184536373c377c58.ctex"
+path.s3tc="res://.godot/imported/palm_far.png-890ea52fc820a08d184536373c377c58.s3tc.ctex"
+path.etc2="res://.godot/imported/palm_far.png-890ea52fc820a08d184536373c377c58.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environment/plants/palm_far.png"
-dest_files=["res://.godot/imported/palm_far.png-890ea52fc820a08d184536373c377c58.ctex"]
+dest_files=["res://.godot/imported/palm_far.png-890ea52fc820a08d184536373c377c58.s3tc.ctex", "res://.godot/imported/palm_far.png-890ea52fc820a08d184536373c377c58.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
