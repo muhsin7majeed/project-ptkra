@@ -140,7 +140,7 @@ Hill heights: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/),
 
 ## Fonts, icons and engine
 
-[Noto Sans Malayalam](https://fonts.google.com/noto/specimen/Noto+Sans+Malayalam) by the Noto Project Authors, SIL Open Font License 1.1. [Baloo Chettan 2](https://github.com/EkType/Baloo2) by the Baloo 2 Project Authors, SIL Open Font License 1.1. [Phosphor Icons](https://github.com/phosphor-icons/core), MIT licence. Made with [Godot Engine](https://godotengine.org), MIT licence.
+[Noto Sans Malayalam](https://fonts.google.com/noto/specimen/Noto+Sans+Malayalam) by the Noto Project Authors, SIL Open Font License 1.1. [Anek Malayalam](https://github.com/EkType/Anek) by the Anek Project Authors and [Baloo Chettan 2](https://github.com/EkType/Baloo2) by the Baloo 2 Project Authors, SIL Open Font License 1.1. [Phosphor Icons](https://github.com/phosphor-icons/core), MIT licence. Made with [Godot Engine](https://godotengine.org), MIT licence.
 
 ## Licences
 

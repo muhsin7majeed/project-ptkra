@@ -2,7 +2,7 @@ extends Control
 
 signal garage_requested
 
-const Hud := preload("res://scenes/career/driving_hud.gd")
+const Style := preload("res://scenes/career/style.gd")
 const CONTROLS := [
 	["Accelerate / brake", "W  S   or arrows", "RT  LT"],
 	["Steer", "A  D   or arrows", "Left stick"],
@@ -30,48 +30,42 @@ func _ready() -> void:
 	name = "Pause"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var shade := ColorRect.new()
-	shade.color = Color(0.04, 0.07, 0.07, 0.62)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(shade)
-	var middle := CenterContainer.new()
-	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(middle)
-	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", Hud.panel_style(Color("14201ff5"), 28.0))
-	middle.add_child(box)
+	var veil := ColorRect.new()
+	veil.color = Color(Style.DARK, 0.62)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(veil)
+	Style.shade(self, Vector2.ZERO, Vector2.RIGHT, 0.7, 0.6)
+	Style.shade(self, Vector2.RIGHT, Vector2.ZERO, 0.6, 0.75)
+	# What to do on the left, how to drive on the right.
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
-	box.add_child(column)
-	var title: Label = Hud.label(30, Hud.INK)
-	title.text = "Paused"
-	column.add_child(title)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_theme_constant_override("separation", 12)
+	Style.place(column, Rect2(0, 0, 0, 1), Rect2(60, 30, 300, -60))
+	add_child(column)
+	column.add_child(Style.text("Paused", 72, Style.WHITE, 700, 75))
+	for item: Array in [[resume, "Resume", toggle], [Button.new(), "Settings", settings.open], [Button.new(), "Garage", garage_requested.emit], [Button.new(), "Save and quit", quit_game]]:
+		var button: Button = item[0]
+		button.text = item[1]
+		Style.dress(button, button == resume, 23)
+		button.pressed.connect(item[2])
+		column.add_child(button)
+		if item[1] == "Settings":
+			settings.closed.connect(button.grab_focus)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 34)
-	grid.add_theme_constant_override("v_separation", 5)
-	for heading: String in ["", "Keyboard", "Gamepad"]:
-		var cell: Label = Hud.label(14, Hud.SOFT)
-		cell.text = heading
-		grid.add_child(cell)
-	for row: Array in CONTROLS:
+	grid.add_theme_constant_override("v_separation", 1)
+	Style.place(grid, Rect2(1, 0.5, 0, 0), Rect2(-60, 0, 0, 0))
+	grid.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	grid.grow_vertical = Control.GROW_DIRECTION_BOTH
+	add_child(grid)
+	for row: Array in [["", "Keyboard", "Gamepad"]] + CONTROLS:
 		for i in 3:
-			var cell: Label = Hud.label(17, Hud.INK if i == 0 else Hud.GOLD)
-			cell.text = row[i]
-			grid.add_child(cell)
-	column.add_child(grid)
-	var leave := Button.new()
-	var garage := Button.new()
-	var adjust := Button.new()
-	for item: Array in [[resume, "Resume", toggle], [adjust, "Settings", settings.open], [garage, "Garage", garage_requested.emit], [leave, "Save and quit", quit_game]]:
-		var button: Button = item[0]
-		button.text = item[1]
-		button.custom_minimum_size.y = 44.0
-		button.add_theme_font_size_override("font_size", 19)
-		button.pressed.connect(item[2])
-		column.add_child(button)
+			var head: bool = row[0] == ""
+			grid.add_child(Style.text(row[i], 18, Style.AMBER if head else (Style.SOFT if i == 0 else Style.WHITE), 600 if head or i > 0 else 400))
+	# There are no keys to explain on a phone.
+	grid.visible = not OS.has_feature("android")
 	add_child(settings)
-	settings.closed.connect(adjust.grab_focus)
 	hide()
 
 

@@ -38,8 +38,11 @@ func run() -> void:
 	tap(KEY_ENTER)
 	await process_frame
 	check(career.showroom.visible and career.showroom.main.has_focus(), "Signing leads to the showroom.")
-	tap(KEY_ENTER)
-	await process_frame
+	# Car, colour, payment, and the signature.
+	for page in 3:
+		check(career.showroom.page == page and career.showroom.main.has_focus(), "Enter must lead through the pages.")
+		tap(KEY_ENTER)
+		await process_frame
 	world = career.world
 	if world == null or not career.profile.has_car():
 		printerr("Enter must buy the first car.")

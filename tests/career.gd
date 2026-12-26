@@ -45,7 +45,23 @@ func run() -> void:
 	check(career.showroom.visible and career.testing.is_empty(), "Ending the test leads back inside.")
 	career.showroom.browse(-4)
 	check(not career.showroom.main.disabled, "The Ace must be affordable.")
+	# Three pages: car, colour, payment. Choices keep the pad where it was.
+	career.showroom.forward()
 	career.showroom.set_paint("blue")
+	check(career.showroom.page == 1 and career.showroom.choice().colour == "blue", "The second page must choose the colour.")
+	var sport: Button = career.showroom.body.get_children().filter(func(node: Node) -> bool: return node is Button)[2]
+	sport.grab_focus()
+	sport.pressed.emit()
+	var held: Control = root.gui_get_focus_owner()
+	check(career.showroom.version == 2 and held is Button and career.showroom.body.is_ancestor_of(held), "Choosing a version must keep the focus there.")
+	career.showroom.set_version(0)
+	career.showroom.forward()
+	career.showroom.set_offer(2)
+	check(career.showroom.page == 2 and career.showroom.offer == 2 and career.showroom.offer_rows.size() == 3, "The third page must offer three loans.")
+	career.showroom.set_offer(1)
+	career.showroom.back()
+	career.showroom.back()
+	check(career.showroom.page == 0 and career.showroom.visible, "Back must go one page at a time.")
 	career.showroom.act()
 	var me = career.profile
 	check(me.cars.size() == 1 and me.car().colour == "blue" and me.balance == 15000 and me.owes() > 450000, "The loan or the car is wrong.")

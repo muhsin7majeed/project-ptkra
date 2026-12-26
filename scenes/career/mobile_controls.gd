@@ -1,5 +1,7 @@
 extends Control
 
+const Style := preload("res://scenes/career/style.gd")
+
 var held := {}
 var look_finger := -1
 var hud: Control # Set by the career.
@@ -10,21 +12,22 @@ var hud: Control # Set by the career.
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	key("drive_left", "◀", PRESET_BOTTOM_LEFT, Rect2(54, -184, 136, 130))
-	key("drive_right", "▶", PRESET_BOTTOM_LEFT, Rect2(204, -184, 136, 130))
-	key("drive_brake", "BRAKE\nREV", PRESET_BOTTOM_RIGHT, Rect2(-354, -184, 144, 130))
-	key("drive_accelerate", "GAS", PRESET_BOTTOM_RIGHT, Rect2(-196, -222, 142, 168))
-	key("signal_left", "⟵", PRESET_BOTTOM_LEFT, Rect2(54, -262, 136, 64))
-	key("signal_right", "⟶", PRESET_BOTTOM_LEFT, Rect2(204, -262, 136, 64))
-	key("drive_camera", "View", PRESET_BOTTOM_LEFT, Rect2(54, -340, 136, 64))
-	key("drive_headlights", "Lights", PRESET_BOTTOM_LEFT, Rect2(204, -340, 136, 64))
-	key("game_pause", "Pause", PRESET_BOTTOM_LEFT, Rect2(54, -418, 136, 64))
-	key("open_phone", "Phone", PRESET_BOTTOM_LEFT, Rect2(204, -418, 136, 64))
-	key("fare_accept", "Accept", PRESET_BOTTOM_RIGHT, Rect2(-354, -376, 144, 80))
-	key("fare_switch", "Skip", PRESET_BOTTOM_RIGHT, Rect2(-354, -282, 144, 80))
-	key("drive_reset", "Reset", PRESET_BOTTOM_RIGHT, Rect2(-196, -316, 142, 76))
-	key("handbrake", "HAND\nBRAKE", PRESET_BOTTOM_RIGHT, Rect2(-512, -184, 144, 130))
-	key("horn", "Horn", PRESET_BOTTOM_RIGHT, Rect2(-512, -282, 144, 80))
+	# Thumbs rest on the big keys. Everything else is small and out of the way.
+	key("drive_left", "arrow-left-bold", PRESET_BOTTOM_LEFT, Rect2(44, -188, 146, 146))
+	key("drive_right", "arrow-right-bold", PRESET_BOTTOM_LEFT, Rect2(204, -188, 146, 146))
+	key("signal_left", "caret-left-bold", PRESET_BOTTOM_LEFT, Rect2(44, -272, 66, 66), true)
+	key("horn", "megaphone-simple-fill", PRESET_BOTTOM_LEFT, Rect2(124, -272, 146, 66), true)
+	key("signal_right", "caret-right-bold", PRESET_BOTTOM_LEFT, Rect2(284, -272, 66, 66), true)
+	key("drive_accelerate", "Go", PRESET_BOTTOM_RIGHT, Rect2(-184, -232, 140, 190))
+	key("drive_brake", "Brake", PRESET_BOTTOM_RIGHT, Rect2(-344, -188, 146, 146))
+	key("handbrake", "Hand\nbrake", PRESET_BOTTOM_RIGHT, Rect2(-476, -146, 118, 104))
+	key("fare_accept", "Accept", PRESET_BOTTOM_RIGHT, Rect2(-344, -272, 146, 70))
+	key("fare_switch", "Pass", PRESET_BOTTOM_RIGHT, Rect2(-476, -272, 118, 70))
+	var across := -110
+	for small: Array in [["game_pause", "pause-fill"], ["open_phone", "phone-fill"], ["drive_headlights", "headlights-fill"], ["drive_camera", "video-camera-fill"]]:
+		key(small[0], small[1], PRESET_TOP_RIGHT, Rect2(across, 118, 66, 58), true)
+		across -= 78
+	key("drive_reset", "arrow-counter-clockwise-bold", PRESET_TOP_RIGHT, Rect2(-110, 188, 66, 58), true)
 	refresh()
 
 
@@ -44,28 +47,38 @@ func refresh() -> void:
 	accept.text = "OK" if offered else "Accept"
 	var switch := get_node("fare_switch") as Button
 	switch.visible = asked or riding or trying
-	switch.text = "Finish" if trying else ("Cancel" if riding else "Decline")
+	switch.text = "Finish" if trying else ("Cancel" if riding else "Pass")
 
 
-func key(action: String, title: String, anchor: LayoutPreset, rect: Rect2) -> void:
+# The face is an icon if there is one of that name, and words otherwise.
+func key(action: String, face: String, anchor: LayoutPreset, rect: Rect2, small := false) -> void:
 	var button := Button.new()
 	button.name = action
-	button.text = title
 	button.mouse_filter = MOUSE_FILTER_IGNORE
 	button.set_meta(&"silent", true)
 	button.focus_mode = FOCUS_NONE
 	button.toggle_mode = true
-	button.add_theme_font_size_override("font_size", 30 if action in ["drive_left", "drive_right"] else 23)
-	var panel := StyleBoxFlat.new()
-	panel.set_corner_radius_all(22)
-	panel.set_border_width_all(2)
-	panel.border_color = Color(1, 1, 1, 0.48)
-	panel.bg_color = Color(0.04, 0.09, 0.10, 0.72)
-	button.add_theme_stylebox_override("normal", panel)
-	var active := panel.duplicate() as StyleBoxFlat
-	active.bg_color = Color("ffcc72")
-	button.add_theme_stylebox_override("pressed", active)
-	button.add_theme_color_override("font_pressed_color", Color("102024"))
+	if ResourceLoader.exists(Style.ICONS % face):
+		button.icon = Style.icon(face)
+		button.expand_icon = true
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.add_theme_constant_override("icon_max_width", 32 if small else 58)
+	else:
+		button.text = face
+	button.add_theme_font_override("font", Style.font(650))
+	button.add_theme_font_size_override("font_size", 25)
+	var rest := Style.box(Color(Style.DARK, 0.32 if small else 0.4), 6.0, 6.0, 16)
+	rest.set_border_width_all(1)
+	rest.border_color = Color(Style.WHITE, 0.35)
+	var down := Style.box(Color(Style.AMBER, 0.92), 6.0, 6.0, 16)
+	for state: String in ["normal", "hover", "disabled"]:
+		button.add_theme_stylebox_override(state, rest)
+	for state: String in ["pressed", "hover_pressed"]:
+		button.add_theme_stylebox_override(state, down)
+	for state in ["font_color", "icon_normal_color", "font_hover_color", "icon_hover_color"]:
+		button.add_theme_color_override(state, Style.WHITE)
+	for state in ["font_pressed_color", "icon_pressed_color", "font_hover_pressed_color", "icon_hover_pressed_color"]:
+		button.add_theme_color_override(state, Style.COAL)
 	add_child(button)
 	button.set_anchors_preset(anchor)
 	button.offset_left = rect.position.x

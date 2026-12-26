@@ -17,6 +17,10 @@ window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect.android="expand"
 
+[gui]
+
+theme/custom_font="res://assets/fonts/anek/screen.tres"
+
 [input]
 drive_accelerate={
 "deadzone": 0.05,
