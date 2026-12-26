@@ -3,7 +3,7 @@ extends Control
 # Settings, reached from the title and from pause.
 signal closed
 
-const Hud := preload("res://scenes/career/driving_hud.gd")
+const Style := preload("res://scenes/career/style.gd")
 const Settings := preload("res://scenes/career/settings.gd")
 const PAGES := {
 	"Picture": [
@@ -20,7 +20,9 @@ const PAGES := {
 		["Menus", "menu", "slider"],
 	],
 	"Driving": [
-		["Mouse look speed", "look", "speed"],
+		["Steer with", "steer", "steer"],
+		["Tilt strength", "tilt", "tilt"],
+		["Look around speed", "look", "speed"],
 		["Camera shake", "shake", "switch"],
 	],
 }
@@ -41,63 +43,69 @@ func _ready() -> void:
 	var group := ButtonGroup.new()
 	# Every page keeps the height of the tallest, so nothing jumps.
 	var stack := MarginContainer.new()
-	stack.custom_minimum_size = Vector2(620, 236)
+	stack.custom_minimum_size = Vector2(700, 296)
 	column.add_child(stack)
 	for title: String in PAGES:
 		var tab := Button.new()
 		tab.toggle_mode = true
 		tab.button_group = group
-		button(bar, tab, title, turn_to.bind(title))
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab.add_theme_stylebox_override("pressed", Hud.panel_style(Color("c98a2b"), 9.0))
+		tab.text = title
+		tab.pressed.connect(turn_to.bind(title))
+		bar.add_child(tab)
 		tabs[title] = tab
-		var grid := GridContainer.new()
-		grid.columns = 2
-		grid.add_theme_constant_override("h_separation", 46)
-		grid.add_theme_constant_override("v_separation", 10)
-		stack.add_child(grid)
-		pages[title] = grid
+		var list := VBoxContainer.new()
+		list.add_theme_constant_override("separation", 3)
+		stack.add_child(list)
+		pages[title] = list
 		for row: Array in PAGES[title]:
-			var label: Label = Hud.label(18, Hud.INK)
-			label.text = row[0]
+			# Wheel and tilt only mean something on a touch screen.
+			if row[1] in ["steer", "tilt"] and not touch():
+				continue
+			# A phone is always full screen.
+			if row[1] in ["fullscreen", "vsync"] and OS.has_feature("android"):
+				continue
+			var line := HBoxContainer.new()
+			line.custom_minimum_size.y = 52.0
+			list.add_child(line)
+			var label := Style.text(row[0], 23, Style.WHITE, 450)
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			grid.add_child(label)
+			line.add_child(label)
 			var control := make(row[1], row[2])
-			control.custom_minimum_size = Vector2(270, 38)
-			grid.add_child(control)
+			control.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			line.add_child(control)
 			controls[row[1]] = control
+			Style.line(list)
 	button(column, back, "Back", close)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	hide()
 
 
-# A dimmed page with a centred panel, shared with the credits.
+static func touch() -> bool:
+	return OS.has_feature("android") or OS.has_environment("PTKR_TOUCH")
+
+
+# A page over whatever is behind it: a dark side, a large heading and a column.
+# Shared with the credits.
 static func frame(page: Control, heading: String) -> VBoxContainer:
 	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var shade := ColorRect.new()
-	shade.color = Color(0.04, 0.07, 0.07, 0.72)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	page.add_child(shade)
-	var middle := CenterContainer.new()
-	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	page.add_child(middle)
-	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", Hud.panel_style(Color("14201f"), 28.0))
-	middle.add_child(box)
+	page.mouse_filter = Control.MOUSE_FILTER_STOP
+	var veil := ColorRect.new()
+	veil.color = Color(Style.DARK, 0.6)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.add_child(veil)
+	Style.shade(page, Vector2.ZERO, Vector2.RIGHT, 0.9, 0.95)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 16)
-	box.add_child(column)
-	var title: Label = Hud.label(30, Hud.INK)
-	title.text = heading
-	column.add_child(title)
+	column.add_theme_constant_override("separation", 14)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	Style.place(column, Rect2(0, 0, 0, 1), Rect2(60, 20, 700, -40))
+	page.add_child(column)
+	column.add_child(Style.text(heading, 72, Style.WHITE, 700, 75))
 	return column
 
 
 static func button(column: Container, item: Button, text: String, action: Callable) -> void:
 	item.text = text
-	item.custom_minimum_size.y = 46.0
-	item.add_theme_font_size_override("font_size", 19)
-	item.add_theme_stylebox_override("normal", Hud.panel_style(Color("2c3d3b"), 9.0))
-	item.add_theme_stylebox_override("hover", Hud.panel_style(Color("3a514d"), 9.0))
+	Style.dress(item, false, 23)
 	item.pressed.connect(action)
 	column.add_child(item)
 
@@ -106,32 +114,62 @@ func turn_to(title: String) -> void:
 	for each: String in pages:
 		pages[each].visible = each == title
 		tabs[each].set_pressed_no_signal(each == title)
+		Style.segment(tabs[each], each == title)
 
 
 func make(key: String, kind: String) -> Control:
-	if kind == "choice":
-		var pick := OptionButton.new()
-		for id: String in Settings.QUALITY:
-			pick.add_item(Settings.QUALITY[id].name)
-		pick.item_selected.connect(func(index: int) -> void: Settings.change(key, Settings.QUALITY.keys()[index], get_tree()))
-		return pick
+	if kind in ["choice", "steer"]:
+		var options: Array = Settings.QUALITY.keys() if kind == "choice" else Settings.STEERING.keys()
+		var names: Array = options.map(func(id: String) -> String: return Settings.QUALITY[id].name if kind == "choice" else Settings.STEERING[id])
+		return Answers.new(options, names, func(id: String) -> void: Settings.change(key, id, get_tree()))
 	if kind == "switch":
 		var toggle := CheckButton.new()
+		Style.dress_switch(toggle)
 		toggle.toggled.connect(func(on: bool) -> void: Settings.change(key, on, get_tree()))
 		return toggle
 	var slider := HSlider.new()
-	slider.min_value = 0.2 if kind == "speed" else 0.0
-	slider.max_value = 3.0 if kind == "speed" else 1.0
-	slider.step = 0.1 if kind == "speed" else 0.05
+	Style.dress_slider(slider)
+	slider.custom_minimum_size = Vector2(300, 40)
+	var wide: bool = kind in ["speed", "tilt"]
+	slider.min_value = (0.2 if kind == "speed" else 0.5) if wide else 0.0
+	slider.max_value = (3.0 if kind == "speed" else 2.0) if wide else 1.0
+	slider.step = 0.1 if wide else 0.05
 	slider.value_changed.connect(func(value: float) -> void: Settings.change(key, value, get_tree()))
 	return slider
+
+
+# A row of answers with the chosen one in amber.
+class Answers extends HBoxContainer:
+	signal item_selected(index: int)
+
+	var ids: Array
+	var chosen: Callable
+
+
+	func _init(options: Array, names: Array, action: Callable) -> void:
+		ids = options
+		chosen = action
+		add_theme_constant_override("separation", 6)
+		for i in names.size():
+			var pick := Button.new()
+			pick.text = names[i]
+			pick.pressed.connect(func() -> void: item_selected.emit(i))
+			add_child(pick)
+		item_selected.connect(func(index: int) -> void:
+			select(index)
+			chosen.call(ids[index]))
+
+
+	func select(index: int) -> void:
+		for i in get_child_count():
+			Style.segment(get_child(i), i == index)
 
 
 func open() -> void:
 	for key: String in controls:
 		var control: Control = controls[key]
-		if control is OptionButton:
-			control.select(Settings.QUALITY.keys().find(Settings.values[key]))
+		if control is Answers:
+			control.select(control.ids.find(Settings.values[key]))
 		elif control is CheckButton:
 			control.set_pressed_no_signal(Settings.values[key])
 		else:
@@ -148,8 +186,5 @@ func close() -> void:
 
 func _input(event: InputEvent) -> void:
 	if visible and (event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"game_pause")):
-		# An open drop-down closes itself first.
-		if controls.quality.get_popup().visible:
-			return
 		close()
 		get_viewport().set_input_as_handled()

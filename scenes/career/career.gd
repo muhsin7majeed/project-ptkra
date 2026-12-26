@@ -213,9 +213,9 @@ func ask_licence() -> void:
 	licence.signed.connect(sign_licence)
 
 
-func sign_licence(driver: String, colour: int) -> void:
+func sign_licence(driver: String, face: int) -> void:
 	profile.driver = driver
-	profile.colour = colour
+	profile.face = face
 	profile.licence = "KL04 %d %07d" % [2026, rng.randi_range(100000, 9999999)]
 	licence.queue_free()
 	licence = null

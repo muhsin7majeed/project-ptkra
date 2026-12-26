@@ -50,7 +50,7 @@ func _ready() -> void:
 		button.pressed.connect(item[2])
 		column.add_child(button)
 		if item[1] == "Settings":
-			settings.closed.connect(button.grab_focus)
+			settings.closed.connect(button.grab_focus.call_deferred)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 34)
@@ -66,6 +66,9 @@ func _ready() -> void:
 	# There are no keys to explain on a phone.
 	grid.visible = not OS.has_feature("android")
 	add_child(settings)
+	settings.visibility_changed.connect(func() -> void:
+		column.visible = not settings.visible
+		grid.visible = not settings.visible and not OS.has_feature("android"))
 	hide()
 
 

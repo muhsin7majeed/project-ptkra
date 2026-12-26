@@ -49,8 +49,8 @@ v1 is an Android release on Google Play, with the app ID `com.ptkra.drive`. Work
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 6. Interface (next) | One new style for buttons, cards, the phone, showroom and touch keys, with icons and larger text. Player portraits on the licence. Steering by buttons, wheel or tilt. Choose the car first, then version and colour, then the loan. Nothing goes off a phone's screen | The owner chose the **Open road** style on 2026-12-26: the game's own world behind plain white text, in `scenes/career/style.gd`. Built so far: buying a car on three pages, the garage, the driving screen, the pause menu and the look of the touch keys. Left: title, licence with portraits, phone, map, settings and steering choices. The other samples are removed |
-| 7. Light and sky | Warm yellow lamps everywhere, no white ones. Sunrise and sunset that colour the sky, clouds, water, fog and land. Research first | Evening and night drives are worth taking for their own sake |
+| 6. Interface (built 2026-12-26, owner to try) | One new style for buttons, cards, the phone, showroom and touch keys, with icons and larger text. Player portraits on the licence. Steering by buttons, wheel or tilt. Choose the car first, then version and colour, then the loan. Nothing goes off a phone's screen | The owner chose the **Open road** style on 2026-12-26: the game's own world behind plain white text, in `scenes/career/style.gd`. All screens are built. Portraits are Avataaars, composed for this game. The owner still has to try it on a phone, tilt steering above all, which could not be tested without one |
+| 7. Light and sky (next) | Warm yellow lamps everywhere, no white ones. Sunrise and sunset that colour the sky, clouds, water, fog and land. Research first | Evening and night drives are worth taking for their own sake |
 | 8. Rain | Research how to draw rain artistically, and why it looks wrong in headlights at night. Wet roads that reflect, puddles that splash, drops on the car and the glass, working wipers, longer braking and less grip | The owner enjoys driving in it, by day and by night |
 | 9. World and effects | The owner's assets below. Light tyre smoke, dust and exhaust, never overdone. Beach sand that drags and slides | Towns look like Kerala, still at 60 fps |
 | 10. First drive | Short prompts for driving, pickup, petrol, phone and payments | A new player finishes a ride without help |
@@ -72,8 +72,8 @@ Fixed notes are removed from here once the owner is happy with them.
 | Signs, posts, plants and boats without shadows | Fixed 2026-12-26, owner to confirm |
 | Traffic cones have no physics | Fixed 2026-12-26 on the highway too. They stand up again once the player is far away |
 | Engines | Owner is happy after a quick test, 2026-12-26. Horns and loudness still to judge |
-| Steering wheel, tilt or buttons on phones; review the touch controls | 6 |
-| Some settings go off the screen on phones | 6 |
+| Steering wheel, tilt or buttons on phones; review the touch controls | Built in 6, under Settings, Driving. Owner to try on the phone |
+| Some settings go off the screen on phones | Fixed in 6, owner to confirm |
 | The car selection screen is cluttered | Built in 6: car, colour and payment on their own pages. Owner to try |
 | White lights should become warm; better sunrises and sunsets | 7 |
 | Rain feels basic and looks odd at night | 8 |

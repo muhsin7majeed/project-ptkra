@@ -8,7 +8,8 @@ const SOFT := Color(0.984, 0.965, 0.925, 0.7)
 const FAINT := Color(0.984, 0.965, 0.925, 0.16)
 const AMBER := Color("ffc046")
 const DARK := Color(0.05, 0.05, 0.09)
-const GLASS := Color(0.05, 0.05, 0.09, 0.5)
+# Seen on bright road and dark panels alike.
+const GLASS := Color(0.17, 0.17, 0.22, 0.66)
 const COAL := Color("1d1a14")
 const WARN := Color("ff8a66")
 const FONT := preload("res://assets/fonts/anek/AnekMalayalam.ttf")
@@ -46,7 +47,7 @@ static func style(label: Label, size: int, color := WHITE, weight := 450, width 
 
 # Text straight on the road needs a soft edge to stay readable on bright ground.
 static func lift(label: Label) -> Label:
-	label.add_theme_color_override("font_shadow_color", Color(DARK, 0.55))
+	label.add_theme_color_override("font_shadow_color", Color(DARK, 0.7))
 	label.add_theme_constant_override("shadow_offset_x", 0)
 	label.add_theme_constant_override("shadow_offset_y", 1)
 	label.add_theme_constant_override("shadow_outline_size", clampi(label.get_theme_font_size("font_size") / 6, 3, 8))
@@ -88,9 +89,9 @@ static func dress(button: Button, next := false, size := 24) -> Button:
 	for state: String in ["normal", "hover", "pressed", "disabled", "hover_pressed"]:
 		var tone := color
 		if "hover" in state:
-			tone = color.lightened(0.18) if next else Color(0.2, 0.19, 0.22, 0.75)
+			tone = color.lightened(0.18) if next else Color(0.28, 0.27, 0.32, 0.85)
 		elif state == "pressed":
-			tone = color.darkened(0.15) if next else Color(0.3, 0.28, 0.3, 0.8)
+			tone = color.darkened(0.15) if next else Color(0.36, 0.34, 0.38, 0.9)
 		elif state == "disabled":
 			tone = Color(DARK, 0.35)
 		button.add_theme_stylebox_override(state, box(tone, size, up))
@@ -193,3 +194,74 @@ static func dress_slider(slider: Slider) -> void:
 	knob.gradient.colors = PackedColorArray([WHITE, WHITE, Color(WHITE, 0.0)])
 	for state in ["grabber", "grabber_highlight", "grabber_disabled"]:
 		slider.add_theme_icon_override(state, knob)
+
+
+# --- Faces -----------------------------------------------------------------
+
+static func portrait(id: String) -> Texture2D:
+	return load("res://assets/ui/portraits/%s.png" % id)
+
+
+# A round picture of someone.
+static func face(id: String, size: float) -> PanelContainer:
+	var frame := PanelContainer.new()
+	frame.custom_minimum_size = Vector2.ONE * size
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_theme_stylebox_override("panel", box(Color("8fa7a3"), 0.0, 0.0, int(size * 0.5)))
+	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+	var picture := TextureRect.new()
+	picture.texture = portrait(id)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(picture)
+	return frame
+
+
+static func portrait_button(id: String, size: float) -> Button:
+	var button := Button.new()
+	button.custom_minimum_size = Vector2.ONE * size
+	var picture := face(id, size - 8.0)
+	picture.position = Vector2.ONE * 4.0
+	button.add_child(picture)
+	mark(button, false)
+	return button
+
+
+# An amber ring around the chosen one.
+static func mark(button: Button, chosen: bool) -> void:
+	var size := int(button.custom_minimum_size.x * 0.5)
+	for state: String in ["normal", "hover", "pressed"]:
+		button.add_theme_stylebox_override(state, box(AMBER if chosen else (Color(WHITE, 0.45) if state == "hover" else Color(WHITE, 0.0)), 0.0, 0.0, size))
+	var edge := ring()
+	edge.set_corner_radius_all(size + 5)
+	button.add_theme_stylebox_override("focus", edge)
+
+
+# --- Settings controls -----------------------------------------------------
+
+# One of a few answers, side by side.
+static func segment(button: Button, chosen: bool) -> void:
+	dress(button, chosen, 20)
+	button.add_theme_font_override("font", font(650 if chosen else 500))
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		var tone := AMBER if chosen else Color(WHITE, 0.14 if state == "hover" else 0.07)
+		button.add_theme_stylebox_override(state, box(tone, 16.0, 7.0))
+
+
+static func dress_switch(toggle: CheckButton) -> void:
+	for pair: Array in [["checked", true], ["unchecked", false]]:
+		var fill := "#ffc046" if pair[1] else "#fbf6ec"
+		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="68" height="36"><rect x="1" y="1" width="66" height="34" rx="17" fill="%s" fill-opacity="%s"/><circle cx="%d" cy="18" r="13" fill="%s"/></svg>' % [fill, "1" if pair[1] else "0.22", 50 if pair[1] else 18, "#1d1a14" if pair[1] else "#fbf6ec"]
+		var picture := Image.new()
+		picture.load_svg_from_string(svg, 2.0)
+		var made := ImageTexture.create_from_image(picture)
+		made.set_size_override(Vector2i(68, 36))
+		for state in ["", "_disabled", "_mirrored", "_disabled_mirrored"]:
+			toggle.add_theme_icon_override(pair[0] + state, made)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		toggle.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var edge := ring()
+	toggle.add_theme_stylebox_override("focus", edge)

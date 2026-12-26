@@ -24,7 +24,8 @@ func run() -> void:
 	check(career.profile.driver.is_empty(), "A blank licence must not be signed.")
 	career.licence.name_box.text = "  Asha Nair "
 	career.licence.refresh()
-	check(career.licence.initials.text == "AN", "The photo shows initials.")
+	career.licence.choose(4)
+	check(career.licence.photo.texture == career.licence.Style.portrait("driver_05") and not career.licence.sign.disabled, "The licence must show the chosen face.")
 	career.licence.submit()
 	check(career.profile.driver == "Asha Nair" and career.showroom.visible and FileAccess.file_exists(PATH), "Signing must save and lead to the showroom.")
 	career.leave_showroom()

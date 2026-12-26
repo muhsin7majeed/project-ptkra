@@ -2,6 +2,7 @@ extends Control
 
 # The big map, with the open requests beside it. The game waits while it is up.
 const Hud := preload("res://scenes/career/driving_hud.gd")
+const Style := preload("res://scenes/career/style.gd")
 const Stops := preload("res://scenes/world/career_stops.gd")
 const PICKUP := Color("ffc93c")
 const DROPOFF := Color("5fe0b7")
@@ -12,8 +13,8 @@ var world: Node3D
 var fares: Node
 var chart := Control.new()
 var list := VBoxContainer.new()
-var title: Label = Hud.label(26, Hud.INK)
-var hint: Label = Hud.label(15, Hud.SOFT)
+var title: Label = Style.text("", 46, Style.WHITE, 700, 75)
+var hint: Label = Style.text("", 19, Style.SOFT, 400)
 var close := Button.new()
 var cancel := Button.new()
 var rows: Array[Button] = []
@@ -31,7 +32,7 @@ func setup(owner_world: Node3D) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
-	shade.color = Color("0f1a19")
+	shade.color = Color("12131a")
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var margin := MarginContainer.new()
@@ -54,20 +55,33 @@ func setup(owner_world: Node3D) -> void:
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side_panel.add_child(gap)
-	for item: Array in [[cancel, "Cancel this trip", cancel_trip], [close, "Back to driving  (M)", toggle]]:
+	for item: Array in [[cancel, "Cancel this trip", cancel_trip], [close, "Back to driving" if OS.has_feature("android") else "Back to driving  (M)", toggle]]:
 		var button: Button = item[0]
 		button.text = item[1]
-		button.custom_minimum_size.y = 46.0
-		button.add_theme_font_size_override("font_size", 18)
-		button.add_theme_stylebox_override("normal", Hud.panel_style(Color("2c3d3b"), 9.0))
+		Style.dress(button, false, 21)
 		button.pressed.connect(item[2])
 		side_panel.add_child(button)
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	frame.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	frame.add_theme_stylebox_override("panel", Hud.panel_style(Color("5d7f58"), 0.0))
+	frame.add_theme_stylebox_override("panel", Style.box(Color("5d7f58"), 0.0, 0.0, 6))
 	halves.add_child(frame)
 	frame.add_child(chart)
+	# Thumbs have no wheel to turn.
+	var glasses := VBoxContainer.new()
+	glasses.add_theme_constant_override("separation", 8)
+	Style.place(glasses, Rect2(1, 0, 0, 0), Rect2(-94, 40, 56, 0))
+	add_child(glasses)
+	for pair: Array in [["plus-bold", 1.4], ["minus-bold", 1.0 / 1.4]]:
+		var glass := Button.new()
+		glass.icon = Style.icon(pair[0])
+		glass.focus_mode = Control.FOCUS_NONE
+		Style.dress(glass, false, 15)
+		glass.custom_minimum_size = Vector2(56, 52)
+		glass.expand_icon = true
+		glass.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		glass.pressed.connect(magnify.bind(pair[1]))
+		glasses.add_child(glass)
 	chart.draw.connect(draw_chart)
 	chart.gui_input.connect(move_chart)
 	var ring: PackedVector2Array = world.road_map().roads[0]
@@ -133,12 +147,11 @@ func fill() -> void:
 			if job.kind == "street" and fares.gap_to(job) > fares.SHOWN:
 				continue
 			var row := Button.new()
+			Style.dress(row, false, 19)
 			row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			row.custom_minimum_size.y = 84.0
-			row.add_theme_font_size_override("font_size", 17)
-			row.add_theme_stylebox_override("normal", Hud.panel_style(Color("22312f"), 11.0))
-			row.add_theme_stylebox_override("hover", Hud.panel_style(Color("2f4541"), 11.0))
-			row.add_theme_stylebox_override("pressed", Hud.panel_style(Color("2f9e55"), 11.0))
+			row.add_theme_font_override("font", Style.font(500))
+			for state: String in ["normal", "hover", "pressed"]:
+				row.add_theme_stylebox_override(state, Style.box(Color(Style.WHITE, 0.07 if state == "normal" else 0.14), 14.0, 9.0))
 			row.text = "%s   %s\nto %s\n%s trip  ·  pickup %s away" % [Hud.rupees(job.fare), Stops.LIST[job.from].name, Stops.LIST[job.to].name, Hud.distance(job.metres), Hud.distance(Hud.Minimap.measure(way(car_spot(), fares.bays[job.from].origin)))]
 			row.focus_entered.connect(show_job.bind(i))
 			row.mouse_entered.connect(row.grab_focus)
@@ -188,13 +201,22 @@ func move_chart(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and event.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT):
 		pan += event.relative
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		var before := zoom
-		zoom = clampf(zoom * (1.18 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.18), 1.0, 6.0)
-		# Keep the point under the pointer where it is.
-		var from: Vector2 = event.position - chart.size * 0.5
-		pan = from - (from - pan) * zoom / before
+		magnify(1.18 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.18, event.position)
 	else:
 		return
+	settle()
+
+
+# Keeps the point under the pointer where it is.
+func magnify(by: float, at := Vector2.INF) -> void:
+	var before := zoom
+	zoom = clampf(zoom * by, 1.0, 6.0)
+	var from := (at if at != Vector2.INF else chart.size * 0.5) - chart.size * 0.5
+	pan = from - (from - pan) * zoom / before
+	settle()
+
+
+func settle() -> void:
 	var room := chart.size * 0.5 * zoom
 	pan = pan.clamp(-room, room)
 	chart.queue_redraw()
@@ -242,7 +264,7 @@ func draw_chart() -> void:
 		chart.draw_circle(spot, radius, color, true, -1.0, true)
 		var label: String = Stops.LIST[i].name
 		var beside := label in BESIDE
-		write(font, spot + (Vector2(-14, 24) if beside else Vector2(0, 27.0 if label in BELOW else -14.0)), label, color, 17 if busy.has(i) else 13, not beside)
+		write(font, spot + (Vector2(-14, 24) if beside else Vector2(0, 27.0 if label in BELOW else -14.0)), label, color, 20 if busy.has(i) else 15, not beside)
 	for mark: Array in world.get_node("Places").marks():
 		var at := place * Vector2(mark[0].x, mark[0].z)
 		chart.draw_rect(Rect2(at - Vector2(9, 9), Vector2(18, 18)), Color("1c2628"))

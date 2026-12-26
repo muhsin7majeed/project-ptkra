@@ -41,6 +41,28 @@ func run() -> void:
 		pad.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 		Input.flush_buffered_events()
 		check(not Input.is_action_pressed("drive_accelerate"), "Focus loss must release pedals.")
+		# A wheel under the left thumb: half a turn right steers right, and letting go centres it.
+		pad.set_steering("wheel")
+		check(pad.wheel.visible and not pad.get_node("drive_left").visible, "The wheel must take the place of the arrows.")
+		var hub: Vector2 = pad.wheel.position + pad.wheel.size * 0.5
+		touch(3, hub + Vector2(0, -90), true)
+		var turn := InputEventScreenDrag.new()
+		turn.index = 3
+		turn.position = hub + Vector2(90, 0)
+		root.push_input(turn, true)
+		pad._process(0.016)
+		check(Input.get_action_strength("drive_right") > 0.7 and not Input.is_action_pressed("drive_left"), "Turning the wheel right must steer right.")
+		touch(3, turn.position, false)
+		for i in 90:
+			pad._process(0.016)
+		check(not Input.is_action_pressed("drive_right") and pad.wheel_turn == 0.0, "The wheel must return to the middle.")
+		# Tilt: level runs straight, and more lean steers more.
+		pad.set_steering("tilt")
+		check(pad.lean(Vector3(0.1, -9.0, -3.0), 1.0) == 0.0, "A steady hand must drive straight.")
+		check(pad.lean(Vector3(3.0, -9.0, -2.0), 1.0) > 0.3 and pad.lean(Vector3(-3.0, -9.0, -2.0), 1.0) < -0.3, "Leaning must steer to that side.")
+		check(pad.lean(Vector3(3.0, -9.0, -2.0), 2.0) > pad.lean(Vector3(3.0, -9.0, -2.0), 1.0) + 0.1, "Tilt strength must matter.")
+		pad.set_steering("buttons")
+		check(pad.get_node("drive_left").visible and not pad.wheel.visible, "Buttons must come back.")
 		tap(pad, "drive_camera")
 		check(camera.cockpit, "View must enter the cockpit.")
 		tap(pad, "drive_headlights")

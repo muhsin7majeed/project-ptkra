@@ -56,6 +56,15 @@ func _initialize() -> void:
 	check(me.store() == OK, "Could not save.")
 	var again := Profile.new(PATH)
 	check(again.restore() == OK, "Could not load.")
+	# A career from before the portraits must still open.
+	var older := ConfigFile.new()
+	older.load(PATH)
+	older.erase_section_key("career", "face")
+	older.set_value("career", "colour", 3)
+	older.save(PATH)
+	var kept := Profile.new(PATH)
+	check(kept.restore() == OK and kept.balance == me.balance and kept.face == 0, "A career from an earlier version must still open.")
+	me.store()
 	for key: String in Profile.KEPT:
 		check(again.get(key) == me.get(key), "%s changed in the save." % key)
 	check(again.sell(0) == (me.worth(0) >= me.loans[0].left), "Selling must follow the loan.")

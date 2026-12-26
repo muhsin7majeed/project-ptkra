@@ -10,8 +10,9 @@ const QUALITY := {
 const DEFAULTS := {
 	"quality": "high", "fullscreen": true, "vsync": true,
 	"master": 1.0, "vehicles": 1.0, "traffic": 1.0, "world": 1.0, "menu": 1.0,
-	"look": 1.0, "shake": true, "flashes": true,
+	"look": 1.0, "shake": true, "flashes": true, "steer": "buttons", "tilt": 1.0,
 }
+const STEERING := {"buttons": "Buttons", "wheel": "Wheel", "tilt": "Tilt"}
 const BUSES := {"master": &"Master", "vehicles": &"Vehicles", "traffic": &"Traffic", "world": &"World", "menu": &"Menu"}
 const FILE := "user://settings.cfg"
 
@@ -40,10 +41,10 @@ static func restore() -> void:
 		# A damaged or unknown value falls back to the default.
 		if typeof(kept) != typeof(DEFAULTS[key]):
 			continue
-		if key == "quality" and not QUALITY.has(kept):
+		if key == "quality" and not QUALITY.has(kept) or key == "steer" and not STEERING.has(kept):
 			continue
 		if kept is float:
-			kept = clampf(kept, 0.2, 3.0) if key == "look" else clampf(kept, 0.0, 1.0)
+			kept = clampf(kept, 0.2, 3.0) if key in ["look", "tilt"] else clampf(kept, 0.0, 1.0)
 		values[key] = kept
 
 
@@ -78,6 +79,7 @@ static func apply(tree: SceneTree) -> void:
 	preload("res://scenes/world/storm.gd").flashes = values.flashes
 	preload("res://scenes/vehicle/chase_camera.gd").look_scale = values.look
 	preload("res://scenes/vehicle/chase_camera.gd").shaking = values.shake
+	tree.call_group(&"touch_keys", &"set_steering", values.steer)
 	var level: Dictionary = QUALITY[values.quality]
 	RenderingServer.global_shader_parameter_set(&"plant_reach", level.plants)
 	preload("res://scenes/world/grove.gd").shade_reach = level.shadow

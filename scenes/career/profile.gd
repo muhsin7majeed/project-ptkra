@@ -13,7 +13,7 @@ const EARLIEST := -1
 var path: String
 var driver := "" # Empty until the licence is signed.
 var licence := ""
-var colour := 0 # Licence photo background.
+var face := 0 # Which licence photo.
 var seconds := START_SECONDS
 var day := 1
 var balance := SAVINGS
@@ -165,7 +165,9 @@ func spend(amount: int, on: String) -> bool:
 	return true
 
 
-const KEPT := ["driver", "licence", "colour", "seconds", "day", "balance", "score", "rating", "rides", "distance", "cars", "active", "loans", "people", "notes", "today"]
+const KEPT := ["driver", "licence", "face", "seconds", "day", "balance", "score", "rating", "rides", "distance", "cars", "active", "loans", "people", "notes", "today"]
+
+const NEWER := {"face": 0}
 
 
 func store() -> Error:
@@ -195,7 +197,8 @@ func restore() -> Error:
 		return ERR_FILE_UNRECOGNIZED
 	var found := {}
 	for key: String in KEPT:
-		var value: Variant = file.get_value("career", key, null)
+		# Things added since the first saves of this format start at their usual value.
+		var value: Variant = file.get_value("career", key, NEWER.get(key))
 		if typeof(value) != typeof(get(key)):
 			return ERR_FILE_CORRUPT
 		found[key] = value

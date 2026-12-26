@@ -4,6 +4,7 @@ extends Control
 signal repaid
 
 const Hud := preload("res://scenes/career/driving_hud.gd")
+const Style := preload("res://scenes/career/style.gd")
 const Bank := preload("res://scenes/career/bank.gd")
 const Cars := preload("res://scenes/career/cars.gd")
 const PAGES := ["Bank", "People", "Work"]
@@ -21,32 +22,27 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var shade := ColorRect.new()
-	shade.color = Color(0.03, 0.06, 0.07, 0.6)
+	shade.color = Color(Style.DARK, 0.5)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
+	# A handset held up in front of the road.
 	var case := PanelContainer.new()
-	var look: StyleBoxFlat = Hud.panel_style(Color("101a1bfa"), 20.0)
-	look.set_corner_radius_all(30)
-	look.set_border_width_all(6)
-	look.border_color = Color("2b3536")
+	var look := Style.box(Color("12131a"), 26.0, 20.0, 34)
+	look.set_border_width_all(7)
+	look.border_color = Color("2a2b33")
 	case.add_theme_stylebox_override("panel", look)
-	case.anchor_left = 0.33
-	case.anchor_right = 0.67
-	case.anchor_top = 0.06
-	case.anchor_bottom = 0.94
+	Style.place(case, Rect2(0.5, 0, 0, 1), Rect2(-265, 26, 530, -52))
 	add_child(case)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 14)
 	case.add_child(column)
-	tabs.add_theme_constant_override("separation", 8)
+	tabs.add_theme_constant_override("separation", 6)
 	column.add_child(tabs)
 	for label: String in PAGES:
 		var tab := Button.new()
 		tab.name = label
 		tab.text = label
-		tab.custom_minimum_size.y = 42.0
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab.add_theme_font_size_override("font_size", 17)
 		tab.pressed.connect(turn_to.bind(label))
 		tabs.add_child(tab)
 	var scroll := ScrollContainer.new()
@@ -54,10 +50,10 @@ func _ready() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_constant_override("separation", 8)
+	body.add_theme_constant_override("separation", 3)
 	scroll.add_child(body)
-	close.text = "Put away  (Tab)"
-	close.custom_minimum_size.y = 44.0
+	close.text = "Put away" if OS.has_feature("android") else "Put away  (Tab)"
+	Style.dress(close, false, 21)
 	close.pressed.connect(toggle)
 	column.add_child(close)
 	hide()
@@ -101,7 +97,7 @@ func _exit_tree() -> void:
 func turn_to(label: String) -> void:
 	page = label
 	for tab: Button in tabs.get_children():
-		tab.disabled = tab.name == label
+		Style.segment(tab, tab.name == label)
 	for old in body.get_children():
 		body.remove_child(old)
 		old.queue_free()
@@ -111,42 +107,61 @@ func turn_to(label: String) -> void:
 		"Work": show_work()
 
 
-func say(text: String, size_px := 17, colour := Hud.INK) -> Label:
-	var line: Label = Hud.label(size_px, colour)
-	line.text = text
+func say(text: String, size_px := 20, colour := Style.WHITE, weight := 450) -> Label:
+	var line := Style.text(text, size_px, colour, weight)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_child(line)
 	return line
 
 
+# A face with a name and a line about them.
+func person_row(id: String, name_: String, about: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	body.add_child(row)
+	row.add_child(Style.face(id, 74.0))
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_theme_constant_override("separation", -4)
+	row.add_child(words)
+	words.add_child(Style.text(name_, 26, Style.WHITE, 650))
+	var small := Style.text(about, 18, Style.SOFT, 400)
+	small.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.add_child(small)
+
+
 func show_bank() -> void:
-	say("Theeram Bank", 24, Hud.GOLD)
-	say("Balance  %s" % Hud.rupees(profile.balance), 21)
-	say("Credit score %d, %s" % [profile.score, Bank.words(profile.score).to_lower()])
-	say("You can borrow %s more. Paying on time, clearing loans and good ratings raise it." % Hud.rupees(Bank.available(profile)), 15, Hud.SOFT)
+	say("Theeram Bank", 21, Style.AMBER, 600)
+	say(Hud.rupees(profile.balance), 52, Style.WHITE, 700)
+	Style.fact(body, "Credit score", "%d, %s" % [profile.score, Bank.words(profile.score).to_lower()])
+	Style.fact(body, "You can borrow", Hud.rupees(Bank.available(profile)))
+	Style.space(body, 4)
+	say("Pay on time, clear loans and earn good ratings to raise both.", 18, Style.SOFT, 400)
 	if profile.loans.is_empty():
+		Style.space(body, 8)
 		say("No loans. Everything you earn is yours.")
 	for loan: Dictionary in profile.loans:
-		var card := PanelContainer.new()
-		card.add_theme_stylebox_override("panel", Hud.panel_style(Color("1f2d2c"), 14.0))
-		var lines := VBoxContainer.new()
-		card.add_child(lines)
-		body.add_child(card)
-		for text: Array in [[loan.name, 19, Hud.INK], ["%s left of %s" % [Hud.rupees(loan.left), Hud.rupees(loan.payment * loan.days)], 17, Hud.INK], ["%s every morning at 6  ·  %d paid, %d missed" % [Hud.rupees(mini(loan.payment, loan.left)), loan.paid, loan.missed], 15, Hud.SOFT]]:
-			var line: Label = Hud.label(text[1], text[2])
-			line.text = text[0]
-			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			lines.add_child(line)
+		Style.space(body, 10)
+		say(loan.name, 24, Style.WHITE, 650)
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size.y = 6.0
+		bar.max_value = loan.payment * loan.days
+		bar.value = loan.payment * loan.days - loan.left
+		bar.add_theme_stylebox_override("background", Style.box(Color(Style.WHITE, 0.16), 0.0, 0.0, 3))
+		bar.add_theme_stylebox_override("fill", Style.box(Style.AMBER, 0.0, 0.0, 3))
+		body.add_child(bar)
+		say("%s left of %s" % [Hud.rupees(loan.left), Hud.rupees(loan.payment * loan.days)], 20)
+		say("%s every morning at 6  ·  %d paid, %d missed" % [Hud.rupees(mini(loan.payment, loan.left)), loan.paid, loan.missed], 18, Style.SOFT, 400)
+		Style.space(body, 4)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		lines.add_child(row)
+		body.add_child(row)
 		for amount: int in [5000, 25000, loan.left]:
-			var pay := Button.new()
-			pay.text = "Pay all" if amount == loan.left else "Pay %s" % Hud.rupees(amount)
+			var pay := Style.button(row, "Pay all" if amount == loan.left else "Pay %s" % Hud.rupees(amount), pay_off.bind(loan, amount), false, 18)
 			pay.disabled = profile.balance < mini(amount, loan.left)
 			pay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			pay.pressed.connect(pay_off.bind(loan, amount))
-			row.add_child(pay)
 
 
 func pay_off(loan: Dictionary, amount: int) -> void:
@@ -157,29 +172,35 @@ func pay_off(loan: Dictionary, amount: int) -> void:
 
 func show_people() -> void:
 	const People := preload("res://scenes/world/people.gd")
-	say("People", 24, Hud.GOLD)
+	say("People", 21, Style.AMBER, 600)
 	var met := 0
 	for person in People.REGULARS:
 		var done: int = profile.people.get(person.id, 0)
 		if done == 0:
 			continue
 		met += 1
-		say(person.name, 20)
-		say("%s  ·  %d of %d rides together" % [person.about, mini(done, person.story.size()), person.story.size()], 15, Hud.SOFT)
-		say("“%s”" % person.story[mini(done, person.story.size()) - 1][1], 16)
+		Style.space(body, 6)
+		person_row(person.id, person.name, "%s  ·  %d of %d rides" % [person.about, mini(done, person.story.size()), person.story.size()])
+		say("“%s”" % person.story[mini(done, person.story.size()) - 1][1], 19)
+		Style.space(body, 4)
+		Style.line(body)
 	if met < People.REGULARS.size():
-		say("%d more people around here may ask for your number." % (People.REGULARS.size() - met) if met > 0 else "Nobody has your number yet. Drive well, and some passengers will ask for it.", 16, Hud.SOFT)
+		Style.space(body, 6)
+		say("%d more people around here may ask for your number." % (People.REGULARS.size() - met) if met > 0 else "Nobody has your number yet. Drive well, and some passengers will ask for it.", 19, Style.SOFT, 400)
 
 
 func show_work() -> void:
-	const Fares := preload("res://scenes/world/career_fares.gd")
-	say(profile.driver, 24, Hud.GOLD)
-	say(profile.licence, 15, Hud.SOFT)
-	say("Rating  %.1f  from %d rides" % [profile.rating, profile.rides] if profile.rides > 0 else "No rides yet", 20)
-	say("%d km driven  ·  today %d rides, %s" % [int(profile.distance), profile.today.rides, Hud.rupees(profile.today.fares + profile.today.tips)], 16, Hud.SOFT)
-	say("Next", 20, Hud.GOLD)
+	person_row("driver_%02d" % (posmod(profile.face, 12) + 1), profile.driver, profile.licence)
+	Style.space(body, 8)
+	Style.fact(body, "Rating", "%.1f stars" % profile.rating if profile.rides > 0 else "No rides yet")
+	Style.fact(body, "Rides", str(profile.rides))
+	Style.fact(body, "Today", "%d rides, %s" % [profile.today.rides, Hud.rupees(profile.today.fares + profile.today.tips)])
+	Style.fact(body, "Driven", "%d km" % int(profile.distance))
+	Style.space(body, 12)
+	say("Next", 21, Style.AMBER, 600)
 	for goal in goals():
-		say("•  " + goal)
+		say(goal, 20)
+		Style.space(body, 5)
 
 
 # What to aim for now. Never more than three.
@@ -195,7 +216,8 @@ func goals() -> Array[String]:
 	if profile.rides >= Fares.APP_RIDES and uncle < 4:
 		result.append("Keep driving. Someone from your family has heard about you.")
 	if profile.cars.size() == 1:
-		result.append("Save for a second car. The bank will lend %s more today." % Hud.rupees(Bank.available(profile)))
+		var more: int = Bank.available(profile)
+		result.append("Save for a second car." + (" The bank will lend %s more today." % Hud.rupees(more) if more > 0 else ""))
 	elif uncle >= 4:
 		result.append("Your uncle is ready to talk about the stand. That road opens in a later version.")
 	if result.is_empty():

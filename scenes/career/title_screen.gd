@@ -5,7 +5,7 @@ signal drive_requested
 signal garage_requested
 signal restart_requested
 
-const Hud := preload("res://scenes/career/driving_hud.gd")
+const Style := preload("res://scenes/career/style.gd")
 const Page := preload("res://scenes/career/settings_screen.gd")
 
 var drive := Button.new()
@@ -19,7 +19,7 @@ var credits := preload("res://scenes/career/credits_screen.gd").new()
 var sure := ConfirmationDialog.new()
 var last: Button
 var broken := false # The save can't be read.
-var note: Label = Hud.label(15, Hud.GOLD)
+var note: Label = Style.text("", 18, Style.AMBER, 500)
 
 
 func _ready() -> void:
@@ -31,19 +31,9 @@ func _ready() -> void:
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(picture)
-	# Darken the right side, where the words are.
-	var fade := TextureRect.new()
-	var ramp := GradientTexture2D.new()
-	ramp.gradient = Gradient.new()
-	ramp.gradient.set_color(0, Color(0.03, 0.07, 0.07, 0.0))
-	ramp.gradient.set_color(1, Color(0.03, 0.07, 0.07, 0.85))
-	fade.texture = ramp
-	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	fade.anchor_left = 0.42
-	add_child(fade)
+	Style.shade(self, Vector2.RIGHT, Vector2.ZERO, 0.88, 0.6)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 11)
+	column.add_theme_constant_override("separation", 10)
 	add_child(column)
 	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	column.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -53,12 +43,13 @@ func _ready() -> void:
 	logo.texture = preload("res://assets/title/logo.png")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size.y = 268.0
+	logo.custom_minimum_size.y = 262.0
 	column.add_child(logo)
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 2.0
 	column.add_child(gap)
 	Page.button(column, drive, "Continue", drive_requested.emit)
+	Style.dress(drive, true, 25)
 	Page.button(column, garage, "Garage", garage_requested.emit)
 	Page.button(column, restart, "New career", sure.popup_centered)
 	Page.button(column, adjust, "Settings", open_page.bind(settings, adjust))
@@ -67,8 +58,7 @@ func _ready() -> void:
 	leave.visible = not OS.has_feature("mobile")
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(note)
-	var map: Label = Hud.label(13, Color(1, 1, 1, 0.75))
-	map.text = "Map data © OpenStreetMap contributors"
+	var map: Label = Style.lift(Style.text("Map data © OpenStreetMap contributors", 15, Color(Style.WHITE, 0.8), 450))
 	add_child(map)
 	map.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 14)
 	sure.title = "New career"
@@ -78,6 +68,7 @@ func _ready() -> void:
 	add_child(sure)
 	for page: Control in [settings, credits]:
 		add_child(page)
+		page.visibility_changed.connect(func() -> void: column.visible = not page.visible)
 		page.closed.connect(func() -> void: last.grab_focus())
 
 

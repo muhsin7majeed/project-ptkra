@@ -3,7 +3,7 @@ extends Control
 # Everyone whose work is in the game, read from CREDITS.md so the two agree.
 signal closed
 
-const Hud := preload("res://scenes/career/driving_hud.gd")
+const Style := preload("res://scenes/career/style.gd")
 const Page := preload("res://scenes/career/settings_screen.gd")
 
 var text := RichTextLabel.new()
@@ -14,16 +14,20 @@ func _ready() -> void:
 	name = "Credits"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var column: VBoxContainer = Page.frame(self, "Credits")
-	text.custom_minimum_size = Vector2(860, 440)
+	text.custom_minimum_size = Vector2(1040, 450)
 	text.bbcode_enabled = true
 	text.focus_mode = Control.FOCUS_ALL
-	text.add_theme_font_size_override("normal_font_size", 16)
-	text.add_theme_font_size_override("bold_font_size", 21)
-	text.add_theme_color_override("default_color", Hud.INK)
+	text.add_theme_font_size_override("normal_font_size", 19)
+	text.add_theme_font_size_override("bold_font_size", 27)
+	text.add_theme_color_override("default_color", Style.WHITE)
+	text.add_theme_font_override("normal_font", Style.font(450))
+	text.add_theme_font_override("bold_font", Style.font(700, 85))
+	text.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	text.text = render(FileAccess.get_file_as_string("res://CREDITS.md"))
 	text.meta_clicked.connect(func(link: Variant) -> void: OS.shell_open(str(link)))
 	column.add_child(text)
 	Page.button(column, back, "Back", close)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	hide()
 
 
@@ -45,11 +49,11 @@ static func render(source: String) -> String:
 				continue
 			var licence: String = cells.pop_back()
 			var maker: String = cells.pop_back()
-			line = "%s\n[color=#b9c4bd]        %s  ·  %s[/color]" % ["  ·  ".join(cells), maker, licence]
+			line = "%s\n[color=#fbf6ecb0]        %s  ·  %s[/color]" % ["  ·  ".join(cells), maker, licence]
 		line = links.sub(line, "[url=$2]$1[/url]", true)
 		line = code.sub(line, "", true).replace("\\[", "[lb]").replace("\\]", "[rb]")
 		if line.begins_with("## "):
-			line = "[b][color=#ffc93c]%s[/color][/b]" % line.trim_prefix("## ")
+			line = "[b][color=#ffc046]%s[/color][/b]" % line.trim_prefix("## ")
 		if line.is_empty() and (lines.is_empty() or lines[-1].is_empty()):
 			continue
 		lines.append(line)
