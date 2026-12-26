@@ -112,6 +112,7 @@ func check_wheels(world: Node3D) -> void:
 	var garage: Node3D = preload("res://scenes/traffic/traffic.gd").new()
 	garage.layout = world.layout
 	garage.world = world
+	garage.draw_line()
 	root.add_child(garage)
 	garage.rng.seed = 5
 	var seen := {}
@@ -149,7 +150,8 @@ func inspect(traffic: Node3D, vehicle: Object, label: String) -> void:
 	var here: Dictionary = traffic.sample(vehicle.at)
 	var side: float = (vehicle.body.global_position - here.point).dot(here.across) * vehicle.heading
 	check(vehicle.passing or side > 0.6, "A vehicle drives on the right near %s." % label)
-	check(absf(side) + vehicle.width * 0.5 < here.half + 0.35, "A vehicle leaves the road near %s: %.1f of %.1f." % [label, side, here.half])
+	# The shoulder is 0.9 m wide; a bus may put a wheel on it.
+	check(absf(side) + vehicle.width * 0.5 < here.half + 0.5, "A vehicle leaves the road near %s: %.1f of %.1f." % [label, side, here.half])
 	check(vehicle.body.global_basis.y.y > 0.95 and absf(vehicle.body.global_position.y - here.point.y) < 0.05, "A vehicle floats or tilts near %s." % label)
 
 

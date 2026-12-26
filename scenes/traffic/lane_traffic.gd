@@ -75,6 +75,15 @@ func plan_route() -> PackedVector3Array:
 		var next: Vector2i = ways[rng.randi() % ways.size()]
 		lane = next.x
 		end = next.y
+	return ease_corners(route)
+
+
+# Streets meet at sharp corners. A driver rounds them off.
+static func ease_corners(route: PackedVector3Array) -> PackedVector3Array:
+	for turn in 3:
+		var before := route.duplicate()
+		for i in range(1, route.size() - 1):
+			route[i] = before[i] * 0.5 + (before[i - 1] + before[i + 1]) * 0.25
 	return route
 
 
@@ -122,8 +131,12 @@ func refill() -> void:
 func spot(route: PackedVector3Array, at: float) -> Vector3:
 	at = clampf(at, 0.0, route.size() - 1.001)
 	var i := floori(at)
-	var here := route[i].lerp(route[i + 1], at - i)
-	var way := (route[mini(i + 2, route.size() - 1)] - route[maxi(i - 1, 0)]).slide(Vector3.UP).normalized()
+	var before := route[maxi(i - 1, 0)]
+	var after := route[mini(i + 2, route.size() - 1)]
+	var share := at - i
+	var here := route[i].cubic_interpolate(route[i + 1], before, after, share)
+	# The direction changes evenly too, or the offset to the left would jump.
+	var way := (route[i + 1] - before).lerp(after - route[i], share).slide(Vector3.UP).normalized()
 	return here + Vector3.UP.cross(way) * SIDE
 
 
@@ -159,9 +172,7 @@ func drive(trip: Dictionary, delta: float) -> void:
 func place(trip: Dictionary, delta: float) -> void:
 	var vehicle: Object = trip.vehicle
 	trip.at = minf(trip.at + vehicle.speed * delta / 2.2, trip.route.size() - 2.0)
-	var nose := spot(trip.route, trip.at + 0.7)
-	var tail := spot(trip.route, trip.at - 0.7)
-	vehicle.body.global_transform = Transform3D(Basis.looking_at(tail - nose, Vector3.UP), (nose + tail) * 0.5)
+	fleet.roll_along(vehicle, spot(trip.route, trip.at + vehicle.front_axle / 2.2), spot(trip.route, trip.at + vehicle.rear_axle / 2.2), delta)
 	fleet.animate(vehicle, delta)
 
 

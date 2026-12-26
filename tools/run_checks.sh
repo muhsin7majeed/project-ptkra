@@ -7,7 +7,7 @@ one() {
 	extra=
 	case $1 in
 		quickstep_performance) extra="--fixed-fps 60 --frame-delay 1" ;;
-		traffic|crash|streets|playthrough|bridges|hills|paving) extra="--fixed-fps 60" ;;
+		traffic|crash|streets|playthrough|bridges|hills|paving|steering) extra="--fixed-fps 60" ;;
 	esac
 	timeout 150 godot --headless --path . $extra --script "tests/$1.gd" >"$LOGS/$1.log" 2>&1
 	code=$?

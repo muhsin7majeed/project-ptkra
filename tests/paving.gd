@@ -77,6 +77,12 @@ func drive_yard(frame: Transform3D) -> void:
 	car.spawn = frame * Transform3D(Basis(Vector3.UP, PI), Vector3(12, 0.2, -93.0))
 	result = await go(110, 6.0, 0.0)
 	check(result.loose > 0, "The rough patch feels like asphalt.")
+	# R puts the car back in the yard, not on the road outside.
+	Input.action_press(&"drive_reset")
+	for i in 4:
+		await physics_frame
+	Input.action_release(&"drive_reset")
+	check(places.in_yard(car.global_position) and car.global_position.distance_to(places.yard_start.origin) < 3.0, "R takes the car out of the test yard.")
 	# Cones fall over and can be set up again.
 	places.stand_cones()
 	car.spawn = frame * Transform3D(Basis(Vector3.UP, PI), Vector3(-12, 0.2, -47.0))

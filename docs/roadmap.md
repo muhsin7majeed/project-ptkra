@@ -54,7 +54,7 @@ Agreed direction, 2026-12-26: v1 is an Android release on Google Play. The app I
 | Step | What | Cause found | Done when |
 | --- | --- | --- | --- |
 | 1. Solid ground (built 2026-12-26, owner to try) | Test yard, ramp, forecourts and landmark paving | Built facing down, so cars sink through and drive on the grass below | Wheels touch the paving everywhere, the ramp can be driven, and a check looks at what is touched, not only that something is |
-| 2. Traffic that steers | Cars, buses and lane traffic follow their front wheels, lean a little and turn their front wheels | Vehicles pivot about their middle along straight 2.2 m pieces. Rear wheels slide sideways at up to 1.6 m/s, and front wheels never turn | Rear wheels slide under 0.1 m/s, no sudden turns |
+| 2. Traffic that steers (built 2026-12-26, owner to try) | Cars, buses and lane traffic follow their front wheels, lean a little and turn their front wheels | Vehicles pivot about their middle along straight 2.2 m pieces. Rear wheels slide sideways at up to 1.6 m/s, and front wheels never turn | Rear wheels slide under 0.1 m/s, no sudden turns |
 | 3. Camera and steering feel | Chase camera with a little lag, look-ahead into bends, wider view with speed and slight body movement. Smoother keyboard and touch steering | The camera is fixed exactly 6.56 m behind and copies every turn. Roads are perfectly flat, so nothing moves on its springs | The owner likes it. Offer near, far and fixed cameras |
 | 4. Pop-in and the intro | Fade plants, homes and shadows in. Rebuild the intro as five still or slowly drifting shots with wind, waves and birds | Plants swap models in one frame at 18 to 54 m. The intro camera flies at 100 to 140 km/h, and up to 20% of its frames are uneven, because it is moved outside the smoothing | No visible swaps at 60 km/h, even motion in every shot |
 | 5. Sound balance | One loudness plan: engine first, then traffic, then nature. Separate sliders for each | At a standstill birds are as loud as the engine. Near the sea the surf is about 10 dB louder | Measured levels follow the plan, and the owner approves by ear |
@@ -66,6 +66,20 @@ Agreed direction, 2026-12-26: v1 is an Android release on Google Play. The app I
 | 11. v1 | Fix what the beta finds, then release | | |
 
 Steps 1 to 5 come first because they affect every minute of play, and testers would report nothing else.
+
+**Owner's notes from 2026-12-26**, placed with the step that touches the same thing:
+
+| Note | Step |
+| --- | --- |
+| Front wheels turn slightly out of place when steering | Fixed in 2 |
+| A wheel in the air stops turning at once | Fixed in 2 |
+| R during a test drive takes the car out of the yard | Fixed in 2 |
+| Handbrake on Space, with its own touch button | 3 |
+| Player horns, a different one for each car | 3, with levels in 5 |
+| First-person dials look out of place. Plan: keep each model's own dashboard and fit the working dials into its panel, car by car. The model's printed dials can't be used as they are: they don't move, and mirroring the cabin for right-hand drive reverses their numbers | 3 |
+| Review the touch controls | 6 |
+| Some settings go off the screen on phones | 6 |
+| The car selection screen is cluttered. Plan: choose the car first, then its version and colour, then the loan, one page at a time | 6 |
 
 **After v1:** the south coast (Thrikkunnappuzha, Pathiyankara, Azheekal) with the stand and hired drivers, then Vagamon. Wipers, more traffic models, more kinds of people, riders on two-wheelers and people in towns are wanted but not placed. The Windows and Linux builds stay working, but Android comes first.
 

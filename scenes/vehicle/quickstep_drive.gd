@@ -11,6 +11,7 @@ const GEARS: Array[float] = [3.45, 2.06, 1.46, 1.12, 0.86]
 const WIND_DRAG := 0.54
 const ROLLING_FORCE := 39.0
 const SHIFT_SECONDS := 0.30
+const WHEEL_INERTIA := 1.1 # kg m²
 
 @export var wheel_names: Array[String] = ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]
 @export var torque_scale := 1.0
@@ -35,6 +36,8 @@ var shift_delay := 0.0
 var wheels: Array[Node3D] = []
 var wheel_positions: Array[Vector3] = []
 var wheel_bases: Array[Basis] = []
+var wheel_offsets: Array[Vector3] = [] # From the middle of the wheel to its node.
+var wheel_rates := [0.0, 0.0, 0.0, 0.0] # Radians a second.
 var wheel_parent_inverses: Array[Transform3D] = []
 var wheel_spin := [0.0, 0.0, 0.0, 0.0]
 var spawn: Transform3D
@@ -62,13 +65,18 @@ func find_wheels() -> void:
 	wheels.clear()
 	wheel_positions.clear()
 	wheel_bases.clear()
+	wheel_offsets.clear()
 	wheel_parent_inverses.clear()
 	var to_car := global_transform.affine_inverse()
 	for wheel_name in wheel_names:
 		var wheel := find_child(wheel_name, true, false) as Node3D
 		var rest_pose := to_car * wheel.global_transform
 		wheels.append(wheel)
-		wheel_positions.append(rest_pose.origin)
+		# Some models hang a wheel from its outer face. Turning it there would
+		# swing it out of the arch, so everything works from its middle.
+		var hub := middle_of(wheel, to_car, rest_pose.origin)
+		wheel_offsets.append(rest_pose.origin - hub)
+		wheel_positions.append(hub)
 		wheel_bases.append(rest_pose.basis)
 		wheel_parent_inverses.append((to_car * wheel.get_parent_node_3d().global_transform).affine_inverse())
 
@@ -78,6 +86,19 @@ func _physics_process(_delta: float) -> void:
 	if Input.is_action_just_pressed(&"drive_reset"):
 		reset_pending = true
 		sleeping = false
+
+
+static func middle_of(wheel: Node3D, to_car: Transform3D, fallback: Vector3) -> Vector3:
+	var meshes: Array = wheel.find_children("*", "MeshInstance3D", true, false)
+	if wheel is MeshInstance3D:
+		meshes.append(wheel)
+	if meshes.is_empty():
+		return fallback
+	var bounds := AABB()
+	for i in meshes.size():
+		var box: AABB = to_car * meshes[i].global_transform * meshes[i].get_aabb()
+		bounds = box if i == 0 else bounds.merge(box)
+	return bounds.get_center()
 
 
 # Hard acceleration drinks more; idling drinks a little.
@@ -125,6 +146,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		brake_was_down = false
 		brake_applied = false
 		reversing = false
+		wheel_rates.fill(0.0)
 		reset_pending = false
 		return
 
@@ -192,10 +214,24 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 				loose_wheels += 1
 				grip = lerpf(grip, 0.8, rough_road * 0.6)
 			state.apply_force(normal * normal_load + tire.limit_length(grip * normal_load), offset)
-			wheel_spin[index] = fposmod(wheel_spin[index] + rolling_speed / radius * step, TAU)
+			wheel_rates[index] = rolling_speed / radius
+		else:
+			spin_free(index, drive_force, brake, radius, step)
+		wheel_spin[index] = fposmod(wheel_spin[index] + wheel_rates[index] * step, TAU)
 		var visual_offset := Vector3.UP * (ANCHOR_LIFT - travel)
-		var visual_basis := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, wheel_spin[index]) * wheel_bases[index]
-		wheels[index].transform = wheel_parent_inverses[index] * Transform3D(visual_basis, wheel_position + visual_offset)
+		var turned := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, wheel_spin[index])
+		wheels[index].transform = wheel_parent_inverses[index] * Transform3D(turned * wheel_bases[index], wheel_position + turned * wheel_offsets[index] + visual_offset)
+
+
+# A wheel off the ground keeps turning. The engine speeds up the front ones, the
+# brakes stop any of them, and otherwise they run down slowly.
+func spin_free(index: int, drive_force: float, brake: float, radius: float, step: float) -> void:
+	var rate: float = wheel_rates[index]
+	if index < 2 and brake == 0.0:
+		rate += drive_force * 0.5 * radius / WHEEL_INERTIA * step
+		rate = clampf(rate, -12.0 / radius, 60.0 / radius)
+	rate = move_toward(rate, 0.0, brake * BRAKE_FORCE * radius / WHEEL_INERTIA * step)
+	wheel_rates[index] = rate * exp(-0.35 * step)
 
 
 static func hole_at(point: Vector3) -> float:

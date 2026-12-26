@@ -275,7 +275,12 @@ func _physics_process(delta: float) -> void:
 		advance_registration(point, $Car.linear_velocity.length(), delta)
 	var lost := point.y < -1.2 or (point.y < 0.015 and (point.x < shoreline(point.z) or layout.in_deep_water(Vector2(point.x, point.z))))
 	if career_mode and (lost or Input.is_action_just_pressed(&"drive_reset")):
-		$Car.spawn = nearest_road_pose($Car.global_transform)
+		# A test drive stays inside its yard.
+		var yard := get_node_or_null("Places")
+		if yard != null and yard.in_yard(point):
+			$Car.spawn = yard.yard_start
+		else:
+			$Car.spawn = nearest_road_pose($Car.global_transform)
 	if lost:
 		$Car.reset_pending = true
 

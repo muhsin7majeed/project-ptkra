@@ -69,7 +69,8 @@ func run() -> void:
 			moved = maxf(moved, trip.at)
 			if tick % 20 == 0:
 				var at: Vector3 = trip.vehicle.body.global_position
-				check(layout.lane_gap(at) < layout.LANE_HALF_WIDTH, "Lane traffic left its street at %s." % at)
+				# Corners are paved 0.35 m wider than the street.
+				check(layout.lane_gap(at) < layout.LANE_HALF_WIDTH + 0.35, "Lane traffic left its street at %s." % at)
 				check(trip.vehicle.speed < 8.0, "Lane traffic is too fast.")
 		if tick % 20 == 0:
 			for a in quiet.active.size():

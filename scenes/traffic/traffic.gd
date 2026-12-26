@@ -10,6 +10,9 @@ const FAR := 260.0
 const BRAKING := 3.2
 const PATIENCE := 4.0
 const HOLD_BACK := 24.0
+const WIDEST := 4.0 # Metres from the centre line that traffic uses.
+const TIGHTEST := 6.0 # Radius in metres.
+const LEAN := 0.011 # Radians for each m/s² of cornering.
 const SWING := 11.0 # Metres of travel to move fully across.
 const ROOM := 8.0 # Gap kept behind a stopped taxi, enough to steer out.
 const CARS := [
@@ -54,6 +57,13 @@ class Vehicle:
 	var rests: Array[Basis] = []
 	var frames: Array[Basis] = [] # Each wheel's parent, seen from the vehicle.
 	var radius := 0.3
+	var steers: Array[bool] = [] # Which wheels are at the front.
+	var front_axle := 1.3 # Metres ahead of the middle.
+	var rear_axle := -1.3
+	var rear_at := Vector3.INF
+	var front_was := Vector3.INF
+	var steer := 0.0 # Radians, positive to the left.
+	var lean := 0.0
 	var spin := 0.0
 	var front: StandardMaterial3D
 	var rear: StandardMaterial3D
@@ -79,6 +89,10 @@ class Vehicle:
 var world: Node3D
 var layout: RefCounted
 var player: RigidBody3D
+var line := PackedVector3Array()
+var sides := PackedVector3Array()
+var halves := PackedFloat32Array()
+var bends := PackedFloat32Array()
 var vehicles: Array[Vehicle] = []
 var idle: Array[Vehicle] = []
 var rng := RandomNumberGenerator.new()
@@ -102,6 +116,7 @@ func setup(owner_world: Node3D) -> void:
 	world = owner_world
 	layout = world.layout
 	player = world.get_node("Car")
+	draw_line()
 	if world.has_node("Crash"):
 		world.get_node("Crash").struck.connect(was_hit)
 	if fixed_seed != 0:
@@ -198,15 +213,65 @@ func locate_player() -> void:
 	player_on_loop = absf(player_side) < layout.widths[i] + 0.8 and absf(gap.y) < 3.0
 
 
-func sample(at: float) -> Dictionary:
+# The mapped centre line has corners that nobody could drive. Traffic follows an
+# eased copy, with its directions and widths evened out in the same way.
+func draw_line() -> void:
 	var size: int = layout.ring.size()
+	line = layout.ring.duplicate()
+	halves = layout.paved.duplicate()
+	# NH66 carries two lanes for now, also where a bridge or junction is wider.
+	for i in size:
+		halves[i] = minf(halves[i], WIDEST)
+	for turn in 4:
+		var before := line.duplicate()
+		var wide := halves.duplicate()
+		for i in size:
+			line[i] = before[i] * 0.5 + (before[i - 1] + before[(i + 1) % size]) * 0.25
+			halves[i] = wide[i] * 0.5 + (wide[i - 1] + wide[(i + 1) % size]) * 0.25
+	# The loop turns off at right angles in two places. Open those up as a driver
+	# would, until the inside lane can be driven.
+	for turn in 120:
+		var tight := {}
+		for i in size:
+			var a := (line[i] - line[i - 3]).slide(Vector3.UP)
+			var b := (line[(i + 3) % size] - line[i]).slide(Vector3.UP)
+			if a.angle_to(b) / a.length() > 1.0 / TIGHTEST:
+				for k in range(-7, 8):
+					tight[posmod(i + k, size)] = true
+		if tight.is_empty():
+			break
+		var before := line.duplicate()
+		for i: int in tight:
+			line[i] = before[i] * 0.5 + (before[i - 1] + before[(i + 1) % size]) * 0.25
+	sides.resize(size)
+	for i in size:
+		sides[i] = layout.lateral(line, i, true)
+	for turn in 3:
+		var before := sides.duplicate()
+		for i in size:
+			sides[i] = (before[i] * 2.0 + before[i - 1] + before[(i + 1) % size]).normalized()
+	bends.resize(size)
+	for i in size:
+		bends[i] = sides[i - 2].signed_angle_to(sides[(i + 2) % size], Vector3.UP) / (4.0 * layout.spacing)
+	for turn in 3:
+		var before := bends.duplicate()
+		for i in size:
+			bends[i] = before[i] * 0.5 + (before[i - 1] + before[(i + 1) % size]) * 0.25
+
+
+func sample(at: float) -> Dictionary:
+	var size := line.size()
 	var i := posmod(floori(at), size)
 	var j := (i + 1) % size
+	var h := (i + size - 1) % size
+	var k := (i + 2) % size
 	var share := at - floorf(at)
 	return {
-		"point": layout.ring[i].lerp(layout.ring[j], share),
-		"across": layout.lateral(layout.ring, i, true).slerp(layout.lateral(layout.ring, j, true), share),
-		"half": lerpf(layout.paved[i], layout.paved[j], share),
+		# Curves through the samples: straight pieces would kick the steering.
+		"point": line[i].cubic_interpolate(line[j], line[h], line[k], share),
+		"across": sides[i].cubic_interpolate(sides[j], sides[h], sides[k], share).normalized(),
+		"half": lerpf(halves[i], halves[j], share),
+		"bend": lerpf(bends[i], bends[j], share), # 1/m, positive to the left.
 	}
 
 
@@ -335,21 +400,51 @@ func can_pass(vehicle: Vehicle, half: float) -> bool:
 
 func place(vehicle: Vehicle, delta: float) -> void:
 	vehicle.at = fposmod(vehicle.at + vehicle.speed * vehicle.heading * delta / layout.spacing, layout.ring.size())
-	var here := spot(vehicle, vehicle.at)
-	var reach: float = vehicle.length * 0.3 / layout.spacing
-	# The nose leads and the tail trails along the same curve, so it steers out.
-	var lead := vehicle.turning * vehicle.length * 0.3 / SWING
-	var nose := spot(vehicle, vehicle.at + vehicle.heading * reach, clampf(vehicle.shift + lead, 0.0, 1.0))
-	var tail := spot(vehicle, vehicle.at - vehicle.heading * reach, clampf(vehicle.shift - lead, 0.0, 1.0))
-	vehicle.body.global_transform = Transform3D(Basis.looking_at(tail - nose, Vector3.UP), here)
+	var ahead_by: float = vehicle.front_axle * vehicle.heading / layout.spacing
+	var behind_by: float = vehicle.rear_axle * vehicle.heading / layout.spacing
+	# A long vehicle swings wide, because its tail will cut in.
+	var bend := sample(vehicle.at + ahead_by)
+	var base := vehicle.front_axle - vehicle.rear_axle
+	var front: Vector3 = spot(vehicle, vehicle.at + ahead_by) - bend.across * clampf(bend.bend * base * base * 0.32, -0.9, 0.9)
+	var rear := spot(vehicle, vehicle.at + behind_by)
+	roll_along(vehicle, front, rear, delta)
 	animate(vehicle, delta)
+
+
+# The front axle keeps to its line and the rear axle rolls after it, so nothing
+# slides sideways and a long bus cuts the corner as real ones do. The rear given
+# here is only the place to start from, and its height.
+func roll_along(vehicle: Vehicle, front: Vector3, rear: Vector3, delta: float) -> void:
+	var base := vehicle.front_axle - vehicle.rear_axle
+	var gap := vehicle.rear_at.distance_to(front)
+	if delta == 0.0 or gap > base * 1.4 or gap < base * 0.6:
+		vehicle.rear_at = rear
+		vehicle.lean = 0.0
+		vehicle.steer = 0.0
+	var forward := (front - vehicle.rear_at).slide(Vector3.UP).normalized()
+	vehicle.rear_at = Vector3(front.x - forward.x * base, rear.y, front.z - forward.z * base)
+	if delta > 0.0 and vehicle.speed > 0.2:
+		var moved := (front - vehicle.front_was).slide(Vector3.UP)
+		if moved.length() > 0.004 and moved.length() < 2.0:
+			var blend := 1.0 - exp(-14.0 * delta)
+			vehicle.steer = lerp_angle(vehicle.steer, clampf(forward.signed_angle_to(moved, Vector3.UP), -0.7, 0.7), blend)
+	vehicle.front_was = front
+	# The body leans out of a bend by what the bend would throw at it.
+	var pull := vehicle.speed * vehicle.speed * tan(vehicle.steer) / base
+	vehicle.lean = lerpf(vehicle.lean, clampf(pull * LEAN, -0.045, 0.045), 1.0 - exp(-4.0 * delta))
+	var nose := front - vehicle.rear_at
+	var frame := Basis.looking_at(-nose, Vector3.UP) * Basis(Vector3.BACK, vehicle.lean)
+	vehicle.body.global_transform = Transform3D(frame, front - nose.normalized() * vehicle.front_axle)
 
 
 # Wheels, lamps and hazards.
 func animate(vehicle: Vehicle, delta: float) -> void:
 	vehicle.spin = fposmod(vehicle.spin + vehicle.speed * delta / vehicle.radius, TAU)
 	for i in vehicle.wheels.size():
-		vehicle.wheels[i].basis = vehicle.frames[i].inverse() * Basis(Vector3.RIGHT, vehicle.spin) * vehicle.frames[i] * vehicle.rests[i]
+		var turn := Basis(Vector3.RIGHT, vehicle.spin)
+		if vehicle.steers[i]:
+			turn = Basis(Vector3.UP, vehicle.steer) * turn
+		vehicle.wheels[i].basis = vehicle.frames[i].inverse() * turn * vehicle.frames[i] * vehicle.rests[i]
 	var night: bool = world.weather.lamps_on
 	# Brightness only: turning emission on or off rebuilds shaders and freezes a frame.
 	vehicle.front.emission_energy_multiplier = vehicle.glare if night else 0.0
@@ -381,6 +476,7 @@ func wake(vehicle: Vehicle) -> void:
 	vehicle.impatience = 0.0
 	vehicle.beeps.clear()
 	vehicle.corner_age = 99
+	vehicle.rear_at = Vector3.INF
 	vehicle.solid.set_deferred(&"disabled", false)
 	vehicle.body.show()
 	if DisplayServer.get_name() != "headless":
@@ -459,6 +555,9 @@ func build(roll := -1.0) -> Vehicle:
 	vehicle.glare = vehicle.front.emission_energy_multiplier
 	vehicle.length = bounds.size.z
 	vehicle.width = minf(bounds.size.x, 2.4)
+	# Models without separate wheels: about where axles usually are.
+	vehicle.front_axle = bounds.size.z * 0.3
+	vehicle.rear_axle = -bounds.size.z * 0.3
 	Shade.add(vehicle.body, vehicle.width, vehicle.length)
 	for part: Node3D in model.find_children(look.wheels if look.wheels else "no wheels", "Node3D", true, false):
 		# Skip the meshes inside a wheel; turning their parent is enough.
@@ -468,7 +567,13 @@ func build(roll := -1.0) -> Vehicle:
 		vehicle.wheels.append(part)
 		vehicle.rests.append(frame.inverse() * straighten(frame * part.basis))
 		vehicle.frames.append(frame)
-		vehicle.radius = maxf(0.2, pose_in(model, part).origin.y)
+		var hub := pose_in(model, part).origin
+		vehicle.radius = maxf(0.2, hub.y)
+		vehicle.steers.append(hub.z > 0.0)
+		if hub.z > 0.0:
+			vehicle.front_axle = hub.z
+		else:
+			vehicle.rear_axle = hub.z
 	for part: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
 		if not part is Label3D:
 			part.visibility_range_end = FAR + 20.0
