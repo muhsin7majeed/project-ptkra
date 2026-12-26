@@ -17,6 +17,10 @@ const SHIFT_SECONDS := 0.30
 @export var engine_sound: AudioStream
 # Engine speed at which the recording plays unchanged.
 @export var engine_reference := 1500.0
+# How well the car copes with bad roads, 0 to 1: shallower potholes, more grip on dirt.
+@export var rough_road := 0.0
+
+signal refitted
 
 var grounded_wheels := 0
 var loose_wheels := 0
@@ -43,11 +47,22 @@ var reset_pending := false
 # Worn patches by 8 m cell: position, with the radius in w. Set by the world.
 static var potholes := {}
 const HOLE_DEPTH := 0.075
+# Litres left. Below zero the engine only limps, so nobody is stranded.
+var fuel := INF
+var mileage := 6.0
 var jolt := 0.0 # Deepest drop since it was last read, 0 to 1.
 
 
 func _ready() -> void:
 	spawn = global_transform
+	find_wheels()
+
+
+func find_wheels() -> void:
+	wheels.clear()
+	wheel_positions.clear()
+	wheel_bases.clear()
+	wheel_parent_inverses.clear()
 	var to_car := global_transform.affine_inverse()
 	for wheel_name in wheel_names:
 		var wheel := find_child(wheel_name, true, false) as Node3D
@@ -59,9 +74,38 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	burn(_delta)
 	if Input.is_action_just_pressed(&"drive_reset"):
 		reset_pending = true
 		sleeping = false
+
+
+# Hard acceleration drinks more; idling drinks a little.
+func burn(delta: float) -> void:
+	if fuel == INF or freeze:
+		return
+	var kilometres := linear_velocity.length() * delta / 1000.0
+	fuel = maxf(0.0, fuel - kilometres / mileage * (0.75 + 0.6 * throttle) - delta * 0.00012)
+
+
+# Becomes another car without leaving the world, so traffic, cameras and the map
+# keep hold of the same body.
+func refit(choice: Dictionary) -> void:
+	var fresh: RigidBody3D = load("res://scenes/vehicle/car_builder.gd").build(choice)
+	for child in get_children():
+		if child.has_meta(&"foreign"):
+			continue
+		remove_child(child)
+		child.queue_free()
+	for key in ["mass", "center_of_mass", "torque_scale", "rough_road", "engine_sound", "engine_reference", "wheel_names"]:
+		set(key, fresh.get(key))
+	set_meta(&"choice", choice)
+	for child in fresh.get_children():
+		fresh.remove_child(child)
+		add_child(child)
+	fresh.free()
+	find_wheels()
+	refitted.emit()
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
@@ -129,7 +173,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var travel := SUSPENSION_REST
 		if not contact.is_empty() and contact.normal.dot(up) > 0.4:
 			grounded_wheels += 1
-			var hole := hole_at(contact.position)
+			var hole := hole_at(contact.position) * (1.0 - 0.55 * rough_road)
 			jolt = maxf(jolt, hole * clampf(absf(speed) / 12.0, 0.0, 1.0))
 			travel = clampf(anchor.distance_to(contact.position) - radius + hole * HOLE_DEPTH, 0.0, SUSPENSION_REST)
 			var offset: Vector3 = contact.position - state.transform.origin
@@ -146,6 +190,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			var grip: float = contact.collider.get_parent().get_meta(&"grip", 0.62)
 			if grip < 0.8:
 				loose_wheels += 1
+				grip = lerpf(grip, 0.8, rough_road * 0.6)
 			state.apply_force(normal * normal_load + tire.limit_length(grip * normal_load), offset)
 			wheel_spin[index] = fposmod(wheel_spin[index] + rolling_speed / radius * step, TAU)
 		var visual_offset := Vector3.UP * (ANCHOR_LIFT - travel)
@@ -171,6 +216,8 @@ func drivetrain_force(speed: float, pedal: float, step: float) -> float:
 	var torque := lerpf(102.0, 129.0, smoothstep(950.0, 2500.0, engine_rpm))
 	torque *= 1.0 - 0.33 * smoothstep(3300.0, 5700.0, engine_rpm)
 	torque *= 1.0 - smoothstep(5700.0, 6350.0, engine_rpm)
+	if fuel <= 0.0:
+		torque *= 0.3 * (1.0 - smoothstep(4.0, 9.0, speed))
 	var engine_brake := (1.0 - pedal) * clampf(speed * 1.0, 0.0, 21.0)
 	return shift_engagement * (pedal * torque * torque_scale - engine_brake) * ratio * 0.90 / wheel_positions[0].y
 

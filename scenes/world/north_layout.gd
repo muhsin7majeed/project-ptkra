@@ -37,6 +37,7 @@ var side_roads: Array[Dictionary] = []
 var lanes: Array[Dictionary] = []
 var lane_cells := {}
 var lane_mouths := {}
+var sites: Array[Dictionary] = [] # Plots kept for landmarks, pumps and the dealer.
 var backwaters: Array[PackedVector2Array] = []
 var shallows: Array[PackedVector2Array] = []
 var boundary := PackedVector2Array()
@@ -151,6 +152,7 @@ func load_surroundings() -> void:
 		add_shallow(flatten(project_line(pond.points)))
 	for stream: Dictionary in data.streams:
 		add_stream(flatten(project_line(stream.points)))
+	sites = preload("res://scenes/world/site_plan.gd").plots(self)
 	backwater_bounds = bounds_of(backwaters)
 	shallow_bounds = bounds_of(shallows)
 
@@ -228,6 +230,14 @@ func lane_gap(site: Vector3) -> float:
 	for point: Vector3 in lane_cells.get(Vector2i(floori(site.x / 12.0), floori(site.z / 12.0)), PackedVector3Array()):
 		closest = minf(closest, Vector2(site.x - point.x, site.z - point.z).length())
 	return closest
+
+
+func on_site(point: Vector3, padding: float) -> bool:
+	for site in sites:
+		var local: Vector3 = site.inverse * point
+		if absf(local.x) < site.width * 0.5 + padding and local.z < 1.0 + padding and local.z > -site.depth - padding:
+			return true
+	return false
 
 
 # Lanes flare by 1.6 m where they meet the loop.

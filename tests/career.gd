@@ -1,6 +1,9 @@
 extends SceneTree
 
+# The opening, step by step, then days, petrol, a second car and coming back.
 const PATH := "user://ptkr-career-check.cfg"
+const Start := preload("res://tests/support/start.gd")
+const Cars := preload("res://scenes/career/cars.gd")
 var failed := false
 
 
@@ -9,115 +12,110 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	if not ResourceLoader.exists("res://scenes/career/career.tscn"):
-		printerr("There is no playable career opening.")
-		quit(1)
-		return
-	if FileAccess.file_exists(PATH):
-		printerr("The isolated test save already exists; refusing to overwrite it.")
-		quit(1)
-		return
-	var scene := load("res://scenes/career/career.tscn") as PackedScene
-	var opening := scene.instantiate()
-	opening.save_path = PATH
-	root.add_child(opening)
-	opening.get_node("Menu/Options/Buy").pressed.emit()
-	check(opening.world != null, "Buying Kiri must start the drive.")
-	await physics_frame
-	check(FileAccess.file_exists(PATH) and opening.save.debt == 600 and opening.save.balance == 0, "Purchase must save Kiri and the loan before driving.")
-	check(not opening.world.has_node("TaxiFares"), "Unregistered cars cannot take fares.")
-	if opening.get("clock") == null:
-		printerr("Career needs a visible clock.")
-		opening.free()
-		DirAccess.remove_absolute(PATH)
-		quit(1)
-		return
-	check(opening.clock.text == "17:00", "New careers start at 17:00.")
-	opening.set_process(false)
-	opening.advance_time(60.0)
-	check(opening.clock.text == "17:12", "One minute of play should advance 12 minutes.")
-	var snapshot := ConfigFile.new()
-	snapshot.load(PATH)
-	check(int(snapshot.get_value("career", "seconds", 0)) / 60 == 1032, "Free driving needs clock checkpoints.")
-	opening.advance_time(2045.0)
-	check(opening.clock.text == "00:01", "Clock must wrap at midnight.")
-	opening.advance_time(5.0)
-	opening.queue_free()
-	await process_frame
-	opening = scene.instantiate()
-	opening.save_path = PATH
-	root.add_child(opening)
-	opening.get_node("Menu/Options/Continue").pressed.emit()
-	check(opening.clock.text == "00:02", "Continue must include time since the last checkpoint.")
-	var world = opening.world
-	check(world.get_node("Car/Kiri86") != null and not world.has_node("TaxiFares"), "Continuing before registration must restore Kiri and the registration drive.")
-	var bay: Transform3D = world.registration_bay
-	world.advance_registration(bay.origin, 5.0, 1.0)
-	check(not world.has_node("TaxiFares"), "Passing registration at speed must not unlock fares.")
-	world.advance_registration(bay.origin, 0.0, 1.0)
-	var fares = world.get_node_or_null("TaxiFares")
-	check(fares != null and opening.save.registered, "Stopping in the registration bay must unlock paid jobs.")
-	world.advance_registration(bay.origin, 0.0, 1.0)
-	check(opening.save.debt == 600 and opening.save.balance == 0, "Revisiting registration must not change the loan or balance.")
-	var pay := InputEventKey.new()
-	pay.physical_keycode = KEY_P
-	pay.pressed = true
-	root.push_input(pay)
-	check(opening.save.debt == 600, "Repayment without earnings must not change the loan.")
-	var due: int = fares.trip.fare
-	complete(fares)
+	Start.clean(PATH)
+	var career = load("res://scenes/career/career.tscn").instantiate()
+	career.save_path = PATH
+	root.add_child(career)
+	career.start_drive()
+	check(career.intro != null and not career.hud.visible and not career.world.get_node("Car").visible, "A new career opens with the flight, not a car.")
+	career.intro.finish()
+	check(career.licence != null and career.licence.sign.disabled, "The licence needs a name.")
+	career.licence.submit()
+	check(career.profile.driver.is_empty(), "A blank licence must not be signed.")
+	career.licence.name_box.text = "  Asha Nair "
+	career.licence.refresh()
+	check(career.licence.initials.text == "AN", "The photo shows initials.")
+	career.licence.submit()
+	check(career.profile.driver == "Asha Nair" and career.showroom.visible and FileAccess.file_exists(PATH), "Signing must save and lead to the showroom.")
+	career.leave_showroom()
+	check(career.showroom.visible, "Nobody leaves the first visit without a car.")
+	# Dearer cars can be looked at and tested, not bought.
+	career.showroom.browse(4)
+	check(career.showroom.choice().id == "carter" and career.showroom.main.disabled, "The Carter must be out of reach at first.")
+	career.start_test(career.showroom.choice())
+	var car: RigidBody3D = career.world.get_node("Car")
+	check(not career.showroom.visible and career.hud.testing != "" and car.mass == Cars.LIST.carter.mass and career.profile.cars.is_empty(), "A test drive must use the chosen car and cost nothing.")
+	for i in 6:
+		await physics_frame
+	check(career.world.get_node("Places").in_yard(car.global_position), "Test drives start in the yard.")
+	for i in 40:
+		await physics_frame
+	check(car.grounded_wheels == 4 and car.fuel == INF, "The test car must stand ready.")
+	career.end_test()
+	check(career.showroom.visible and career.testing.is_empty(), "Ending the test leads back inside.")
+	career.showroom.browse(-4)
+	check(not career.showroom.main.disabled, "The Ace must be affordable.")
+	career.showroom.set_paint("blue")
+	career.showroom.act()
+	var me = career.profile
+	check(me.cars.size() == 1 and me.car().colour == "blue" and me.balance == 15000 and me.owes() > 450000, "The loan or the car is wrong.")
+	check(career.world.needs_registration and not career.world.has_node("TaxiFares") and not car.get_node("Plates").sign.visible, "A new car has no papers and no taxi sign.")
+	# Registration.
+	var bay: Transform3D = career.world.registration_bay
+	career.world.advance_registration(bay.origin, 5.0, 1.0)
+	check(not career.world.has_node("TaxiFares"), "Driving past the office must not register the car.")
+	career.world.advance_registration(bay.origin, 0.0, 1.0)
+	check(me.car().registered and career.world.has_node("TaxiFares") and car.get_node("Plates").sign.visible and "KL 04" in car.get_node("Plates").letters[0].text, "Registration must bring plates, a sign and work.")
+	# A paid ride reaches the profile.
+	var fares = career.world.get_node("TaxiFares")
+	fares.set_physics_process(false)
+	var before: int = me.balance
+	fares.accept_offer(0)
+	for delta: float in [0.75, 5.0]:
+		fares.advance(fares.trip.pickup_bay.origin, 0.0, delta)
 	fares.advance(fares.trip.dropoff_bay.origin, 0.0, 1.0)
-	due += fares.tip
-	check(due >= 60 and opening.save.balance == due, "A completed trip must be saved and paid only once.")
-	root.push_input(pay)
-	check(opening.save.debt == 600 - due and opening.save.balance == 0, "Repayment uses only available earnings.")
-	fares.switch_offer()
-	board(fares)
-	check(fares.trip.stage == 1, "Start another trip before simulating quit.")
-	opening.queue_free()
-	await process_frame
-	opening = scene.instantiate()
-	opening.save_path = PATH
-	root.add_child(opening)
-	opening.get_node("Menu/Options/Continue").pressed.emit()
-	fares = opening.world.get_node("TaxiFares")
-	check(fares.trip.stage == 0 and opening.save.balance == 0 and opening.save.debt == 600 - due, "Continuing abandons the unfinished fare and restores the loan and balance.")
-	var earned := 0
-	while earned <= 600 - due:
-		complete(fares)
-		earned += fares.trip.fare + fares.tip
-		fares.advance(fares.trip.dropoff_bay.origin, 0.0, 6.0)
-	var left := earned - (600 - due)
-	root.push_input(pay)
-	check(opening.save.debt == 0 and opening.save.balance == left, "Repayment must stop at the outstanding debt and leave earnings intact.")
-	opening.free()
-	snapshot.load(PATH)
-	snapshot.erase_section_key("career", "seconds")
-	snapshot.save(PATH)
-	var legacy := preload("res://scenes/career/career_save.gd").new(PATH)
-	check(legacy.restore() == OK and legacy.seconds == 61200.0 and legacy.registered and legacy.balance == left and legacy.debt == 0, "Legacy progress must survive clock migration.")
-	for bad in [-1.0, 86400.0, "noon"]:
-		snapshot.set_value("career", "seconds", bad)
-		snapshot.save(PATH)
-		check(legacy.restore() == ERR_FILE_CORRUPT, "Invalid clock accepted.")
-	DirAccess.remove_absolute(PATH)
+	check(me.rides == 1 and me.balance == before + fares.jobs[fares.offer].fare + fares.tip, "The fare must be paid once.")
+	fares.advance(fares.trip.dropoff_bay.origin, 0.0, 6.0)
+	check(me.rides == 1, "A fare must not be paid twice.")
+	# Petrol is used, runs out gently, and can be bought.
+	car.fuel = 0.0
+	career.set_down(career.world.get_node("Places").pumps[1])
+	for i in 60:
+		await physics_frame
+	check(career.hud.action.has("do") and "Fill up" in career.hud.action.text, "A pump must offer petrol.")
+	var purse: int = me.balance
+	check(career.hud.act() and car.fuel > 20.0 and me.balance < purse and me.today.fuel > 0, "Filling up must cost money.")
+	# The bank collects at six.
+	me.balance = 90000
+	me.seconds = 5.99 * 3600.0
+	var owed: int = me.owes()
+	career.advance_time(10.0)
+	check(career.report.visible and me.owes() == owed - me.loans[0].payment, "The morning report must follow the payment.")
+	# A second car, bought from the road.
+	me.score = 760
+	me.balance = 200000
+	career.set_down(career.world.get_node("Places").showroom_bay)
+	for i in 60:
+		await physics_frame
+	check("showroom" in career.hud.action.get("text", ""), "The bay must lead into the showroom.")
+	career.hud.act()
+	check(career.showroom.visible and career.showroom.selling, "The showroom must open.")
+	career.showroom.browse(1)
+	career.showroom.act()
+	check(me.cars.size() == 2 and me.active == 1 and me.car().id == "kiri" and career.world.needs_registration and not career.world.has_node("TaxiFares"), "A second car needs its own papers.")
+	var spot := car.position
+	career.free()
+	# Coming back.
+	career = load("res://scenes/career/career.tscn").instantiate()
+	career.save_path = PATH
+	root.add_child(career)
+	check(career.title.drive.text == "Continue" and career.title.garage.visible, "A saved career must offer Continue and the garage.")
+	career.open_garage_menu()
+	career.showroom.browse(-1)
+	check(career.showroom.choice().id == "ace" and not career.showroom.selling, "The garage lists the player's own cars.")
+	career.showroom.act()
+	me = career.profile
+	check(career.world != null and me.active == 0 and career.world.has_node("TaxiFares"), "Choosing a registered car must go straight to work.")
+	check(career.world.get_node("Car").position.distance_to(spot) < 8.0, "The drive must resume where it stopped.")
+	check(me.driver == "Asha Nair" and me.rides == 1, "The career must be remembered.")
+	career.free()
+	Start.clean(PATH)
 	if not failed:
-		print("Career check passed (purchase, registration gate, save and continue, payment once, abandoned fare, capped repayment).")
+		print("Career passed: licence, test drive, loan, registration, petrol, payday, a second car and coming back.")
 	quit(int(failed))
 
 
-func board(fares: Node) -> void:
-	fares.accept_offer()
-	fares.advance(fares.trip.pickup_bay.origin, 0.0, 0.75)
-	fares.advance(fares.trip.pickup_bay.origin, 0.0, 5.0)
-
-
-func complete(fares: Node) -> void:
-	board(fares)
-	fares.advance(fares.trip.dropoff_bay.origin, 0.0, 1.0)
-
-
-func check(condition: bool, message: String) -> void:
-	if not condition:
+func check(ok: bool, message: String) -> void:
+	if not ok:
 		failed = true
 		printerr(message)

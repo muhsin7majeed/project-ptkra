@@ -1,6 +1,6 @@
 extends RefCounted
 
-const NEAREST_LAMPS := 5
+const NEAREST_LAMPS := 12
 
 var streetlights: Array[SpotLight3D] = []
 var bulb: StandardMaterial3D
@@ -19,6 +19,7 @@ var cloud := 0.0
 var wet := 0.0
 var daylight := 1.0
 var lamps_on := false
+var fair := false # Holds off cloud and rain.
 var car: Node3D
 var flash := 0.0 # Lightning, 0 to 1. The storm sets it.
 
@@ -55,7 +56,9 @@ func _init(world: Node3D) -> void:
 	dry_roughness = lane.roughness
 	car = world.get_node("Car")
 	rain.setup(car)
+	rain.set_meta(&"foreign", true)
 	car.add_child(rain)
+	car.refitted.connect(rain.fit)
 	apply_time(17.0 * 3600.0)
 
 
@@ -64,6 +67,10 @@ func apply_time(seconds: float) -> void:
 	cloud = smoothstep(0.9, 2.4, phase) * (1.0 - smoothstep(4.2, 5.8, phase))
 	shower = smoothstep(2.6, 3.2, phase) * (1.0 - smoothstep(3.9, 4.4, phase))
 	wet = smoothstep(2.6, 3.4, phase) * (1.0 - smoothstep(4.4, 5.9, phase))
+	if fair:
+		cloud = 0.0
+		shower = 0.0
+		wet = 0.0
 	road.set_shader_parameter("wetness", wet)
 	lane.roughness = lerpf(dry_roughness, 0.36, wet)
 	lane.albedo_color = dry_color.lerp(dry_color.darkened(0.3), wet)
@@ -112,8 +119,8 @@ func apply_time(seconds: float) -> void:
 		surface.set_shader_parameter("sun_direction", direction)
 
 
-# The renderer lights each mesh with eight lamps at most, and the whole road is
-# one mesh. Only the closest streetlights shine, which leaves room for the
+# The renderer lights each mesh with eight lamps at most. Roads are split into
+# sections, but only the closest streetlights shine, which leaves room for the
 # headlights. Every lamp head still glows.
 func light_nearest(lit: bool) -> void:
 	var here := car.global_position

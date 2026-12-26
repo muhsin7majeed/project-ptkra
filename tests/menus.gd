@@ -1,6 +1,7 @@
 extends SceneTree
 
 const PATH := "user://ptkr-menus-check.cfg"
+const Start := preload("res://tests/support/start.gd")
 const OPTIONS := "user://ptkr-menus-settings.cfg"
 const Settings := preload("res://scenes/career/settings.gd")
 var failed := false
@@ -19,7 +20,7 @@ func run() -> void:
 	Settings.path = OPTIONS
 	var career := open()
 	var title: Control = career.title
-	check(title.visible and title.garage.text == "New career" and not title.drive.visible and title.garage.has_focus(), "A new player starts at the title.")
+	check(title.visible and title.drive.text == "Start" and title.drive.has_focus() and not title.garage.visible and not title.restart.visible, "A new player starts at the title.")
 	# Settings by gamepad and keyboard, remembered in their own file.
 	title.adjust.grab_focus()
 	button(JOY_BUTTON_A)
@@ -46,15 +47,8 @@ func run() -> void:
 	check(names > 45 and "OpenStreetMap" in shown and "Godot" in shown and not "](" in shown, "The credits page is incomplete: %d entries." % names)
 	button(JOY_BUTTON_B)
 	check(not title.credits.visible, "Gamepad must leave the credits.")
-	# To the garage and back, then into a career.
-	title.garage.grab_focus()
-	press(KEY_ENTER)
-	check(not title.visible and career.buy_button.has_focus(), "New career must lead to the garage.")
-	press(KEY_ESCAPE)
-	check(title.visible, "Escape must return to the title.")
-	career.show_garage()
-	press(KEY_ENTER)
-	check(career.world != null and not title.visible, "Buying must start the drive.")
+	career.free()
+	career = Start.career(self, PATH)
 	await process_frame
 	check(career.world.weather.sun.directional_shadow_max_distance < 50.0 and not career.world.get_node("Storm").flashes, "Settings must reach the world.")
 	# Settings from pause apply at once, and Escape closes one layer at a time.
@@ -67,21 +61,19 @@ func run() -> void:
 	press(KEY_ESCAPE)
 	check(not paused, "Escape must resume.")
 	career.register_car()
-	career.credit_fare(250)
+	career.profile.balance = 4321
 	career.free()
 	Settings.values = Settings.DEFAULTS.duplicate()
 	career = open()
 	check(Settings.values.quality == "high" and Settings.values.world == 0.0 and Settings.values.flashes == false, "Settings must survive a restart.")
 	check(career.title.drive.visible and career.title.drive.has_focus() and career.title.restart.visible, "A saved career must offer Continue.")
 	press(KEY_ENTER)
-	check(career.world != null and career.save.balance == 250, "Continue must go straight to the drive.")
+	check(career.world != null and career.profile.balance == 4321, "Continue must go straight to the drive.")
 	career.free()
 	# Starting again keeps the old career beside the new one.
 	career = open()
 	career.title.restart_requested.emit()
-	check(FileAccess.file_exists(PATH + ".old") and not FileAccess.file_exists(PATH) and not career.loaded and career.buy_button.visible, "A new career must set the old one aside.")
-	career.buy()
-	check(career.save.debt == 600 and career.save.balance == 0 and not career.save.registered, "A new career must start from nothing.")
+	check(FileAccess.file_exists(PATH + ".old") and career.profile.driver.is_empty() and career.intro != null, "A new career must set the old one aside and start with the intro.")
 	career.free()
 	# Damaged files never block the menus.
 	var broken := FileAccess.open(PATH, FileAccess.WRITE)
@@ -92,12 +84,11 @@ func run() -> void:
 	broken.close()
 	career = open()
 	check(Settings.values.quality == "high" and Settings.values.master == 1.0 and Settings.values.look == 3.0, "Bad settings must fall back to defaults.")
-	check(career.title.visible and not career.title.drive.visible and career.title.restart.visible, "A damaged career must still offer a new one.")
+	check(career.title.visible and not career.title.drive.visible and career.title.restart.visible and career.title.note.text != "", "A damaged career must be explained and offer a new one.")
 	career.title.restart_requested.emit()
-	career.buy()
-	check(career.world != null, "A new career must work after a damaged one.")
+	check(career.world != null and career.intro != null, "A new career must work after a damaged one.")
 	career.free()
-	for path in [PATH, OPTIONS, PATH + ".old"]:
+	for path in [PATH, OPTIONS, PATH + ".old", PATH + ".tmp"]:
 		DirAccess.remove_absolute(path)
 	if not failed:
 		print("Menus passed: title, settings, %d credits, pause, restart and damaged files." % names)

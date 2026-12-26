@@ -48,7 +48,7 @@ func run() -> void:
 			var from: Vector3 = layout.ring[i] + side * direction * 6.0
 			from.y = 11.5
 			var hit := space.intersect_ray(ray(from, from + side * direction * 3000.0, car))
-			check(not hit.is_empty() and hit.collider.name == &"Boundary", "Open boundary beside sample %d." % i)
+			check(not hit.is_empty() and (hit.collider.name == &"Boundary" or world.get_node("Places").is_ancestor_of(hit.collider)), "Open boundary beside sample %d." % i)
 	var spawn: Vector3 = world.get_node("Car").position
 	check(not layout.in_deep_water(Vector2(spawn.x, spawn.z)), "The start is under water.")
 	for shape: CollisionShape3D in world.get_node("FirstPickupDetail").find_children("*", "CollisionShape3D", true, false) + world.get_node("Kanakaalipalam").find_children("*", "CollisionShape3D", true, false):

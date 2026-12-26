@@ -1,5 +1,8 @@
 extends SceneTree
 
+# Passengers at the roadside, their moods, regulars' stories and the ride app.
+const People := preload("res://scenes/world/people.gd")
+const Profile := preload("res://scenes/career/profile.gd")
 var failed := false
 
 
@@ -7,70 +10,109 @@ func _initialize() -> void:
 	call_deferred("run")
 
 
-func check(ok: bool, message: String) -> void:
-	if not ok:
-		printerr(message)
-		failed = true
-
-
 func run() -> void:
 	var world := preload("res://scenes/world/north_alappuzha.tscn").instantiate()
 	world.get_node("Audio").free()
-	world.vehicle_scene = preload("res://scenes/vehicle/kiri86.tscn")
+	world.car_choice = {"id": "ace", "registered": true}
 	world.career_mode = true
+	world.profile = Profile.new("user://ptkr-jobs-never-saved.cfg")
 	root.add_child(world)
+	world.set_physics_process(false)
+	var car: RigidBody3D = world.get_node("Car")
+	car.freeze = true
 	await physics_frame
-	await physics_frame
-	var fares := world.get_node("TaxiFares")
+	var fares: Node3D = world.get_node("TaxiFares")
 	fares.set_physics_process(false)
+	var me: RefCounted = world.profile
+	me.driver = "Test"
 	var layout = world.layout
 	var space: PhysicsDirectSpaceState3D = world.get_world_3d().direct_space_state
-	var car: RigidBody3D = world.get_node("Car")
-	for i in fares.Stops.LIST.size():
-		var label: String = fares.Stops.LIST[i].name
+	for i: int in fares.bays.size():
 		var bay: Transform3D = fares.bays[i]
-		# Flat, drivable and open, with room for the passenger to stand.
-		for spot: Vector3 in [Vector3.ZERO, Vector3(0.7, 0, 2.2), Vector3(-0.7, 0, -2.2), Vector3(0.7, 0, -2.2), Vector3(-0.7, 0, 2.2)]:
-			var at: Vector3 = bay * spot
-			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP, at - Vector3.UP, 0xffffffff, [car.get_rid()])
-			var hit := space.intersect_ray(ray)
-			check(not hit.is_empty() and hit.collider.get_parent().has_meta(&"grip") and absf(hit.position.y - bay.origin.y) < 0.15, "%s has no road at its bay (%s)." % [label, hit.collider.get_parent().name if hit else "nothing"])
-		var stand: Vector3 = bay * Vector3(-2.55, 0.9, -1.1)
-		var probe := PhysicsShapeQueryParameters3D.new()
-		var person := CapsuleShape3D.new()
-		person.radius = 0.25
-		person.height = 1.3
-		probe.shape = person
-		probe.transform.origin = stand
-		check(space.intersect_shape(probe).is_empty(), "%s has something where the passenger stands." % label)
-		check(not layout.is_wet(Vector2(stand.x, stand.z)), "%s has a passenger in the water." % label)
-		var path: PackedVector2Array = world.road_map().path(Vector2(layout.ring[40].x, layout.ring[40].z), fares.flat(bay.origin))
-		check(path.size() > 3 and path[-1].distance_to(fares.flat(bay.origin)) < 12.0, "The map can't lead to %s." % label)
-	# The list stays full and fair whatever the player does with it.
-	var total := 0.0
-	var paid := 0
+		for x: float in [-0.6, 0.6]:
+			for z: float in [-1.9, 1.9]:
+				var spot := bay * Vector3(x, 0, z)
+				check(not space.intersect_ray(PhysicsRayQueryParameters3D.create(spot + Vector3.UP, spot + Vector3.DOWN * 0.6)).is_empty(), "No ground at stop %d." % i)
+				check(not layout.on_site(spot, 0.0), "Stop %d is on a landmark's plot." % i)
+	# Nothing on the card until the taxi is close to somebody.
+	car.position = layout.ring[1650] + Vector3.UP
+	fares.fill()
+	fares.look_around()
+	check(fares.jobs.filter(func(job: Dictionary) -> bool: return job.kind == "street").size() == fares.WAITING, "People should wait at the stops.")
+	for job: Dictionary in fares.jobs:
+		check(job.from != job.to and job.fare >= 150 and job.fare < 800, "Unfair request: %s for %d." % [job.metres, job.fare])
+	if not fares.jobs.any(func(job: Dictionary) -> bool: return fares.gap_to(job) < fares.SEEN):
+		check(not fares.waiting_for_answer(), "A card must not show with nobody near.")
 	var seen := {}
-	for round in 60:
-		check(fares.jobs.size() == 4 and fares.waiting_for_answer(), "The request list ran short.")
-		for job: Dictionary in fares.jobs:
-			check(job.from != job.to, "A trip to the same place.")
-			seen[job.from] = true
-			seen[job.to] = true
-			if round > 0:
-				check(job.metres >= 300.0 and job.metres <= 3300.0 and job.fare >= 60 and job.fare <= 270, "Unfair request: %d m for %d." % [job.metres, job.fare])
-		fares.accept_offer(round % 4)
-		total += fares.jobs[fares.offer].metres
-		paid += fares.trip.fare
-		for delta: float in [0.75, 5.0]:
-			fares.advance(fares.trip.pickup_bay.origin, 0.0, delta)
-		check(fares.trip.stage == 1, "The passenger must board.")
-		if round % 2 == 1:
-			world.get_node("Crash").total += 1
-		var before: int = fares.balance
-		fares.advance(fares.trip.dropoff_bay.origin, 0.0, 1.0)
-		check(fares.balance == before + fares.trip.fare + fares.tip and (fares.tip > 0) == (round % 2 == 0), "Only a ride without knocks earns a tip.")
-		fares.advance(fares.trip.dropoff_bay.origin, 0.0, 6.0)
-	check(seen.size() >= 15, "Only %d stops are ever used." % seen.size())
+	for round in 40:
+		var job: Dictionary = fares.jobs[round % fares.jobs.size()]
+		var bay: Transform3D = fares.bays[job.from]
+		car.position = bay.origin + bay.basis.z * 30.0
+		fares.look_around()
+		check(fares.waiting_for_answer() and fares.jobs[fares.offer] == job and job.trip != null and job.trip.visible, "Someone close by must be standing there and offer a ride.")
+		seen[job.mood] = true
+		# Pulling up counts as yes.
+		car.position = bay.origin
+		fares.advance(bay.origin, 0.0, 0.3)
+		check(fares.accepted, "Stopping beside a passenger must accept the ride.")
+		ride(fares, 0.0 if round % 2 == 0 else 200.0)
+		var ending: Dictionary = fares.jobs[fares.offer]
+		if round % 2 == 0:
+			check(fares.stars >= 4.7 and fares.tip > 0, "A quick clean ride deserves five stars: %.1f for a %s rider." % [fares.stars, ending.mood])
+		elif ending.mood == "hurry":
+			check(fares.stars < 4.0 and fares.tip == 0, "A late ride should annoy someone in a hurry: %.1f." % fares.stars)
+		me.finish_ride(ending.fare, fares.tip, 4.9, 1.0)
+		fares.advance(fares.bays[ending.to].origin, 0.0, 6.0)
+		check(not fares.accepted, "The next search must begin by itself.")
+	check(seen.size() == 4, "Only %d kinds of passenger in 40 rides." % seen.size())
+	# Knocks cost stars.
+	car.position = fares.bays[fares.jobs[0].from].origin
+	fares.look_around()
+	fares.accept_offer(0)
+	fares.jobs[0].mood = "easy"
+	var trip = fares.trip
+	for delta: float in [0.75, 5.0]:
+		fares.advance(trip.pickup_bay.origin, 0.0, delta)
+	world.get_node("Crash").total += 2
+	fares.advance(trip.dropoff_bay.origin, 0.0, 1.0)
+	check(fares.stars < 3.6 and fares.tip == 0, "Two knocks should cost the tip: %.1f stars." % fares.stars)
+	fares.advance(trip.dropoff_bay.origin, 0.0, 6.0)
+	# Regulars ring, and each story runs to its end.
+	me.people.clear()
+	me.rides = 60
+	var told := 0
+	for turn in 200:
+		world.weather.apply_time((1.0 if turn % 2 else 12.0) * 3600.0)
+		car.position = layout.ring[1650] + Vector3.UP
+		fares.call_from_regular()
+		fares.look_around()
+		var called: Array = fares.jobs.filter(func(job: Dictionary) -> bool: return job.kind == "call")
+		if called.is_empty():
+			continue
+		check(fares.waiting_for_answer(), "A call must show its card anywhere.")
+		fares.accept_offer(fares.jobs.find(called[0]))
+		ride(fares, 0.0)
+		told += 1
+		fares.advance(fares.bays[called[0].to].origin, 0.0, 6.0)
+	var steps := 0
+	for person in People.REGULARS:
+		steps += person.story.size()
+		check(me.people.get(person.id, 0) == person.story.size(), "%s's story stopped at %d." % [person.name, me.people.get(person.id, 0)])
+	check(told == steps, "%d story rides, expected %d." % [told, steps])
+	# Calls ring off by themselves.
+	me.people.clear()
+	fares.call_from_regular()
+	var ringing: int = fares.jobs.size()
+	fares.until_call = 999.0
+	fares.until_app = 999.0
+	fares.advance(car.position, 5.0, fares.RING_SECONDS + 1.0)
+	check(fares.jobs.size() == ringing - 1, "An unanswered call must end.")
+	# The app needs a good name first.
+	me.rating = 3.0
+	check(not fares.has_app(), "The app must wait for a good rating.")
+	me.rating = 4.8
+	fares.call_from_app()
+	check(fares.has_app() and fares.jobs.any(func(job: Dictionary) -> bool: return job.kind == "app"), "The app should bring a ride.")
 	world.weather.apply_time(1.0 * 3600.0)
 	var night: int = fares.price(2000.0)
 	world.weather.apply_time(12.0 * 3600.0)
@@ -78,6 +120,20 @@ func run() -> void:
 	var stops: int = fares.bays.size()
 	world.free()
 	if not failed:
-		print("Jobs passed: %d stops, full request list, tips and night pay. Average trip %.1f km for ₹%d." % [stops, total / 60000.0, paid / 60])
+		print("Jobs passed: %d stops, four moods, %d story rides, calls and the app." % [stops, told])
 	quit(int(failed))
 
+
+func ride(fares: Node3D, late: float) -> void:
+	for delta: float in [0.75, 5.0]:
+		fares.advance(fares.trip.pickup_bay.origin, 0.0, delta)
+	check(fares.trip.stage == 1, "The passenger must board.")
+	fares.ride.seconds = fares.jobs[fares.offer].metres / 12.0 + late
+	fares.advance(fares.trip.dropoff_bay.origin, 0.0, 1.0)
+	check(fares.trip.stage == 2, "The ride must end at the drop-off.")
+
+
+func check(ok: bool, message: String) -> void:
+	if not ok:
+		failed = true
+		printerr(message)

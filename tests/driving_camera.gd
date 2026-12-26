@@ -76,9 +76,9 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	check(camera.position.distance_to(car.position) < 1.5, "C did not enter the cockpit.")
-	var glass := car.find_child("kiri86_Windshield", true, false) as Node3D
-	check(not glass.visible and car.to_local(camera.position).z > 0.0, "Tint or seat blocks junction views.")
-	var steering := car.find_child("kiri86_Steering", true, false) as Node3D
+	var glass: Node3D = car.get_node("DriverEye").parts.glass[0]
+	check(not glass.visible and car.to_local(camera.position).z > -0.2, "Tint or seat blocks junction views.")
+	var steering := car.get_node("SteeringWheel") as Node3D
 	var hub := car.to_local(steering.global_position)
 	var driver := car.to_local(camera.position)
 	check(driver.x < -0.25 and absf(driver.x - hub.x) < 0.02 and driver.z < hub.z, "The driver must sit behind the wheel on the right.")

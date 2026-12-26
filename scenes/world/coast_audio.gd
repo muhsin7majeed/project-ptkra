@@ -7,8 +7,10 @@ extends Node
 
 
 func _ready() -> void:
-	if car.engine_sound:
-		engine.stream = car.engine_sound
+	var usual := engine.stream
+	tune(usual)
+	if car.has_signal(&"refitted"):
+		car.refitted.connect(tune.bind(usual))
 	if AudioServer.get_bus_index(&"Vehicles") >= 0:
 		engine.bus = &"Vehicles"
 		if surf:
@@ -21,6 +23,13 @@ func _ready() -> void:
 			continue
 		(player.stream as AudioStreamOggVorbis).loop = true
 		player.play()
+
+
+func tune(usual: AudioStream) -> void:
+	engine.stream = car.engine_sound if car.engine_sound else usual
+	(engine.stream as AudioStreamOggVorbis).loop = true
+	if DisplayServer.get_name() != "headless" and is_node_ready():
+		engine.play()
 
 
 func _exit_tree() -> void:

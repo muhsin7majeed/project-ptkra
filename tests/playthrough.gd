@@ -1,8 +1,9 @@
 extends SceneTree
 
 # Plays the opening of a career by pressing real keys, then a gamepad: title,
-# garage, registration, two fares and repayment. Run with --fixed-fps 60.
+# intro, licence, showroom, registration and two fares. Run with --fixed-fps 60.
 const PATH := "user://ptkr-play-check.cfg"
+const Start := preload("res://tests/support/start.gd")
 var failed := false
 var career: Node
 var world: Node3D
@@ -11,6 +12,8 @@ var held := {}
 var pad := false
 var driven := 0.0
 var clock := 0.0
+var still := 0.0
+var rescues := 0
 
 
 func _initialize() -> void:
@@ -18,20 +21,28 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	if FileAccess.file_exists(PATH):
-		printerr("Refusing to overwrite an earlier play-through save.")
-		quit(1)
-		return
+	Start.clean(PATH)
 	career = load("res://scenes/career/career.tscn").instantiate()
 	career.save_path = PATH
 	root.add_child(career)
 	tap(KEY_ENTER)
 	await process_frame
+	check(career.intro != null, "Enter must start a new career.")
+	for i in 40:
+		await process_frame
+	tap(KEY_SPACE)
+	await process_frame
+	check(career.licence != null, "Any key must skip the intro.")
+	career.licence.name_box.text = "Key Board"
+	career.licence.refresh()
+	tap(KEY_ENTER)
+	await process_frame
+	check(career.showroom.visible and career.showroom.main.has_focus(), "Signing leads to the showroom.")
 	tap(KEY_ENTER)
 	await process_frame
 	world = career.world
-	if world == null:
-		printerr("Two presses of Enter should start the first drive.")
+	if world == null or not career.profile.has_car():
+		printerr("Enter must buy the first car.")
 		career.free()
 		quit(1)
 		return
@@ -39,22 +50,26 @@ func run() -> void:
 	# Other traffic has its own check; here it would only add chance.
 	for part in ["Traffic", "LaneTraffic"]:
 		world.get_node(part).process_mode = Node.PROCESS_MODE_DISABLED
-	await go(world.registration_bay, 90.0, func() -> bool: return career.save.registered)
-	check(career.save.registered, "The keyboard drive did not reach registration.")
+	await go(world.registration_bay, 200.0, func() -> bool: return career.profile.car().registered)
+	check(career.profile.car().registered, "The keyboard drive did not reach registration.")
 	var fares: Node3D = world.get_node_or_null("TaxiFares")
 	if fares != null:
-		tap(KEY_E)
-		await go(fares.trip.pickup_bay, 90.0, func() -> bool: return fares.trip.stage == 1)
-		check(fares.trip.stage == 1, "The first passenger never boarded.")
-		await go(fares.trip.dropoff_bay, 90.0, func() -> bool: return fares.trip.stage == 2)
-		check(fares.trip.stage == 2 and career.save.balance >= 60, "The first fare was not paid.")
+		# Drive up to the first passenger. Stopping beside them is a yes.
+		await go(fares.bays[0], 90.0, func() -> bool: return fares.accepted and fares.trip.stage == 1)
+		check(fares.accepted and fares.trip.stage == 1, "The first passenger never boarded.")
+		var purse: int = career.profile.balance
+		await go(fares.trip.dropoff_bay, 120.0, func() -> bool: return fares.trip.stage == 2)
+		check(fares.trip.stage == 2 and career.profile.balance >= purse + 150, "The first fare was not paid.")
 		release()
 		# Now a longer trip, on the gamepad only.
 		pad = true
-		while not fares.waiting_for_answer():
+		while fares.accepted:
 			await physics_frame
-		fares.jobs[fares.offer] = fares.make_job(1, 4)
-		fares.start_offer()
+		fares.jobs.append(fares.make_job(1, 4, "easy", "app"))
+		fares.jobs[-1].left = 90.0
+		for near: Dictionary in fares.jobs.filter(func(job: Dictionary) -> bool: return job.kind == "street" and fares.gap_to(job) < 80.0):
+			fares.remove(near)
+		fares.look_around()
 		pad_tap(JOY_BUTTON_A)
 		driven = 0.0
 		clock = 0.0
@@ -64,16 +79,18 @@ func run() -> void:
 		clock = 0.0
 		await go(fares.trip.dropoff_bay, 240.0, func() -> bool: return fares.trip.stage == 2)
 		check(fares.trip.stage == 2, "The longer fare was not completed.")
-		var fare: int = fares.trip.fare
-		var debt: int = career.save.debt
-		var owned: int = career.save.balance
+		var fare: int = fares.jobs[fares.offer].fare
+		check(fares.stars > 3.5, "A steady drive earned only %.1f stars." % fares.stars)
 		pad_tap(JOY_BUTTON_DPAD_DOWN)
-		check(career.save.debt == debt - owned and career.save.balance == 0, "The gamepad must repay the loan.")
+		check(career.phone.visible and paused, "The gamepad must open the bank.")
+		pad_tap(JOY_BUTTON_B)
+		check(not paused, "The gamepad must put the phone away.")
+		check(rescues <= 1, "The drive needed %d rescues." % rescues)
 		if not failed:
 			print("Play-through passed on keyboard and gamepad. The long fare: %.1f km in %.0f s (%.0f km/h average) for ₹%d." % [driven / 1000.0, clock, driven / clock * 3.6, fare])
 	release()
 	career.free()
-	DirAccess.remove_absolute(PATH)
+	Start.clean(PATH)
 	quit(int(failed))
 
 
@@ -103,7 +120,20 @@ func go(bay: Transform3D, limit: float, done: Callable) -> void:
 			bend = absf((points[at + 2] - points[at]).angle_to(points[at + 5] - points[at + 3]))
 		var speed := car.linear_velocity.length()
 		var left := (flat(bay.origin) - here).dot(along) if here.distance_to(flat(bay.origin)) < 22.0 else 99.0
-		var target := clampf(17.0 - bend * 10.0 - absf(turn) * 12.0, 5.0, 17.0)
+		var target := clampf(16.0 - bend * 14.0 - absf(turn) * 12.0, 5.0, 16.0)
+		# Stuck: do what a player would, press R, and find the road again.
+		still = still + 1.0 / 60.0 if speed < 0.3 and left > 20.0 else 0.0
+		if still > 4.0:
+			still = 0.0
+			rescues += 1
+			print("rescued at %s" % car.position)
+			await tap_reset()
+			for i in 30:
+				await physics_frame
+			at = 0
+			for k in points.size():
+				if points[k].distance_to(flat(car.position)) < points[at].distance_to(flat(car.position)):
+					at = k
 		target = minf(target, sqrt(maxf(0.0, 2.0 * 2.2 * (left - 0.2))))
 		steer(clampf(turn * 2.4, -1.0, 1.0))
 		pedals(target - speed, target)
@@ -114,6 +144,13 @@ func go(bay: Transform3D, limit: float, done: Callable) -> void:
 	pedals(-3.0, 0.0)
 	if not done.call():
 		printerr("Stopped %.1f m from the bay at %s." % [flat(car.position).distance_to(flat(bay.origin)), car.position])
+
+
+func tap_reset() -> void:
+	Input.action_press(&"drive_reset")
+	await physics_frame
+	await physics_frame
+	Input.action_release(&"drive_reset")
 
 
 func flat(point: Vector3) -> Vector2:

@@ -18,6 +18,8 @@ var settings := Page.new()
 var credits := preload("res://scenes/career/credits_screen.gd").new()
 var sure := ConfirmationDialog.new()
 var last: Button
+var broken := false # The save can't be read.
+var note: Label = Hud.label(15, Hud.GOLD)
 
 
 func _ready() -> void:
@@ -63,12 +65,14 @@ func _ready() -> void:
 	Page.button(column, thanks, "Credits", open_page.bind(credits, thanks))
 	Page.button(column, leave, "Quit", func() -> void: get_tree().quit())
 	leave.visible = not OS.has_feature("mobile")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(note)
 	var map: Label = Hud.label(13, Color(1, 1, 1, 0.75))
 	map.text = "Map data © OpenStreetMap contributors"
 	add_child(map)
 	map.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 14)
 	sure.title = "New career"
-	sure.dialog_text = "Start again with a new loan?\nYour current career is set aside as career.cfg.old."
+	sure.dialog_text = "Start again from the licence office?\nYour current career is set aside as career.cfg.old."
 	sure.ok_button_text = "Start again"
 	sure.confirmed.connect(restart_requested.emit)
 	add_child(sure)
@@ -82,9 +86,14 @@ func open_page(page: Control, from: Button) -> void:
 	page.open()
 
 
-func greet(has_career: bool, readable: bool) -> void:
-	drive.visible = has_career and readable
-	garage.text = "Garage" if has_career else "New career"
-	restart.visible = has_career
+func greet(started: bool, has_car: bool) -> void:
+	drive.visible = not broken
+	drive.text = "Continue" if started else "Start"
+	garage.visible = has_car
+	restart.visible = started
 	show()
-	(drive if drive.visible else garage).grab_focus()
+	(drive if drive.visible else restart).grab_focus()
+
+
+func say(text: String) -> void:
+	note.text = text

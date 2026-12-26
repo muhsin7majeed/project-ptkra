@@ -18,17 +18,12 @@ var box := Vector3(34, 15, 34)
 func setup(owner_car: RigidBody3D) -> void:
 	name = "Rain"
 	car = owner_car
-	beam = car.find_child("LeftBeam", true, false) as SpotLight3D
 	top_level = true
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	drops.shader = preload("res://scenes/world/rain_drops.gdshader")
 	splashes.shader = preload("res://scenes/world/rain_splashes.gdshader")
 	drops.set_shader_parameter("box", box)
-	var half := Vector3(0.9, 1.35, 2.2)
-	var shape := car.get_node_or_null("ChassisCollision") as CollisionShape3D
-	if shape and shape.shape is BoxShape3D:
-		half = Vector3(shape.shape.size.x * 0.5 + 0.05, 1.42, shape.shape.size.z * 0.5)
-	drops.set_shader_parameter("car_size", half)
+	fit()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
 	var spots: Array[Transform3D] = []
@@ -38,6 +33,16 @@ func setup(owner_car: RigidBody3D) -> void:
 	spots.resize(SPLASHES)
 	scatter("Splashes", splashes, spots)
 	hide()
+
+
+# Keeps drops out of the cabin and finds the headlights, for each car.
+func fit() -> void:
+	beam = car.find_child("LeftBeam", true, false) as SpotLight3D
+	var half := Vector3(0.9, 1.35, 2.2)
+	var shape := car.get_node_or_null("ChassisCollision") as CollisionShape3D
+	if shape and shape.shape is BoxShape3D:
+		half = Vector3(shape.shape.size.x * 0.5 + 0.05, 1.42, shape.shape.size.z * 0.5)
+	drops.set_shader_parameter("car_size", half)
 
 
 func scatter(label: String, look: ShaderMaterial, spots: Array[Transform3D]) -> void:

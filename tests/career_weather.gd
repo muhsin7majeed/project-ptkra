@@ -17,7 +17,7 @@ func run() -> void:
 	var district := preload("res://scenes/world/north_alappuzha.tscn")
 	var world := district.instantiate()
 	world.career_mode = true
-	world.vehicle_scene = preload("res://scenes/vehicle/kiri86.tscn")
+	world.car_choice = {"id": "kiri86", "registered": true}
 	world.get_node("Audio").free()
 	root.add_child(world)
 	var sun := world.get_node("Sun") as DirectionalLight3D
@@ -74,8 +74,10 @@ func run() -> void:
 		world.get_node("Car").global_position = pole.position
 		weather.apply_time(20.5 * 3600.0)
 		check(pole.get_node("Light").visible, "Night fare needs street lighting.")
-		var shining: int = weather.streetlights.filter(func(light: SpotLight3D) -> bool: return light.visible).size()
-		check(shining <= 6, "Too many streetlights at once leave none for the headlights.")
+		# Each road section takes eight lamps at most, and the car brings two.
+		var section := Rect2(Vector2(floorf(pole.position.x / world.SECTION), floorf(pole.position.z / world.SECTION)) * world.SECTION, Vector2.ONE * world.SECTION).grow(17.0)
+		var shining: int = weather.streetlights.filter(func(light: SpotLight3D) -> bool: return light.visible and section.has_point(Vector2(light.global_position.x, light.global_position.z))).size()
+		check(shining <= 6, "%d streetlights on one section leave none for the headlights." % shining)
 	weather.apply_time(7.0 * 3600.0)
 	for pole in lamps.get_children():
 		check(not pole.get_node("Light").visible, "Streetlights must switch off after sunrise.")

@@ -10,7 +10,7 @@ func _initialize() -> void:
 func run() -> void:
 	var world := preload("res://scenes/world/north_alappuzha.tscn").instantiate()
 	world.get_node("Audio").free()
-	world.vehicle_scene = preload("res://scenes/vehicle/kiri86.tscn")
+	world.car_choice = {"id": "kiri86", "registered": true}
 	world.career_mode = true
 	root.add_child(world)
 	world.get_node("TaxiFares").set_physics_process(false)

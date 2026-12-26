@@ -10,7 +10,7 @@ func _initialize() -> void:
 func run() -> void:
 	var world := preload("res://scenes/world/north_alappuzha.tscn").instantiate()
 	world.get_node("Audio").free()
-	world.vehicle_scene = preload("res://scenes/vehicle/kiri86.tscn")
+	world.car_choice = {"id": "kiri86", "registered": true}
 	world.career_mode = true
 	root.add_child(world)
 	world.get_node("TaxiFares").set_physics_process(false)
@@ -29,6 +29,8 @@ func run() -> void:
 		var at := Vector3(hole.x, 0, hole.z)
 		var i: int = layout.nearest_index(at)
 		var on_ring: bool = Vector2(at.x - layout.ring[i].x, at.z - layout.ring[i].z).length() < layout.widths[i]
+		if world.get_node("Places").in_yard(at):
+			continue
 		check(layout.lane_gap(at) < layout.LANE_HALF_WIDTH or on_ring and i < layout.junctions[2], "A pothole is off the road or on NH66 at %s." % at)
 	var target: Vector4 = holes.keys().filter(func(hole: Vector4) -> bool: return layout.lane_gap(Vector3(hole.x, 0, hole.z)) > 12.0 and hole.w > 0.45)[0]
 	var i: int = layout.nearest_index(Vector3(target.x, 0, target.z))

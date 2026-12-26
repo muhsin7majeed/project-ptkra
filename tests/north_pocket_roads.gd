@@ -29,7 +29,7 @@ func run() -> void:
 	for i in 8:
 		var offset := Vector3(5.0, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 8.0)
 		check(ground_at(world, spur[-1] + offset) == &"GravelSpur", "The spur needs room to turn on gravel.")
-	var drop: Transform3D = world.get_node("TaxiFares").trip.dropoff_bay
+	var drop: Transform3D = world.pocket_dropoff_bay()
 	for x: float in [-0.8, 0.8]:
 		for z: float in [-2.0, 2.0]:
 			check(ground_at(world, drop * Vector3(x, 0.0, z)) == &"CoastalPocketRoad", "The career drop-off must park on the side road.")

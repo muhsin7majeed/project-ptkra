@@ -1,9 +1,6 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scenes/career/career.gd" id="1"]
-
-[sub_resource type="StyleBoxFlat" id="Panel"]
-bg_color = Color(0.077, 0.112, 0.112, 1)
 
 [node name="Career" type="Control"]
 layout_mode = 3
@@ -12,52 +9,3 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("1")
-
-[node name="Menu" type="Panel" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-theme_override_styles/panel = SubResource("Panel")
-
-[node name="Options" type="VBoxContainer" parent="Menu"]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.6
-anchor_top = 0.5
-anchor_right = 0.96
-anchor_bottom = 0.5
-grow_vertical = 2
-theme_override_constants/separation = 12
-
-[node name="Title" type="Label" parent="Menu/Options"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.85, 0.62, 1)
-theme_override_font_sizes/font_size = 22
-text = "PTKR  Garage"
-
-[node name="Message" type="Label" parent="Menu/Options"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-text = "Buy a used automatic and drive to registration.
-Repay when you want. No interest or deadlines."
-autowrap_mode = 2
-
-[node name="Buy" type="Button" parent="Menu/Options"]
-custom_minimum_size = Vector2(0, 51)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Buy Kiri ’86"
-
-[node name="Continue" type="Button" parent="Menu/Options"]
-custom_minimum_size = Vector2(0, 51)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Continue"
-
-[node name="Credits" type="Label" parent="Menu/Options"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.79, 0.75, 1)
-theme_override_font_sizes/font_size = 14
-text = "Kiri ’86: Daniel Zhabotinsky. Myna, Heron and Gaur: Comrade1280. CC BY 4.0. Everyone else is on the Credits page."
-autowrap_mode = 2

@@ -109,7 +109,10 @@ func fill() -> void:
 	approach = PackedVector2Array()
 	trip_line = PackedVector2Array()
 	cancel.visible = fares != null and fares.accepted and fares.trip.stage != 2
-	if fares == null:
+	if fares == null and not world.needs_registration:
+		title.text = "Map"
+		hint.text = ""
+	elif fares == null:
 		title.text = "Register your taxi"
 		hint.text = "Drive to the marked bay to register. Passengers will ask for rides after that."
 		approach = way(car_spot(), world.registration_bay.origin)
@@ -119,10 +122,15 @@ func fill() -> void:
 		hint.text = "%s  →  %s\n%s" % [Stops.LIST[job.from].name, Stops.LIST[job.to].name, Hud.distance(job.metres)]
 		show_job(fares.offer)
 	else:
-		title.text = "Passenger requests"
-		hint.text = "Pick any request. Night and rain pay more, and a ride without a knock earns a tip."
+		title.text = "Looking for work"
+		hint.text = "People wait at the named stops. Drive past and their request appears. Night and rain pay more."
+		if not fares.has_app():
+			hint.text += "\nThe Vazhi ride app opens after %d rides with a rating of %.1f." % [fares.APP_RIDES, fares.APP_RATING]
 		for i: int in fares.jobs.size():
 			var job: Dictionary = fares.jobs[i]
+			# Only what the driver could know: calls, and people already in sight.
+			if job.kind == "street" and fares.gap_to(job) > fares.SHOWN:
+				continue
 			var row := Button.new()
 			row.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			row.custom_minimum_size.y = 84.0
@@ -139,7 +147,7 @@ func fill() -> void:
 	if rows.is_empty():
 		close.grab_focus()
 	else:
-		rows[mini(fares.offer, rows.size() - 1)].grab_focus()
+		rows[0].grab_focus()
 	chart.queue_redraw()
 
 
@@ -234,7 +242,12 @@ func draw_chart() -> void:
 		var label: String = Stops.LIST[i].name
 		var beside := label in BESIDE
 		write(font, spot + (Vector2(-14, 24) if beside else Vector2(0, 27.0 if label in BELOW else -14.0)), label, color, 17 if busy.has(i) else 13, not beside)
-	if fares == null:
+	for mark: Array in world.get_node("Places").marks():
+		var at := place * Vector2(mark[0].x, mark[0].z)
+		chart.draw_rect(Rect2(at - Vector2(9, 9), Vector2(18, 18)), Color("1c2628"))
+		chart.draw_rect(Rect2(at - Vector2(7, 7), Vector2(14, 14)), mark[2])
+		write(font, at + Vector2(0, 5), mark[1], Color.WHITE, 12, true)
+	if fares == null and world.needs_registration:
 		var bay: Vector3 = world.registration_bay.origin
 		chart.draw_circle(place * Vector2(bay.x, bay.z), 9.0, PICKUP, true, -1.0, true)
 	var pose: Transform3D = world.get_node("Car").global_transform

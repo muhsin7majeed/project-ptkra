@@ -33,6 +33,8 @@ func _ready() -> void:
 	var sphere := SphereShape3D.new()
 	sphere.radius = 0.25
 	sweep.shape = sphere
+	if car.has_signal(&"refitted"):
+		car.refitted.connect(reseat)
 	sweep.exclude = [car.get_rid()]
 	sweep.collision_mask = 1 # Trees and poles would make it jump.
 
@@ -52,6 +54,15 @@ func _input(event: InputEvent) -> void:
 			end_look()
 	elif event is InputEventMouseMotion and looking:
 		look_by(event.screen_relative)
+
+
+# After a change of car: find the new seat and go back outside.
+func reseat() -> void:
+	seat = car.get_node_or_null("DriverEye")
+	if cockpit:
+		cockpit = false
+		fov = chase_fov
+	last_position = Vector3.INF
 
 
 func look_by(motion: Vector2) -> void:

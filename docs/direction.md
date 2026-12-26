@@ -20,7 +20,7 @@ A peaceful, good-looking tropical place that is a pleasure to drive around. The 
 - **Mixed look.** Softer, flatter colours on plants and land; fairly detailed cars.
 - **Crashes stay light.** Sound, sparks and camera shake, with no damage or repair costs. Vary the mix so no two hits feel the same.
 - **Keep the map scale.** Leave out real lanes that don't fit at 0.365.
-- **Taxi look is open again.** On 2026-12-26 the owner asked about yellow paint, a roof sign and Indian plates. Not built yet; see stage A of the [roadmap](roadmap.md#a-make-it-a-taxi).
+- **Taxi look is open again.** On 2026-12-26 the owner asked about yellow paint, a roof sign and Indian plates. Planned in milestone 3 of the [roadmap](roadmap.md#milestones).
 - **The loop is the playable area for now.** Main roads continue past road blocks, and the map will grow outward along them.
 
 ## What the real place looks like
@@ -70,7 +70,7 @@ From the owner's first play-through, all done on 2026-12-26:
 **Still open**
 - Motorbikes and scooters with riders. None of the models found so far is good enough. Parked scooters are in.
 - More kinds of people. One sourced man rides as the passenger. No woman was found that suits the style.
-- Items from the 2026-12-26 review: see stages A to C of the [roadmap](roadmap.md#development-order).
+- Items from the 2026-12-26 review: see the [roadmap](roadmap.md#milestones).
 - Power poles and the shared dashboard of the three new cars are still built in code, and so is the tea shop by the first pickup.
 - A game icon.
 - Compare each area with aerial and street images again.

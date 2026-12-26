@@ -1,10 +1,11 @@
 extends Node3D
 
 @export var vehicle_scene := preload("res://scenes/vehicle/quickstep.tscn")
+@export var car_id := "" # A car from cars.gd instead.
 
 
 func _enter_tree() -> void:
-	var car := vehicle_scene.instantiate() as RigidBody3D
+	var car := vehicle_scene.instantiate() as RigidBody3D if car_id.is_empty() else preload("res://scenes/vehicle/car_builder.gd").build({"id": car_id, "registered": true})
 	car.name = "Car"
 	car.position.y = 0.06
 	add_child(car)

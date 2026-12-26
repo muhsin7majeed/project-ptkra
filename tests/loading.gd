@@ -16,7 +16,9 @@ func run() -> void:
 	career.save_path = PATH
 	career.staged = true
 	root.add_child(career)
-	career.buy()
+	career.profile.driver = "Test"
+	career.profile.buy("ace", 0, "yellow", 60000, preload("res://scenes/career/bank.gd").offers(520000, 60000, 600)[1], RandomNumberGenerator.new())
+	career.start_drive()
 	check(career.loading != null, "Driving off must show the loading screen.")
 	var frames := 0
 	var last := 0.0
@@ -43,10 +45,11 @@ func run() -> void:
 	career.hud.pause.toggle()
 	career.hud.pause.garage_requested.emit()
 	await process_frame
-	career.start_drive()
+	career.showroom.act()
 	while career.loading != null and frames < 1200:
 		await process_frame
 		frames += 1
+	await process_frame
 	check(career.world != null and career.hud != null and career.loading == null, "A second drive must load too.")
 	career.free()
 	DirAccess.remove_absolute(PATH)

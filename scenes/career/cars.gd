@@ -1,22 +1,92 @@
 extends RefCounted
 
-# Speed, acceleration and braking were measured in game on a flat 1.9 km run.
+# Every car the player can own, from lowest to highest. Prices are on the road:
+# they include registration, taxi permit and insurance. Speed, acceleration and
+# braking are measured in game by tools/measure_cars.gd, on the base version.
+#
+# mileage: game kilometres per litre. The map is 0.365 of real size, so 5.9 here
+# is 16 on a real road. comfort: adds to tips. rough: how
+# much better it copes with bad roads, 0 to 1. seat and dials are offsets from the
+# steering wheel, mirror is a place in the car. Versions add to the base car.
 const LIST := {
+	"ace": {
+		"maker": "Nila", "name": "Ace", "kind": "Small hatchback", "price": 520000, "model": "cars/ace11",
+		"mass": 900.0, "torque": 0.54, "sound": "small", "reference": 1750.0, "seat": Vector3(0, 0.27, 0), "mirror": Vector3(0, 1.27, 0.205), "dials": Vector3(0, 0.075, 0.16),
+		"mileage": 5.9, "tank": 30.0, "comfort": 0.0, "rough": 0.1, "colour": "yellow",
+		"about": "Light, easy to park and the cheapest to run.",
+		"top": 115, "sprint": 7.8, "stop": 14.1,
+	},
+	"kiri": {
+		"maker": "Kiri", "name": "Zen", "kind": "Compact sedan", "price": 780000, "model": "cars/kiri10",
+		"mass": 1080.0, "torque": 0.7, "sound": "smooth", "reference": 1600.0, "seat": Vector3(0, 0.27, 0), "mirror": Vector3(0, 1.31, 0.42), "dials": Vector3(0, 0.07, 0.15),
+		"mileage": 5.2, "tank": 35.0, "comfort": 0.05, "rough": 0.1, "colour": "white",
+		"about": "A quiet cabin that passengers like, so tips are better.",
+		"top": 126, "sprint": 7.1, "stop": 14.3,
+	},
+	"urban": {
+		"maker": "Nila", "name": "Urban", "kind": "Compact SUV", "price": 1090000, "model": "cars/urban10",
+		"mass": 1300.0, "torque": 0.88, "sound": "deep", "reference": 1500.0, "seat": Vector3(0, 0.28, 0), "mirror": Vector3(0, 1.35, 0.45), "dials": Vector3(0, 0.07, 0.15),
+		"mileage": 4.4, "tank": 42.0, "comfort": 0.05, "rough": 0.6, "colour": "orange",
+		"about": "Sits high and shrugs off potholes and dirt lanes.",
+		"top": 135, "sprint": 7.0, "stop": 14.8,
+	},
+	"eugene": {
+		"maker": "Malabar", "name": "Eugene", "kind": "Jeep", "price": 1280000, "model": "cars/eugene65",
+		"mass": 1420.0, "torque": 0.94, "sound": "deep", "reference": 1350.0, "seat": Vector3(0, 0.3, -0.06), "mirror": Vector3(0, 1.495, 0.14), "dials": Vector3(0, 0.035, 0.2),
+		"mileage": 3.5, "tank": 45.0, "comfort": 0.0, "rough": 1.0, "colour": "mustard",
+		"about": "Built for hills and broken roads. Thirsty, and loved by tourists.",
+		"top": 137, "sprint": 7.2, "stop": 15.3,
+	},
+	"carter": {
+		"maker": "Malabar", "name": "Carter", "kind": "Large sedan", "price": 1850000, "model": "cars/carter98",
+		"mass": 1560.0, "torque": 1.24, "sound": "smooth", "reference": 1450.0, "seat": Vector3(0, 0.3, 0), "mirror": Vector3(0, 1.27, 0.375), "dials": Vector3(0, 0.1, 0.13),
+		"mileage": 3.4, "tank": 55.0, "comfort": 0.12, "rough": 0.1, "colour": "black",
+		"about": "The car people book for weddings and the airport.",
+		"top": 151, "sprint": 5.9, "stop": 16.1,
+	},
 	"kiri86": {
-		"name": "Kiri ’86", "kind": "Used coupe", "price": 600, "scene": "res://scenes/vehicle/kiri86.tscn",
-		"top": 128, "sprint": 7.2, "stop": 14.3, "about": "Old, light and easy to place on narrow lanes.",
-	},
-	"hatchback": {
-		"name": "Myna", "kind": "Compact hatchback", "price": 900, "scene": "res://scenes/vehicle/hatchback.tscn",
-		"top": 116, "sprint": 7.6, "stop": 14.2, "about": "The shortest car. Best for village roads and tight bays.",
-	},
-	"sedan": {
-		"name": "Heron", "kind": "Sedan", "price": 1500, "scene": "res://scenes/vehicle/sedan.tscn",
-		"top": 141, "sprint": 6.3, "stop": 14.5, "about": "The quickest away from a stop, and settled on NH66.",
-	},
-	"suv": {
-		"name": "Gaur", "kind": "Compact SUV", "price": 2200, "scene": "res://scenes/vehicle/suv.tscn",
-		"top": 148, "sprint": 7.1, "stop": 16.4, "about": "High seat and the top speed, but it needs longer to stop.",
+		"maker": "Kiri", "name": "’86", "kind": "Your uncle’s coupe", "price": 0, "model": "kiri86/kiri86",
+		"mass": 1040.0, "torque": 1.22, "sound": "", "reference": 1500.0, "seat": Vector3(0, 0.33, 0), "mirror": Vector3(-0.04, 1.225, 0.53), "dials": Vector3(0, 0.063, 0.218),
+		"mileage": 3.8, "tank": 40.0, "comfort": 0.05, "rough": 0.1, "colour": "red", "story": true,
+		"about": "The old stand’s first car, brought back to life. Nothing here is quicker.",
+		"top": 158, "sprint": 4.8, "stop": 14.3,
 	},
 }
-const FIRST := "kiri86"
+const FIRST := "ace"
+# Version, share added to the price, engine, mileage and comfort, reversing camera.
+const VERSIONS: Array[Dictionary] = [
+	{"name": "Base", "price": 0.0, "torque": 1.0, "mileage": 1.0, "comfort": 0.0, "camera": false, "about": "Everything you need."},
+	{"name": "Plus", "price": 0.12, "torque": 1.0, "mileage": 1.12, "comfort": 0.04, "camera": true, "about": "Air conditioning, a reversing camera and better mileage."},
+	{"name": "Sport", "price": 0.24, "torque": 1.2, "mileage": 0.94, "comfort": 0.06, "camera": true, "about": "A stronger engine, a reversing camera and better seats."},
+]
+const COLOURS := {
+	"white": Color("e9e9e4"), "silver": Color("a3a8ab"), "black": Color("17191c"), "red": Color("a51d18"),
+	"yellow": Color("e2a51a"), "mustard": Color("b98a2f"), "orange": Color("cf5a17"), "blue": Color("1f5c99"), "green": Color("2c5a41"),
+}
+# Part of the on-road price that isn't the car itself.
+const REGISTRATION := 45000
+
+
+static func full_name(id: String, version := 0) -> String:
+	var name: String = "%s %s" % [LIST[id].maker, LIST[id].name]
+	return name if version == 0 else "%s %s" % [name, VERSIONS[version].name]
+
+
+static func price(id: String, version := 0) -> int:
+	return roundi(LIST[id].price * (1.0 + VERSIONS[version].price) / 1000.0) * 1000
+
+
+static func for_sale() -> Array[String]:
+	var result: Array[String] = []
+	for id: String in LIST:
+		if not LIST[id].has("story"):
+			result.append(id)
+	return result
+
+
+static func mileage(id: String, version := 0) -> float:
+	return LIST[id].mileage * VERSIONS[version].mileage
+
+
+static func comfort(id: String, version := 0) -> float:
+	return LIST[id].comfort + VERSIONS[version].comfort

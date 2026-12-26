@@ -20,6 +20,7 @@ var since_bump := 0.0
 var bumps := 0
 var history: Array[Dictionary] = []
 var total := 0
+var jolts := 0.0 # Every pothole so far, by depth.
 
 
 func setup(owner_car: RigidBody3D, view: Camera3D) -> void:
@@ -91,6 +92,7 @@ func bump(delta: float) -> void:
 		return
 	since_bump = 0.0
 	bumps += 1
+	jolts += depth
 	var used: Array[String] = []
 	play(pick("knock", used), car.global_position, lerpf(-24.0, -12.0, depth), randf_range(0.42, 0.6))
 	if camera and camera.has_method("shake"):

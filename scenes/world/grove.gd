@@ -60,7 +60,7 @@ func dress(owner_world: Node3D) -> void:
 # Anything that changes where plants or homes go.
 static func stamp() -> String:
 	var parts := ""
-	for file in ["res://assets/maps/north_alappuzha/lanes.json", "res://scenes/world/grove.gd", "res://scenes/world/plant_kit.gd", "res://scenes/world/career_stops.gd", "res://scenes/world/north_layout.gd", "res://scenes/world/roadside.gd", "res://scenes/world/north_pickup_detail.gd", "res://scenes/world/kanakaalipalam.gd"]:
+	for file in ["res://assets/maps/north_alappuzha/lanes.json", "res://scenes/world/grove.gd", "res://scenes/world/plant_kit.gd", "res://scenes/world/career_stops.gd", "res://scenes/world/site_plan.gd", "res://scenes/world/north_layout.gd", "res://scenes/world/roadside.gd", "res://scenes/world/north_pickup_detail.gd", "res://scenes/world/kanakaalipalam.gd"]:
 		parts += FileAccess.get_md5(file)
 	return parts.md5_text()
 

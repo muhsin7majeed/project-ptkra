@@ -6,14 +6,22 @@ Everything in PTKR that someone else made. Each asset folder's `SOURCE.md` has f
 
 Roads, rivers, coastline, ponds and building plots: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
+Hill heights: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), SRTM data courtesy of the U.S. Geological Survey.
+
 ## Vehicles
 
 | Used as | Work | Creator | Licence |
 | --- | --- | --- | --- |
 | Kiri ’86 | [Kiri '86 - Low poly model](https://sketchfab.com/3d-models/kiri-86-low-poly-model-5c17c582ef9549798f694b660feea42a) | Daniel Zhabotinsky | CC BY 4.0 |
+| Ace | [Ace '11](https://sketchfab.com/3d-models/ace-11-low-poly-model-055ff8a21b8d4d279debca089e2fafcd) | Daniel Zhabotinsky | CC BY 4.0 |
+| Zen | [Kiri '10](https://sketchfab.com/3d-models/kiri-10-low-poly-model-7fd6e15785fa4aa9bfd6e31eb7c97ba6) | Daniel Zhabotinsky | CC BY 4.0 |
+| Urban | [Urban '10](https://sketchfab.com/3d-models/urban-10-low-poly-model-2866efdfa943484391ef8313768e074d) | Daniel Zhabotinsky | CC BY 4.0 |
+| Eugene | [Eugene MK6 '65](https://sketchfab.com/3d-models/eugene-mk6-65-low-poly-model-22732575b0644cc9b65cf21857288189) | Daniel Zhabotinsky | CC BY 4.0 |
+| Carter | [Carter '98](https://sketchfab.com/3d-models/carter-98-low-poly-model-3af773617c7f481da2ba5d307412ce35) | Daniel Zhabotinsky | CC BY 4.0 |
+| Taxi roof sign | [Canyon '75 Taxi](https://sketchfab.com/3d-models/canyon-75-taxi-low-poly-model-9e8f92a215784f3d8aaaaeab1bef54c4) | Daniel Zhabotinsky | CC BY 4.0 |
 | Kiri '94, in traffic | [Kiri '94 - Low Poly model](https://sketchfab.com/3d-models/kiri-94-low-poly-model-b92072c8cd9d4ee6b3c0be45de48223c) | Daniel Zhabotinsky | CC BY 4.0 |
 | Delivery van | [French delivery van - Low poly model](https://sketchfab.com/3d-models/french-delivery-van-low-poly-model-a350a422d200485ea57778dc42139edc) | Daniel Zhabotinsky | CC BY 4.0 |
-| Myna, Heron, Gaur and other traffic | [Generic passenger car pack](https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5) | Comrade1280 | CC BY 4.0 |
+| Traffic cars | [Generic passenger car pack](https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5) | Comrade1280 | CC BY 4.0 |
 | Autorickshaw | [Low Poly Autorickshaw aka TukTuk](https://sketchfab.com/3d-models/low-poly-autorickshaw-aka-tuktuk-c7c87455ad014b3f9fc8c9fb2d164a61) | Nirmal.Justin | CC BY 4.0 |
 | Coach | [LAZ-699 Soviet Bus](https://sketchfab.com/3d-models/laz-699-soviet-bus-5ce9ec9d67fd4160b0dcf1edf5c15452) | spacelynxcanfly | CC BY 4.0 |
 | Bus | [Old american bus](https://sketchfab.com/3d-models/old-american-bus-0390238f86c8436580ce6810db8164a9) | Pavlo Boiko | CC BY 4.0 |
@@ -24,6 +32,19 @@ Roads, rivers, coastline, ponds and building plots: © [OpenStreetMap contributo
 
 | Work | Creator | Licence |
 | --- | --- | --- |
+| [Glasswood Studio](https://sketchfab.com/3d-models/glasswood-studio-d5d0625ff0ad479db80acf05fa3b1098) | LagzDesign | CC BY 4.0 |
+| [Gas station](https://sketchfab.com/3d-models/gas-station-belneft-f60e3027fa3b44319abbcf9c8cffeaf6) | Den0l_l | CC BY 4.0 |
+| [Low-poly Medieval Church](https://sketchfab.com/3d-models/low-poly-medieval-church-65eeea0ae00b483082ad688f1b2beb5a) | Sohaib Ahmad | CC BY 4.0 |
+| [South Indian Temple - Modular Kit](https://sketchfab.com/3d-models/south-indian-temple-modular-kit-25f0176668004faa98ec351e04e58920) | rSquare | CC BY 4.0 |
+| [Hindu Temple](https://sketchfab.com/3d-models/hindu-temple-12ab8a622da44e608b77cfb5167a32a5) | slc756451 | CC BY 4.0 |
+| [Small Mosque](https://sketchfab.com/3d-models/small-mosque-65d2a8754fc64a5b8dfd43cc84266fb7) | sakigakefuruzawa | CC BY 4.0 |
+| [Hand-Painted Fish Market Stall](https://sketchfab.com/3d-models/hand-painted-fish-market-stall-cf2ed4d11385403d980fea31a0102093) | duckcracker02 | CC BY 4.0 |
+| [Low Poly Traditional Market Stall](https://sketchfab.com/3d-models/low-poly-traditional-market-stall-83f6b14a28094a5ab5f8396ea6f4c1e9) | Nisa Nurul Azizah | CC BY 4.0 |
+| [Barrier & Traffic Cone Pack](https://sketchfab.com/3d-models/barrier-traffic-cone-pack-23c4dfca76a24bf0b21894847867af2a) | Sabri Ayeş | CC BY 4.0 |
+| [Photoscan Low-poly Construction Sand Pile](https://sketchfab.com/3d-models/photoscan-low-poly-construction-sand-pile-7a7533e1ecab4b1d96da55cc3ad9ad98) | Martin Topolski | CC BY 4.0 |
+| [Excavator](https://sketchfab.com/3d-models/excavator-84cd8adb9d104010b10f3fa89e5f6a70) | RhymOne | CC BY 4.0 |
+| [Road roller truck](https://sketchfab.com/3d-models/road-roller-truck-744cd75cc35444c6bd7015b6a9db3e6f) | Sidra | CC BY 4.0 |
+| [Modular Russian Road Signs Pack (URBAN)](https://sketchfab.com/3d-models/modular-russian-road-signs-pack-urban-5d6e2672d73c44b3b0f7bf62e43fad55) | Unka II | CC BY 4.0 |
 | [indian house - gameasset](https://sketchfab.com/3d-models/indian-house-gameasset-3f2b22855bd14cbf877b1ab5f6689582) | nayan pachori | CC BY 4.0 |
 | [indian house 2 - game asset](https://sketchfab.com/3d-models/indian-house-2-game-asset-c0a4f9868c1a40428f370c010ea5fead) | nayan pachori | CC BY 4.0 |
 | [old indian Village house](https://sketchfab.com/3d-models/old-indian-village-house-376e23ca082649229171c6c46b6b9939) | nayan pachori | CC BY 4.0 |
@@ -83,6 +104,7 @@ Roads, rivers, coastline, ponds and building plots: © [OpenStreetMap contributo
 | [Racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops) | domasx2 | CC0 |
 | [Car sound effects pack](https://opengameart.org/content/car-sound-effects-pack-low-quality) | GGBotNet | CC0 |
 | [Car horn, very long](https://freesound.org/s/436587/) | Julien Matthey | CC0 |
+| [Phone Ringtone](https://freesound.org/s/539661/) | jhyland | CC0 |
 | [Metal Impact Sounds](https://opengameart.org/content/metal-impact-sounds) | BMacZero | CC0 |
 | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 |
 | [Park ambiences](https://opengameart.org/content/park-ambiences) | Thimras | CC0 |

@@ -25,7 +25,7 @@ Concept images supplied on 2026-12-25 set the direction: a bright, slightly pain
 
 | Area | Target | Current gap |
 | --- | --- | --- |
-| Taxi | Yellow, with a lit TAXI roof sign and plates | Red car with nothing marking it as a taxi. See stage A below |
+| Taxi | Yellow, with a lit TAXI roof sign and plates | Red car with nothing marking it as a taxi. Planned in milestone 3 |
 | Cars | Modern hatchback, sedan, compact SUV and van | All but the van; paint colours are fixed |
 | Cockpit | Clear gauges, centre and side mirrors, visible dashboard | Side mirrors don't reflect; the new cars share one dashboard |
 | Fares | A request card with the passenger's face | Card and map list route, price and distance; no face |
@@ -35,53 +35,19 @@ Concept images supplied on 2026-12-25 set the direction: a bright, slightly pain
 
 ## Development order
 
-The six desktop milestones agreed on 2026-12-25 are built. The owner's first play-through on 2026-12-26 led to the fixes under [play-through fixes](direction.md#play-through-fixes) and to this order. Effort is a rough guess: S is under a day of work, M a few days, L a week or more.
+### Milestones
 
-The career, story and new areas are being designed in [career design](career-design.md). Once approved, its order of work replaces stages A to C and F below.
+Approved on 2026-12-26. Details are in [career design](career-design.md).
 
-### A. Make it a taxi
+1. **Foundations.** The map split into sections, a new save format, and a 2 km hill test road on its own ground with height.
+2. **Career start.** Licence intro, dealer, test yard, bank and registration.
+3. **Cars and taxi look.** The new cars in order, versions, plates, roof sign and indicators.
+4. **Work and people.** Roadside passengers, phone, regulars and fuel.
+5. **Home area finished.** Highway works, name boards, road signs, petrol pumps and landmarks. This could be a first public demo.
 
-Cheap, and seen on every drive. The owner asked how hard each is; none has been approved to build yet.
+Then decide on the south coast (Thrikkunnappuzha, Pathiyankara, Azheekal) with the taxi stand and hired drivers, and on the hills.
 
-| Item | Effort | Notes |
-| --- | --- | --- |
-| Indian number plates | S | Taxis have black letters on yellow, private cars black on white. Kiri and the candidate cars below have separate plate meshes. The pack cars need a small plate added |
-| Lit TAXI roof sign | S | Find a model first. Lit when free, off with a passenger |
-| Yellow or black-and-yellow paint | S | Body paint is a separate material on every car. Offer it as a choice in the garage |
-| Indicators | S | Kiri and the candidates have separate indicator lenses. The pack cars need small lamps. Keys, a dashboard arrow, a tick sound and automatic cancelling |
-| Wipers | M | Kiri's wipers aren't a separate part, so they need cutting out or adding. The windscreen drops must clear behind the blade |
-
-### B. Better cars
-
-The three newer player cars come from the same generic pack as the traffic and share one dashboard built in code. Replace them with Daniel Zhabotinsky's cars, which match Kiri: no real brands, modelled cabins, separate steering wheel, indicators and plates. See [candidate cars](direction.md#candidate-cars). M for the first, S for each one after. Keep the pack cars for traffic and add two or three from the same artist, such as the box truck, wagon and van.
-
-### C. A game worth finishing
-
-What the review found missing. Driving and scenery are ahead of the reasons to keep playing.
-
-| Item | Effort | Why |
-| --- | --- | --- |
-| Passenger variety | M | One man, no words. Several people, a line or two of talk, and moods: in a hurry, carrying eggs, a sightseer |
-| Different kinds of job | M | Every job is a plain A to B trip. Add timed airport-style runs, waiting trips, two stops, parcels and night calls |
-| Goals after the loan | M | Rating, badges, a daily target, each stop's regulars |
-| Running costs, lightly | S | Fuel and a wash or service. A choice to make, not a punishment. Owner to decide |
-| First-time teaching | S | A few prompts in the first drive |
-| Music or radio | S | The car is silent apart from its engine. Sourced tracks with clear rights |
-| Icon and store page | S | Needed for any release |
-
-### D. Desktop release
-
-1. Start the Windows build on a real Windows machine: first start, saves, sound, fullscreen and a real gamepad.
-2. Time it on the RTX 3060 Ti and name minimum and recommended specs.
-3. Version number and release page.
-
-### E. Phones
-
-Still on hold. The content above matters more on phones, where people play for a few minutes at a time: the present game is about three hours to own every car, with one kind of job. [Saving time on phones](direction.md#saving-time-on-phones) lists the performance work.
-
-### F. More of the world
-
-People walking in towns, with proper paths and crossings; riders on two-wheelers; a larger map.
+Before a public release: a start on a real Windows machine, timing on the RTX 3060 Ti, an icon and a store page. Wipers, music, more traffic models, people in towns and riders on two-wheelers are wanted but not placed yet.
 
 **On hold: phones.** The owner chose on 2026-12-25 to finish the desktop game first. Work on the look and content first. The S23 long-drive test, phone quality levels and the mid-range target are written up in the [performance plan](direction.md#performance-plan). Keep the Android build working, but don't spend time on it until the owner asks.
 

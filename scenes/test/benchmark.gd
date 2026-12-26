@@ -13,7 +13,7 @@ func _ready() -> void:
 	var began := Time.get_ticks_msec()
 	var world := preload("res://scenes/world/north_alappuzha.tscn").instantiate()
 	world.career_mode = true
-	world.vehicle_scene = preload("res://scenes/vehicle/kiri86.tscn")
+	world.car_choice = {"id": "kiri86", "registered": true}
 	add_child(world)
 	world.get_node("HUD").hide()
 	say("load %d ms, screen %s" % [Time.get_ticks_msec() - began, get_viewport().get_visible_rect().size])

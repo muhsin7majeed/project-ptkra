@@ -23,16 +23,22 @@ const BRANCH_INSET := 0.018
 const WATER := preload("res://scenes/world/north_water.gdshader")
 const GRAIN := preload("res://scenes/world/coast_grain.gdshader")
 const LAND_Y := -0.18
+const SECTION := 120.0
+const SPLIT_ABOVE := 3000
 const SIGN_FONT := preload("res://assets/fonts/NotoSansMalayalam-Bold.ttf")
 const WATER_Y := -0.07
 
 var vehicle_scene := preload("res://scenes/vehicle/quickstep.tscn")
+var profile: RefCounted # The player's career, for regulars and the ride app.
+var car_choice := {} # What the player drives. Empty uses vehicle_scene.
 var career_mode := false
 # Set before adding to the tree to build over several frames behind a loading screen.
 var staged := false
 var complete := false
 var weather: Weather
 var needs_registration := false
+var carless := false # The player has not bought a car yet.
+var start_pose: Variant # Where to begin, if not the usual place.
 var registration_bay: Transform3D
 var registration_marker: Node3D
 var registration_stop_time := 0.0
@@ -47,7 +53,7 @@ var random := RandomNumberGenerator.new()
 func _enter_tree() -> void:
 	# Only the career world is worn; other scenes share the drive script.
 	preload("res://scenes/vehicle/quickstep_drive.gd").potholes = {}
-	var car := vehicle_scene.instantiate()
+	var car: Node3D = vehicle_scene.instantiate() if car_choice.is_empty() else preload("res://scenes/vehicle/car_builder.gd").build(car_choice)
 	car.name = "Car"
 	add_child(car)
 
@@ -101,6 +107,10 @@ func _ready() -> void:
 		worn.name = "Worn"
 		add_child(worn)
 		worn.dig(self)
+		var places := preload("res://scenes/world/places.gd").new()
+		places.name = "Places"
+		add_child(places)
+		places.build(self, worn)
 		await breathe("Switching on the lights", 0.54)
 		build_streetlights()
 		var solids := preload("res://scenes/world/solids.gd").new()
@@ -110,8 +120,9 @@ func _ready() -> void:
 		weather = Weather.new(self)
 	place_car()
 	if career_mode:
-		var hull: Vector3 = $Car/ChassisCollision.shape.size
-		preload("res://scenes/vehicle/contact_shadow.gd").add($Car, hull.x, hull.z)
+		shade_car()
+		if $Car.has_signal(&"refitted"):
+			$Car.refitted.connect(shade_car)
 		var crash := preload("res://scenes/vehicle/crash.gd").new()
 		crash.name = "Crash"
 		add_child(crash)
@@ -122,10 +133,10 @@ func _ready() -> void:
 		var storm := preload("res://scenes/world/storm.gd").new()
 		add_child(storm)
 		storm.setup(weather)
+	registration_bay = bay_at(FARE_STOPS[0])
 	if needs_registration:
-		registration_bay = bay_at(FARE_STOPS[0])
-		registration_marker = Fare.make_marker(self, registration_bay, "REGISTRATION", Color("ffe09b"), -1.0)
-	else:
+		require_registration()
+	elif not carless:
 		enable_fares()
 	complete = true
 	built.emit()
@@ -136,6 +147,23 @@ func breathe(step: String, share: float) -> void:
 	loading.emit(step, share)
 	if staged:
 		await get_tree().process_frame
+
+
+func shade_car() -> void:
+	var hull: Vector3 = $Car/ChassisCollision.shape.size
+	preload("res://scenes/vehicle/contact_shadow.gd").add($Car, hull.x, hull.z)
+
+
+# A car without taxi papers can't take fares.
+func require_registration() -> void:
+	needs_registration = true
+	if has_node("TaxiFares"):
+		var jobs := $TaxiFares
+		remove_child(jobs)
+		jobs.close()
+		jobs.queue_free()
+	if not is_instance_valid(registration_marker):
+		registration_marker = Fare.make_marker(self, registration_bay, "REGISTRATION", Color("ffe09b"), -1.0)
 
 
 func build_streetlights() -> void:
@@ -199,6 +227,9 @@ func bay_at(stop: int) -> Transform3D:
 
 func enable_fares() -> void:
 	needs_registration = false
+	carless = false
+	if has_node("TaxiFares"):
+		return
 	if is_instance_valid(registration_marker):
 		registration_marker.queue_free()
 	if career_mode:
@@ -206,7 +237,7 @@ func enable_fares() -> void:
 		jobs.name = "TaxiFares"
 		jobs.fare_paid.connect(fare_paid.emit)
 		add_child(jobs)
-		jobs.open(self)
+		jobs.open(self, profile)
 		return
 	var bays: Array[Transform3D] = []
 	for stop: int in FARE_STOPS:
@@ -269,6 +300,11 @@ func shoreline(z: float) -> float:
 
 
 func place_car() -> void:
+	if start_pose is Transform3D:
+		$Car.transform = start_pose
+		$Car.spawn = start_pose
+		$Car.reset_physics_interpolation()
+		return
 	var i: int = layout.junctions[0] + 19
 	var forward := (layout.ring[i + 1] - layout.ring[i]).slide(Vector3.UP).normalized()
 	var centre: Vector3 = layout.ring[i] + layout.lateral(layout.ring, i, true) * 1.35
@@ -904,7 +940,7 @@ func on_exit(site: Vector3, padding: float) -> bool:
 		var i := layout.closest_index(road.points, site)
 		if Vector2(road.points[i].x - site.x, road.points[i].z - site.z).length() < road.half_width + 1.0 + padding:
 			return true
-	return false
+	return layout.on_site(site, padding)
 
 
 func reserved_for_branch(site: Vector3, padding: float) -> bool:
@@ -1015,6 +1051,45 @@ func finish(mesh: SurfaceTool, part_name: String, grip: float = -1.0) -> void:
 	if grip >= 0.0:
 		part.set_meta(&"grip", grip)
 		part.create_trimesh_collision()
+	if career_mode:
+		split(part)
+
+
+# Long meshes are drawn as squares, so the ones out of view cost nothing and
+# each gets its own eight lamps. The whole mesh stays for collision and lookups.
+func split(part: MeshInstance3D) -> void:
+	var arrays := part.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	if points.size() < SPLIT_ABOVE or arrays[Mesh.ARRAY_INDEX] != null:
+		return
+	var cells := {}
+	for i in range(0, points.size(), 3):
+		var middle := (points[i] + points[i + 1] + points[i + 2]) / 3.0
+		cells.get_or_add(Vector2i(floori(middle.x / SECTION), floori(middle.z / SECTION)), PackedInt32Array()).append(i)
+	for cell: Vector2i in cells:
+		var piece := []
+		piece.resize(Mesh.ARRAY_MAX)
+		for kind in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV]:
+			if arrays[kind] == null:
+				continue
+			var from: Variant = arrays[kind]
+			var to: Variant = from.duplicate()
+			to.resize(cells[cell].size() * 3)
+			var k := 0
+			for i: int in cells[cell]:
+				to[k] = from[i]
+				to[k + 1] = from[i + 1]
+				to[k + 2] = from[i + 2]
+				k += 3
+			piece[kind] = to
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, piece)
+		var section := MeshInstance3D.new()
+		section.mesh = mesh
+		section.material_override = part.mesh.surface_get_material(0)
+		section.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part.add_child(section)
+	part.layers = 0
 
 
 func paint(color: Color, unshaded: bool = false) -> StandardMaterial3D:
