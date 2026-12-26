@@ -56,7 +56,7 @@ Agreed direction, 2026-12-26: v1 is an Android release on Google Play. The app I
 | 1. Solid ground (built 2026-12-26, owner to try) | Test yard, ramp, forecourts and landmark paving | Built facing down, so cars sink through and drive on the grass below | Wheels touch the paving everywhere, the ramp can be driven, and a check looks at what is touched, not only that something is |
 | 2. Traffic that steers (built 2026-12-26, owner to try) | Cars, buses and lane traffic follow their front wheels, lean a little and turn their front wheels | Vehicles pivot about their middle along straight 2.2 m pieces. Rear wheels slide sideways at up to 1.6 m/s, and front wheels never turn | Rear wheels slide under 0.1 m/s, no sudden turns |
 | 3. Camera and steering feel (built 2026-12-26, owner to try) | Chase camera with a little lag, look-ahead into bends, wider view with speed and slight body movement. Smoother keyboard and touch steering. Handbrake, horns, tyre marks, bigger potholes and dials fitted to each panel | The camera is fixed exactly 6.56 m behind and copies every turn. Roads are perfectly flat, so nothing moves on its springs | The owner likes it. The view key goes through near, driver, far and bonnet |
-| 4. Pop-in and the intro | Fade plants, homes and shadows in. Rebuild the intro as five still or slowly drifting shots with wind, waves and birds | Plants swap models in one frame at 18 to 54 m. The intro camera flies at 100 to 140 km/h, and up to 20% of its frames are uneven, because it is moved outside the smoothing | No visible swaps at 60 km/h, even motion in every shot |
+| 4. Pop-in and the intro (built 2026-12-26, owner to try) | Fade plants, homes and shadows in. Rebuild the intro as five still or slowly drifting shots with wind, waves and birds | Plants swap models in one frame at 18 to 54 m. The intro camera flies at 100 to 140 km/h, and up to 20% of its frames are uneven, because it is moved outside the smoothing | No visible swaps at 60 km/h, even motion in every shot |
 | 5. Sound balance | One loudness plan: engine first, then traffic, then nature. Separate sliders for each | At a standstill birds are as loud as the engine. Near the sea the surf is about 10 dB louder | Measured levels follow the plan, and the owner approves by ear |
 | 6. Interface | One new style for buttons, cards, the phone, showroom and touch keys, with icons and larger text. Player portraits to choose from on the licence. Steering by buttons, wheel or tilt | Default engine buttons, small text on phones, initials instead of a face | The owner approves a sample screen before the rest is built |
 | 7. First drive | Short prompts for driving, pickup, petrol, phone and payments | Nothing explains them | A new player finishes a ride without help |
@@ -83,6 +83,8 @@ Steps 1 to 5 come first because they affect every minute of play, and testers wo
 | The map opens underneath the touch controls | Fixed in 3 |
 | Arrows on place boards can't be seen | Fixed in 3: large painted arrows, one row for each place |
 | One old truck looks see-through | Fixed in 3 |
+| Roads crash into each other and flicker where they meet | Fixed in 4. Every road stops at the edge of the one it joins, with a painted speed hump on side roads |
+| Plants and buildings pop in and flicker | Built in 4 |
 | Offer a steering wheel, tilt or buttons on phones | 6 |
 | Review the touch controls | 6 |
 | Some settings go off the screen on phones | 6 |

@@ -13,19 +13,24 @@ uniform float cutoff = 0.45;
 uniform float sway = 0.03;
 uniform float softness = 0.8;
 uniform float variety = 0.16;
-// Each plant swaps by its own distance: 0 always shown, 1 near only, 2 far only.
+// Each plant changes to its picture over BLEND metres, pixel by pixel:
+// 0 always shown, 1 near only, 2 far only.
 uniform int reach_mode = 0;
 uniform float reach = 62.0;
 // Pictures shrink into the ground before this distance, so nothing pops in.
 uniform float vanish = 100000.0;
 global uniform float plant_reach; // Set by the graphics quality.
+const float BLEND = 6.0;
+varying float shown;
 varying float rise;
 varying float pick;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	float away = distance(root.xz, CAMERA_POSITION_WORLD.xz);
-	if ((reach_mode == 1 && away > reach * plant_reach + 2.0) || (reach_mode == 2 && away < reach * plant_reach - 2.0)) {
+	// The share of pixels that show the real plant.
+	shown = 1.0 - smoothstep(reach * plant_reach - BLEND, reach * plant_reach + BLEND, away);
+	if ((reach_mode == 1 && shown <= 0.0) || (reach_mode == 2 && shown >= 1.0)) {
 		VERTEX = vec3(0.0);
 	}
 	if (reach_mode == 2) {
@@ -39,6 +44,12 @@ void vertex() {
 }
 
 void fragment() {
+	if (reach_mode > 0 && shown > 0.0 && shown < 1.0) {
+		float grain = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+		if ((grain < shown) != (reach_mode == 1)) {
+			discard;
+		}
+	}
 	vec4 texel = texture(picture, UV);
 	vec3 tone = texel.rgb * tint;
 	if (painted) {

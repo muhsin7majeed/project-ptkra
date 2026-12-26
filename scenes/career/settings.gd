@@ -80,6 +80,7 @@ static func apply(tree: SceneTree) -> void:
 	preload("res://scenes/vehicle/chase_camera.gd").shaking = values.shake
 	var level: Dictionary = QUALITY[values.quality]
 	RenderingServer.global_shader_parameter_set(&"plant_reach", level.plants)
+	preload("res://scenes/world/grove.gd").shade_reach = level.shadow
 	RenderingServer.directional_shadow_atlas_set_size(level.atlas, true)
 	if OS.has_feature("android"):
 		# Phones have far more pixels than detail needs; the HUD stays sharp.

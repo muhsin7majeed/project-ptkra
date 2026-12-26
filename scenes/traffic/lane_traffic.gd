@@ -172,7 +172,11 @@ func drive(trip: Dictionary, delta: float) -> void:
 func place(trip: Dictionary, delta: float) -> void:
 	var vehicle: Object = trip.vehicle
 	trip.at = minf(trip.at + vehicle.speed * delta / 2.2, trip.route.size() - 2.0)
-	fleet.roll_along(vehicle, spot(trip.route, trip.at + vehicle.front_axle / 2.2), spot(trip.route, trip.at + vehicle.rear_axle / 2.2), delta)
+	var front := spot(trip.route, trip.at + vehicle.front_axle / 2.2)
+	var rear := spot(trip.route, trip.at + vehicle.rear_axle / 2.2)
+	front.y += layout.hump_lift(front)
+	rear.y += layout.hump_lift(rear)
+	fleet.roll_along(vehicle, front, rear, delta)
 	fleet.animate(vehicle, delta)
 
 

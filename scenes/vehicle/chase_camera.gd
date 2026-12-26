@@ -8,6 +8,8 @@ const LOOK_SPEED := 0.003
 const LOOK_AHEAD := 1.3 # Metres beyond the car, at speed.
 # The view key goes through these.
 const VIEWS := ["near", "driver", "far", "bonnet"]
+# The nearest thing drawn. Further off keeps distant surfaces from flickering.
+const CLEAR := 0.2
 const STIFF_SLOW := 5.5
 const STIFF_FAST := 8.0
 
@@ -47,6 +49,7 @@ var shake_time := 0.0
 
 func _ready() -> void:
 	physics_interpolation_mode = PHYSICS_INTERPOLATION_MODE_OFF
+	near = CLEAR
 	var sphere := SphereShape3D.new()
 	sphere.radius = 0.25
 	sweep.shape = sphere
@@ -80,6 +83,7 @@ func use_view(which: int) -> void:
 	glance = Vector2.ZERO
 	last_position = Vector3.INF
 	fov = 70.0 if cockpit or VIEWS[view] == "bonnet" else chase_fov
+	near = 0.06 if cockpit else CLEAR
 
 
 # The top of the bonnet, a little ahead of the windscreen.
@@ -104,6 +108,7 @@ func reseat() -> void:
 		cockpit = false
 		view = 0
 		fov = chase_fov
+		near = CLEAR
 	last_position = Vector3.INF
 
 

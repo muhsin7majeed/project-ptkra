@@ -11,7 +11,7 @@ godot --headless --editor --path . --import
 godot --path .
 ```
 
-Pick **Start** on the title screen. After the opening flight (any key skips it), sign the licence and choose a car at the showroom. Test drives are free. The first car comes with a loan, and the bank collects a payment every in-game morning at 6. Drive to the registration office in Thottappally, then look for people at the stops: their request appears when you are close, and stopping beside them accepts it. Press **E** or **A** to accept, fill up or enter the showroom, **Tab** or **D-pad up** for the phone, **M** for the map, and **Esc** or **Start** to pause and see every control. Everything saves automatically, and Continue resumes on the road nearest to where you stopped. An unfinished ride is dropped without payment. Careers from before version 0.5 are kept as `career.cfg.old`. To drive the hill test road, run `godot --path . res://scenes/hills/hill_map.tscn`. For standalone Quickstep free drive, run `godot --path . res://scenes/world/north_alappuzha.tscn`.
+Pick **Start** on the title screen. After the opening (any key skips it), sign the licence and choose a car at the showroom. Test drives are free. The first car comes with a loan, and the bank collects a payment every in-game morning at 6. Drive to the registration office in Thottappally, then look for people at the stops: their request appears when you are close, and stopping beside them accepts it. Press **E** or **A** to accept, fill up or enter the showroom, **Tab** or **D-pad up** for the phone, **M** for the map, and **Esc** or **Start** to pause and see every control. Everything saves automatically, and Continue resumes on the road nearest to where you stopped. An unfinished ride is dropped without payment. Careers from before version 0.5 are kept as `career.cfg.old`. To drive the hill test road, run `godot --path . res://scenes/hills/hill_map.tscn`. For standalone Quickstep free drive, run `godot --path . res://scenes/world/north_alappuzha.tscn`.
 
 ### Career clock and weather
 
@@ -23,7 +23,7 @@ Sunset is around **18:30**. Streetlights and shop signs switch on then. Press **
 
 Steer with **A/D**, the **arrow keys**, or the **left stick**. Accelerate with **W / Up / right trigger**, and brake with **S / Down / left trigger**. Once stopped, release and press the brake again for reverse. Press **R** or the gamepad's **top face button (Y / Triangle)** to reset.
 
-Hold **Space** or the gamepad's **left face button (X / Square)** for the handbrake, and **G** or **click the left stick** for the horn. Each career car has its own. Tyres leave black marks when they slide on asphalt and brown tracks on earth.
+Hold **Space** or the gamepad's **left face button (X / Square)** for the handbrake, and **G** or **click the left stick** for the horn. Each career car has its own. Side roads have a low hump just before the main road. Tyres leave black marks when they slide on asphalt and brown tracks on earth.
 
 Hold the **right mouse button** and move the mouse to look around. The view stays where you leave it while the car is parked, and returns behind the car when you drive off. In reverse the camera moves to the front to show the way back. Press **C** or **click the right stick** to go through the near, driver's seat, far and bonnet views. Quickstep has no driver's seat.
 

@@ -12,7 +12,8 @@ const CELL := 36.0
 const FAR_CELL := 144.0
 const LOAD_REACH := 108.0
 const HOME_REACH := 330.0
-const HOME_VIEW := 290.0
+const HOME_VIEW := 310.0
+const HOME_WHOLE := 235.0 # Homes further off are still rising out of the ground.
 # Trunks can be hit this close to the car. They sit on their own layer, which
 # the chase camera ignores.
 const TRUNK_REACH := 62.0
@@ -41,6 +42,7 @@ var homes_out := {}
 var shapes := {}
 var last_spot := Vector3.INF
 var turn := 0
+static var shade_reach := 80.0 # Set by the graphics quality.
 
 
 func dress(owner_world: Node3D) -> void:
@@ -146,7 +148,9 @@ func _process(_delta: float) -> void:
 		stream_plants(here, 64 if jumped else 2)
 		stream_trunks(here)
 	if jumped or turn % 3 == 1:
-		stream_homes(here, 64 if jumped else 1)
+		stream_homes(here, 1000 if jumped else 1)
+	if jumped or turn % 3 == 2:
+		raise_homes(here)
 
 
 func stream_plants(here: Vector3, budget: int) -> void:
@@ -210,7 +214,7 @@ func grow_chunk(kinds: Dictionary) -> Node3D:
 	for kind: String in kinds:
 		var info: Dictionary = Kit.KINDS[kind]
 		var close := patch(chunk, Kit.mesh(kind), kinds[kind])
-		close.visibility_range_end = info.near + CELL * 0.75
+		close.visibility_range_end = info.near + CELL * 0.75 + 6.0
 		close.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if not info.get("far", false):
 			# Low plants turn into flat pictures of themselves, then sink away.
@@ -220,7 +224,8 @@ func grow_chunk(kinds: Dictionary) -> Node3D:
 		else:
 			# The flat picture throws the tree's shadow, at a fraction of the cost.
 			var shade := patch(chunk, Kit.far_mesh(kind, true), kinds[kind])
-			shade.visibility_range_end = info.near + CELL * 0.75
+			# As far as the sun's shadows reach, so they fade instead of ending.
+			shade.visibility_range_end = shade_reach + CELL * 0.75
 			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	return chunk
 
@@ -230,12 +235,28 @@ func stream_homes(here: Vector3, budget: int) -> void:
 		if homes_out[i].position.distance_to(here) > HOME_REACH + 40.0:
 			homes_out[i].queue_free()
 			homes_out.erase(i)
+	# Nearest first, so nothing close is left for later.
+	var wanted: Array[Vector2] = []
 	for i in data.homes.size():
-		if budget <= 0:
-			return
-		if not homes_out.has(i) and data.homes[i].origin.distance_squared_to(here) < HOME_REACH * HOME_REACH:
-			homes_out[i] = place_home(self, HOMES[data.home_kinds[i]], data.homes[i])
-			budget -= 1
+		var away: float = data.homes[i].origin.distance_squared_to(here)
+		if away < HOME_REACH * HOME_REACH and not homes_out.has(i):
+			wanted.append(Vector2(away, i))
+	if budget < wanted.size():
+		wanted.sort()
+	for next in wanted.slice(0, budget):
+		var i := int(next.y)
+		homes_out[i] = place_home(self, HOMES[data.home_kinds[i]], data.homes[i])
+
+
+# Far homes grow out of the ground instead of appearing whole.
+func raise_homes(here: Vector3) -> void:
+	for lot: Node3D in homes_out.values():
+		var share := 1.0 - smoothstep(HOME_WHOLE, HOME_VIEW - 10.0, lot.position.distance_to(here))
+		if lot.get_meta(&"share", 1.0) != share:
+			lot.set_meta(&"share", share)
+			var model := lot.get_child(0) as Node3D
+			model.visible = share > 0.0
+			model.position.y = -(1.0 - share) * float(lot.get_meta(&"tall")) + float(lot.get_meta(&"foot"))
 
 
 func build_homes(result: Data) -> void:
@@ -289,13 +310,15 @@ func place_home(group: Node3D, choice: Array, pose: Transform3D) -> Node3D:
 	var bounds := AABB()
 	var first := true
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		part.visibility_range_end = HOME_VIEW
+		part.visibility_range_end = HOME_VIEW + 15.0
 		var box := lot.global_transform.affine_inverse() * part.global_transform * part.get_aabb()
 		bounds = box if first else bounds.merge(box)
 		first = false
 	# Models have different origins; centre them and stand them on the ground.
 	var middle := bounds.get_center()
 	model.position -= Vector3(middle.x, bounds.position.y, middle.z)
+	lot.set_meta(&"foot", model.position.y)
+	lot.set_meta(&"tall", bounds.size.y + 0.3)
 	collision_box(lot, Vector3(0, bounds.size.y * 0.5, 0), bounds.size * Vector3(0.94, 1.0, 0.94))
 	return lot
 

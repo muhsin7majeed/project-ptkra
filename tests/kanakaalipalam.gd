@@ -34,7 +34,7 @@ func run() -> void:
 				for offset in [-2.1, 0.0, 2.1]:
 					var site: Vector3 = road[i] + across * offset
 					var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(site + Vector3.UP * 3.0, site - Vector3.UP))
-					check(not hit.is_empty() and hit.collider.get_parent().name == &"NetworkRoad" and hit.collider.get_parent().get_meta(&"grip") == 1.0 and absf(hit.position.y - site.y) < 0.005, "Road blocked or changed at %d, offset %.1f." % [i, offset])
+					check(not hit.is_empty() and (hit.collider.get_parent().name == &"NetworkRoad" and hit.collider.get_parent().get_meta(&"grip") == 1.0 and absf(hit.position.y - site.y) < 0.005 or hit.collider.get_parent().name == &"SpeedHumps" and hit.position.y - site.y < 0.065), "Road blocked or changed at %d, offset %.1f." % [i, offset])
 			for shape: CollisionShape3D in village.find_children("*", "CollisionShape3D", true, false):
 				var bounds := AABB(-shape.shape.size * 0.5, shape.shape.size)
 				for path in [road, layout.gravel_spur]:

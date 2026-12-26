@@ -19,7 +19,7 @@ const COAST_DETAIL_END := 468
 const POCKET_DROPOFF := 20
 const POCKET_HALF_WIDTH := 2.05
 const SPUR_HALF_WIDTH := 1.9
-const BRANCH_INSET := 0.018
+const BRANCH_INSET := 0.0
 const WATER := preload("res://scenes/world/north_water.gdshader")
 const GRAIN := preload("res://scenes/world/coast_grain.gdshader")
 const LAND_Y := -0.18
@@ -47,6 +47,10 @@ var roads: RoadMap
 var career_bays: Array[Transform3D] = []
 var widened: Array[int] = []
 var works: SurfaceTool
+var cutter := preload("res://scenes/world/road_cutter.gd").new()
+var road_count := 0
+var skirts: Array[Array] = [] # Verges waiting until every road is down: mesh, road, corners, tints.
+var mouths: Array[Array] = [] # Where roads join the loop: their first points and half width.
 var sign_spots: Array[Transform3D] = [] # Inverse frames; +Z faces the driver.
 var box := BoxMesh.new()
 var random := RandomNumberGenerator.new()
@@ -78,7 +82,6 @@ func _ready() -> void:
 	build_terrain()
 	build_network()
 	await breathe("Building bridges and houses", 0.2)
-	build_pocket_roads()
 	build_bridge_edges()
 	if career_mode:
 		var detail := PickupDetail.new()
@@ -412,18 +415,26 @@ func build_network() -> void:
 	var asphalt := surface(road_paint)
 	var shoulders := surface(shoulder_paint)
 	var markings := surface(paint(Color("e8dcbf"), true))
+	find_mouths()
 	add_road_strip(layout.ring, true, asphalt, shoulders, markings)
-	add_road_strip(layout.connector, false, asphalt, shoulders, markings)
 	var edge: Node3D
 	if career_mode:
 		edge = preload("res://scenes/world/surroundings.gd").new()
 		edge.name = "Surroundings"
 		add_child(edge)
 		edge.pave(self, asphalt, shoulders, markings)
+	add_road_strip(layout.connector, false, asphalt, shoulders, markings)
+	build_pocket_roads()
+	if career_mode:
 		var lane_network := preload("res://scenes/world/lanes.gd").new()
 		lane_network.name = "Lanes"
 		add_child(lane_network)
 		lane_network.build(self)
+		var humps := preload("res://scenes/world/speed_humps.gd").new()
+		humps.name = "Humps"
+		add_child(humps)
+		humps.build(self)
+	lay_skirts(shoulders)
 	finish(asphalt, "NetworkRoad", 1.0)
 	finish(shoulders, "Verge", 0.64)
 	finish(markings, "RoadMarkings")
@@ -432,15 +443,64 @@ func build_network() -> void:
 		works = null
 
 
+func find_mouths() -> void:
+	var back := layout.connector.duplicate()
+	back.reverse()
+	var roads_in: Array[Array] = [[layout.connector, Layout.CONNECTOR_HALF_WIDTH], [back, Layout.CONNECTOR_HALF_WIDTH]]
+	if career_mode:
+		for road: Dictionary in layout.exits + layout.side_roads:
+			roads_in.append([road.points, road.half_width])
+	for road in roads_in:
+		mouths.append([road[0].slice(0, 12), road[1] + 1.2])
+
+
+# Whether another road opens here, so the loop shows no worn edge or white line.
+func at_mouth(point: Vector3) -> bool:
+	for mouth in mouths:
+		if mouth[0][0].distance_squared_to(point) > 900.0:
+			continue
+		for i in range(1, mouth[0].size()):
+			if Geometry3D.get_closest_point_to_segment(point, mouth[0][i - 1], mouth[0][i]).distance_to(point) < mouth[1]:
+				return true
+	return false
+
+
+# Verges go under everything, so they are cut by every road.
+func lay_skirts(mesh: SurfaceTool) -> void:
+	var waiting: Array[Array] = []
+	for skirt in skirts:
+		if skirt[0] != mesh:
+			waiting.append(skirt)
+			continue
+		var tints: Array[Color] = []
+		if skirt.size() > 3:
+			tints.assign(skirt[3])
+		cutter.lay(mesh, skirt[1], skirt[2], tints)
+	skirts = waiting
+
+
+# Side roads open out where they meet the loop.
+func flare(points: PackedVector3Array, index: int, half_width: float) -> float:
+	if not career_mode or half_width > 3.3:
+		return 0.0
+	var walked := mini(index, points.size() - 1 - index if points == layout.connector else index) * 2.2
+	var tip := points[0] if walked == index * 2.2 else points[-1]
+	var room: float = layout.widths[layout.nearest_index(tip)]
+	return 1.5 * (1.0 - smoothstep(room - 0.5, room + 6.0, walked))
+
+
 func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTool, shoulders: SurfaceTool, markings: SurfaceTool, half_width := Layout.CONNECTOR_HALF_WIDTH) -> void:
+	var road := road_count
+	road_count += 1
+	var strips: Array[Array] = []
 	for i in range(points.size() - (0 if closed else 1)):
 		var j := (i + 1) % points.size()
 		var a := points[i]
 		var b := points[j]
 		var ai := layout.lateral(points, i, closed)
 		var bi := layout.lateral(points, j, closed)
-		var wi: float = layout.widths[i] if closed else half_width
-		var wj: float = layout.widths[j] if closed else half_width
+		var wi: float = layout.widths[i] if closed else half_width + flare(points, i, half_width)
+		var wj: float = layout.widths[j] if closed else half_width + flare(points, j, half_width)
 		var junction := near_intersection(i) if closed else (i < 4 or i > points.size() - 5)
 		var roadside_tint := Color.WHITE
 		if closed and not junction:
@@ -456,12 +516,22 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 		if closed and career_mode and layout.paved[i] < wi - 0.05 or closed and career_mode and layout.paved[j] < wj - 0.05:
 			lay_works([a, b], [ai, bi], [layout.paved[i], layout.paved[j]], [wi, wj], [left_width_a, left_width_b], asphalt, detail, next_detail)
 		else:
-			road_quad(asphalt, [left_a, right_a, right_b, left_b], roadside_tint, detail, next_detail,
-				[Vector2(wi + left_width_a, 0.0), Vector2(0.0, wi + left_width_a), Vector2(0.0, wj + left_width_b), Vector2(wj + left_width_b, 0.0)])
-		if not junction and maxf(a.y, b.y) < 0.25:
+			# Moving an edge further off in the texture leaves no wear along it.
+			var open := [Vector2.ZERO, Vector2.ZERO]
+			if closed and junction or closed and career_mode and layout.kind[i] == 2:
+				open = [Vector2(3.0 * float(at_mouth(right_a)), 3.0 * float(at_mouth(left_a))), Vector2(3.0 * float(at_mouth(right_b)), 3.0 * float(at_mouth(left_b)))]
+			var from := Color(roadside_tint, detail)
+			var to := Color(roadside_tint, next_detail)
+			cutter.lay(asphalt, road, [left_a, right_a, right_b, left_b], [from, from, to, to],
+				[Vector2(wi + left_width_a, 0.0) + open[0], Vector2(0.0, wi + left_width_a) + open[0], Vector2(0.0, wj + left_width_b) + open[1], Vector2(wj + left_width_b, 0.0) + open[1]])
+		strips.append([left_a, right_a, right_b, left_b] as Array[Vector3])
+		if maxf(a.y, b.y) < 0.25:
 			var drop := Vector3.UP * 0.24
-			road_quad(shoulders, [left_a - ai * 0.9 - drop, left_a, left_b, left_b - bi * 0.9 - drop], Color.WHITE, detail, next_detail)
-			road_quad(shoulders, [right_a, right_a + ai * 0.9 - drop, right_b + bi * 0.9 - drop, right_b], Color.WHITE, detail, next_detail)
+			var tints: Array[Color] = [Color(Color.WHITE, detail), Color(Color.WHITE, detail), Color(Color.WHITE, next_detail), Color(Color.WHITE, next_detail)]
+			# At a sharp corner the loop's own asphalt cuts its verge too.
+			var holder := -1 if junction else road
+			skirts.append([shoulders, holder, [left_a - ai * 0.9 - drop, left_a, left_b, left_b - bi * 0.9 - drop] as Array[Vector3], tints])
+			skirts.append([shoulders, holder, [right_a, right_a + ai * 0.9 - drop, right_b + bi * 0.9 - drop, right_b] as Array[Vector3], tints])
 		if career_mode and closed and absi(i - layout.bridges[0].index) <= 32:
 			for side: float in [-1.0, 1.0]:
 				var edge_a := a + side * ai * (wi - 0.34) + Vector3.UP * 0.013
@@ -476,6 +546,8 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 		elif closed and not junction and (layout.kind[i] != 1 or a.y > 0.8) and i % 5 == 2 or not closed and half_width > 3.0 and i % 5 == 2 and i > 6:
 			var rise := Vector3.UP * 0.013
 			quad(markings, a - ai * 0.06 + rise, a + ai * 0.06 + rise, b + bi * 0.06 + rise, b - bi * 0.06 + rise)
+	for strip: Array[Vector3] in strips:
+		cutter.claim(road, strip)
 
 
 # Through the works: old asphalt in the middle, red earth on both sides, and
@@ -501,7 +573,8 @@ func mark_old_highway(markings: SurfaceTool, a: Vector3, b: Vector3, ai: Vector3
 	for side: float in [-1.0, 1.0]:
 		var p := a + ai * side * (wi - 0.3) + rise
 		var q := b + bi * side * (wj - 0.3) + rise
-		quad(markings, p - ai * 0.06, p + ai * 0.06, q + bi * 0.06, q - bi * 0.06)
+		if not at_mouth(p) and not at_mouth(q):
+			quad(markings, p - ai * 0.06, p + ai * 0.06, q + bi * 0.06, q - bi * 0.06)
 	if index % 5 < 2:
 		quad(markings, a - ai * 0.07 + rise, a + ai * 0.07 + rise, b + bi * 0.07 + rise, b - bi * 0.07 + rise)
 
@@ -533,9 +606,11 @@ func build_pocket_roads() -> void:
 	for side in 24:
 		var a := side * TAU / 24.0
 		var b := (side + 1) * TAU / 24.0
-		gravel.add_vertex(end)
-		gravel.add_vertex(end + Vector3(cos(a), 0.0, sin(a)) * 7.25)
-		gravel.add_vertex(end + Vector3(cos(b), 0.0, sin(b)) * 7.25)
+		var from := end + Vector3(cos(a), 0.0, sin(a)) * 7.25
+		var to := end + Vector3(cos(b), 0.0, sin(b)) * 7.25
+		cutter.lay(gravel, -1, [end, from, to, to])
+		cutter.claim(road_count, [end, from, to, to])
+	road_count += 1
 	finish(asphalt, "CoastalPocketRoad", 0.9)
 	finish(gravel, "GravelSpur", 0.64)
 	branch_sign(layout.coastal_pocket, 3, 1.0, "THOTTAPPALLY LANE")
@@ -566,8 +641,12 @@ func build_branch_strip(points: PackedVector3Array, mesh: SurfaceTool, loose: bo
 		var parking := 0.0 if loose else 5.55 * (1.0 - smoothstep(1.7, 4.4, absf(i - POCKET_DROPOFF)))
 		left_edge.append(centre - across * (width + parking))
 		right_edge.append(centre + across * width)
+	var road := road_count
+	road_count += 1
 	for i in range(points.size() - 1):
-		quad(mesh, left_edge[i], right_edge[i], right_edge[i + 1], left_edge[i + 1])
+		cutter.lay(mesh, road, [left_edge[i], right_edge[i], right_edge[i + 1], left_edge[i + 1]])
+	for i in range(points.size() - 1):
+		cutter.claim(road, [left_edge[i], right_edge[i], right_edge[i + 1], left_edge[i + 1]])
 
 
 func branch_sign(points: PackedVector3Array, index: int, side: float, text: String) -> void:

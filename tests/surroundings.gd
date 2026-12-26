@@ -32,7 +32,7 @@ func run() -> void:
 		check(layout.path_length(points.slice(stop), false) > (300.0 if road.main else 45.0), "%s ends too close behind its block." % road.name)
 		for i in range(1, stop - 2):
 			var hit := space.intersect_ray(ray(points[i] + Vector3.UP * 0.8, points[i] - Vector3.UP * 0.8, car))
-			check(not hit.is_empty() and hit.collider.get_parent().name == &"NetworkRoad", "Uneven or blocked road on %s at %d." % [road.name, i])
+			check(not hit.is_empty() and hit.collider.get_parent().name in [&"NetworkRoad", &"SpeedHumps"], "Uneven or blocked road on %s at %d." % [road.name, i])
 		# The block must stop a car anywhere across the road, not only in the lane.
 		var forward := (points[stop + 1] - points[stop - 1]).normalized()
 		var across: Vector3 = layout.lateral(points, stop, false)

@@ -12,7 +12,9 @@ const EDGE_DATA := "res://assets/maps/north_alappuzha/surroundings.json"
 const EDGE_MARGIN := 70.0
 const LANE_DATA := "res://assets/maps/north_alappuzha/lanes.json"
 const LANE_HALF_WIDTH := 1.95
-const LANE_Y := ROAD_Y - 0.018
+const LANE_Y := ROAD_Y
+const HUMP_HEIGHT := 0.055
+const HUMP_LENGTH := 1.3
 const SPILLWAY_DECK := 1.7
 # Shops and houses between the road and the estuary need this much ground.
 const ESTUARY_SETBACK := 24.0
@@ -39,6 +41,7 @@ var side_roads: Array[Dictionary] = []
 var lanes: Array[Dictionary] = []
 var lane_cells := {}
 var lane_mouths := {}
+var humps := {} # Inverse frames by 12 m square; +Z runs along the road.
 var sites: Array[Dictionary] = [] # Plots kept for landmarks, pumps and the dealer.
 var backwaters: Array[PackedVector2Array] = []
 var shallows: Array[PackedVector2Array] = []
@@ -267,6 +270,22 @@ func at_lane_mouth(site: Vector3, padding: float) -> bool:
 				if Vector2(site.x - mouth.x, site.z - mouth.z).length() < LANE_HALF_WIDTH + 2.5 + padding:
 					return true
 	return false
+
+
+func hump_shape(along: float) -> float:
+	return HUMP_HEIGHT * maxf(0.0, cos(along / HUMP_LENGTH * PI)) if absf(along) < HUMP_LENGTH * 0.5 else 0.0
+
+
+# How far a speed hump lifts whatever stands here.
+func hump_lift(point: Vector3) -> float:
+	var cell := Vector2i(floori(point.x / 12.0), floori(point.z / 12.0))
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			for frame: Transform3D in humps.get(cell + Vector2i(x, z), []):
+				var local := frame * point
+				if absf(local.x) < 3.4 and absf(local.z) < HUMP_LENGTH * 0.5:
+					return hump_shape(local.z)
+	return 0.0
 
 
 # Lanes that leave the loop carry the playable area with them.
