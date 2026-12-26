@@ -206,7 +206,7 @@ func sample(at: float) -> Dictionary:
 	return {
 		"point": layout.ring[i].lerp(layout.ring[j], share),
 		"across": layout.lateral(layout.ring, i, true).slerp(layout.lateral(layout.ring, j, true), share),
-		"half": lerpf(layout.widths[i], layout.widths[j], share),
+		"half": lerpf(layout.paved[i], layout.paved[j], share),
 	}
 
 

@@ -23,7 +23,7 @@ func gather(from: Node) -> void:
 			var overrides := []
 			for i in part.get_surface_override_material_count():
 				overrides.append(part.get_surface_override_material(i))
-			if take([part.mesh, part.material_override, overrides, part.cast_shadow, part.skin]):
+			if take([look_of(part.mesh, part.material_override, overrides), part.cast_shadow, part.skin != null]):
 				var copy := MeshInstance3D.new()
 				copy.mesh = part.mesh
 				for i in overrides.size():
@@ -31,10 +31,24 @@ func gather(from: Node) -> void:
 				stage(copy, part, part.get_aabb())
 		elif part is MultiMeshInstance3D and part.multimesh != null and part.multimesh.mesh != null:
 			var source: MultiMesh = part.multimesh
-			if take([source.mesh, part.material_override, source.use_colors, source.use_custom_data, part.cast_shadow]):
+			if take([look_of(source.mesh, part.material_override, []), source.use_colors, source.use_custom_data, part.cast_shadow]):
 				stage(one_of(source.mesh, source.use_colors, source.use_custom_data), part, source.mesh.get_aabb())
 		elif part is CPUParticles3D and part.mesh != null and take([part.mesh, part.material_override]):
 			stage(one_of(part.mesh, true, false), part, part.mesh.get_aabb())
+
+
+# Shaders depend on materials and on what each vertex holds, not on the shape.
+# Hundreds of road sections share a handful of looks.
+func look_of(mesh: Mesh, over: Material, overrides: Array) -> Array:
+	var look := []
+	for i in mesh.get_surface_count():
+		var material: Material = over
+		if material == null and i < overrides.size():
+			material = overrides[i]
+		if material == null:
+			material = mesh.surface_get_material(i)
+		look.append([material, mesh.surface_get_format(i) if mesh is ArrayMesh else 0])
+	return look
 
 
 func gather_mesh(mesh: Mesh) -> void:

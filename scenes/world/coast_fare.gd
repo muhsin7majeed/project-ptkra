@@ -5,7 +5,7 @@ enum Stage { PICKUP, DROPOFF, COMPLETE }
 const FARE := 120
 const STOP_SECONDS := 0.6
 const STOP_SPEED := 0.45
-const BAY_HALF_WIDTH := 0.75
+const BAY_HALF_WIDTH := 1.0
 const BAY_HALF_LENGTH := 3.0
 const PASSENGER_SPEED := 1.35
 const PASSENGER_MODEL := preload("res://assets/characters/passenger/passenger.glb")

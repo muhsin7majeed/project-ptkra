@@ -17,6 +17,7 @@ const SPILLWAY_DECK := 1.7
 # Shops and houses between the road and the estuary need this much ground.
 const ESTUARY_SETBACK := 24.0
 const HIGHWAY_HALF_WIDTH := 8.2
+const OLD_HIGHWAY_HALF := 3.9 # The two-lane road still in use through the works.
 
 var ring := PackedVector3Array()
 var connector := PackedVector3Array()
@@ -30,7 +31,8 @@ var river_cells := {}
 var bridges: Array[Dictionary] = []
 var junctions: Array[int] = []
 var connector_junctions: Array[int] = []
-var widths := PackedFloat32Array()
+var widths := PackedFloat32Array() # Everything cleared for the road.
+var paved := PackedFloat32Array() # The asphalt within it.
 var kind := PackedInt32Array()
 var exits: Array[Dictionary] = []
 var side_roads: Array[Dictionary] = []
@@ -79,6 +81,7 @@ func load_network() -> void:
 			height = maxf(height, ROAD_Y + float(bridge.height) * (1.0 - smoothstep(half_span, half_span + 36.0, from_middle)))
 		ring[i].y = height
 	length = path_length(ring, true)
+	paved = widths.duplicate()
 
 	var side_road := project_line(map.connector)
 	connector_junctions = [nearest_index(side_road[0]), nearest_index(side_road[-1])]
@@ -153,6 +156,7 @@ func load_surroundings() -> void:
 	for stream: Dictionary in data.streams:
 		add_stream(flatten(project_line(stream.points)))
 	sites = preload("res://scenes/world/site_plan.gd").plots(self)
+	lay_old_highway()
 	backwater_bounds = bounds_of(backwaters)
 	shallow_bounds = bounds_of(shallows)
 
@@ -230,6 +234,20 @@ func lane_gap(site: Vector3) -> float:
 	for point: Vector3 in lane_cells.get(Vector2i(floori(site.x / 12.0), floori(site.z / 12.0)), PackedVector3Array()):
 		closest = minf(closest, Vector2(site.x - point.x, site.z - point.z).length())
 	return closest
+
+
+# NH66 keeps its old two lanes through the works. Bridges are finished to full
+# width, and so is the road where others join it.
+func lay_old_highway() -> void:
+	paved = widths.duplicate()
+	var joins: Array[int] = connector_junctions.duplicate()
+	for road: Dictionary in side_roads:
+		joins.append(nearest_index(road.points[0]))
+	for i in range(junctions[2], ring.size()):
+		var works := smoothstep(14.0, 34.0, mini(i - junctions[2], ring.size() - i)) * (1.0 - smoothstep(ROAD_Y + 0.02, ROAD_Y + 0.5, ring[i].y))
+		for join in joins:
+			works *= smoothstep(20.0, 34.0, wrapped_distance(i, join))
+		paved[i] = lerpf(widths[i], OLD_HIGHWAY_HALF, works)
 
 
 func on_site(point: Vector3, padding: float) -> bool:

@@ -49,8 +49,8 @@ func _ready() -> void:
 	column.grow_vertical = Control.GROW_DIRECTION_BOTH
 	column.offset_left = -404.0
 	column.offset_right = -84.0
-	var word: Label = Hud.label(92, Hud.GOLD)
-	word.text = "PTKR"
+	var word: Label = Hud.label(84, Hud.GOLD)
+	word.text = "PTKRA"
 	column.add_child(word)
 	var line: Label = Hud.label(19, Hud.INK)
 	line.text = "A taxi on the coast road"

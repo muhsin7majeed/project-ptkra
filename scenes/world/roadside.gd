@@ -49,8 +49,10 @@ func dress(owner_world: Node3D) -> void:
 	obstacle_cells.clear()
 	for part in [world.get_node("FirstPickupDetail"), world.get_node("Kanakaalipalam"), self]:
 		add_obstacles(part)
-	build_median()
-	build_signs()
+	var signs := preload("res://scenes/world/signs.gd").new()
+	signs.name = "Signs"
+	world.add_child(signs)
+	signs.build(world, self)
 	build_poles()
 	build_river_banks()
 	build_waterfront()
@@ -174,40 +176,6 @@ func build_footpath(row: Node3D, from: int, to: int, side: int) -> void:
 	world.batch(world.box, world.paint(Color("3a3d3b")), dark_kerbs)
 
 
-func build_median() -> void:
-	var concrete: SurfaceTool = world.branch_surface(preload("res://assets/environment/first_pickup/concrete_floor_02_diff_1k.jpg"), Color("d8d2c2"), 2.4)
-	var plants: Array[Transform3D] = []
-	for i in range(layout.junctions[2] + 30, layout.ring.size() - 30):
-		if median_gap(i) or median_gap(i + 1):
-			continue
-		var a: Vector3 = layout.ring[i]
-		var b: Vector3 = layout.ring[i + 1]
-		var ai: Vector3 = layout.lateral(layout.ring, i, true) * 0.6
-		var bi: Vector3 = layout.lateral(layout.ring, i + 1, true) * 0.6
-		var up := Vector3.UP * 0.2
-		world.quad(concrete, a - ai, b - bi, b - bi + up, a - ai + up)
-		world.quad(concrete, a + ai + up, b + bi + up, b + bi, a + ai)
-		world.quad(concrete, a - ai + up, b - bi + up, b + bi + up, a + ai + up)
-		for end: Array in [[i - 1, a, ai], [i + 2, b, bi]]:
-			if median_gap(end[0]):
-				world.quad(concrete, end[1] - end[2], end[1] + end[2], end[1] + end[2] + up, end[1] - end[2] + up)
-		if i % 3 == 0 and a.y < 0.3:
-			plants.append(Transform3D(Basis(Vector3.UP, i * 1.9).scaled_local(Vector3.ONE * 0.0062), a + up))
-	world.finish(concrete, "HighwayMedian", 0.64)
-	world.batch_groves("InlandShrubs", preload("res://assets/environment/first_pickup/trop_shrub_05.obj"), world.foliage(preload("res://assets/environment/first_pickup/trop_shrub_05.png"), Color("b0c59c")), plants)
-
-
-# Openings at junctions and fare stops, plus regular U-turns.
-func median_gap(index: int) -> bool:
-	if leaves_loop(index, 9.0) or index % 130 < 6:
-		return true
-	for stop: int in world.FARE_STOPS:
-		var ahead := absi(index - stop)
-		if ahead > 5 and ahead < 13:
-			return true
-	return false
-
-
 func build_poles() -> void:
 	var concrete: StandardMaterial3D = world.paint(Color("a9a69b"))
 	var poles: Array[Transform3D] = []
@@ -271,41 +239,6 @@ func close_wires(wires: SurfaceTool) -> void:
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	part.visibility_range_end = 170.0
 	add_child(part)
-
-
-func build_signs() -> void:
-	world.add_sign(layout.junctions[0] + 26, "COASTAL ROAD  ↑\nPallana  പല്ലന")
-	world.add_sign(layout.junctions[1] - 22, "←  Kumarakodi  കുമാരകോടി\n↑  Trikkunnappuzha  തൃക്കുന്നപ്പുഴ")
-	world.add_sign(layout.junctions[1] + 50, "PALLANA\nപല്ലന")
-	world.add_sign(layout.junctions[2] - 22, "←  Alappuzha  ആലപ്പുഴ\n→  Haripad  ഹരിപ്പാട്")
-	world.add_sign(1486, "KARUVATTA\nകരുവാറ്റ")
-	world.add_sign(layout.ring.size() - 34, "↑  Alappuzha  ആലപ്പുഴ\n←  Thottappally  തോട്ടപ്പള്ളി")
-	for i: int in layout.connector_junctions:
-		world.add_sign(i - 10, "KANAKAALIPALAM\nLocal connector")
-	for i: int in [layout.junctions[2] + 44, 1580, 1780, 2060]:
-		shield(i)
-
-
-func shield(index: int) -> void:
-	var across: Vector3 = layout.lateral(layout.ring, index, true)
-	var stand := Node3D.new()
-	stand.position = layout.ring[index] + across * (layout.widths[index] + 1.5)
-	stand.rotation.y = world.yaw_at(index) + PI
-	add_child(stand)
-	stand.add_to_group(&"road_signs")
-	world.local_box(stand, Vector3(0, 1.0, 0), Vector3(0.09, 2.3, 0.09), world.paint(Color("6e7062")))
-	world.local_box(stand, Vector3(0, 2.35, 0.02), Vector3(0.92, 1.06, 0.05), world.paint(Color("20242a")))
-	world.local_box(stand, Vector3(0, 2.35, 0.05), Vector3(0.82, 0.96, 0.04), world.paint(Color("f0b722")))
-	var text := Label3D.new()
-	text.text = "NH\n66"
-	text.font = world.SIGN_FONT
-	text.font_size = 72
-	text.pixel_size = 0.0055
-	text.line_spacing = -26.0
-	text.outline_size = 0
-	text.modulate = Color("20242a")
-	text.position = Vector3(0, 2.33, 0.08)
-	stand.add_child(text)
 
 
 func build_river_banks() -> void:

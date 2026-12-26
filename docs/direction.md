@@ -20,7 +20,7 @@ A peaceful, good-looking tropical place that is a pleasure to drive around. The 
 - **Mixed look.** Softer, flatter colours on plants and land; fairly detailed cars.
 - **Crashes stay light.** Sound, sparks and camera shake, with no damage or repair costs. Vary the mix so no two hits feel the same.
 - **Keep the map scale.** Leave out real lanes that don't fit at 0.365.
-- **Taxi look is open again.** On 2026-12-26 the owner asked about yellow paint, a roof sign and Indian plates. Planned in milestone 3 of the [roadmap](roadmap.md#milestones).
+- **Taxi look is open again.** On 2026-12-26 the owner asked about yellow paint, a roof sign and Indian plates. Built on 2026-12-26: plates, roof sign, indicators and a choice of paint.
 - **The loop is the playable area for now.** Main roads continue past road blocks, and the map will grow outward along them.
 
 ## What the real place looks like
@@ -65,7 +65,8 @@ From the owner's first play-through, all done on 2026-12-26:
 **Needs the owner's eye or ear**
 - Overall light and mood, the rain and the lightning.
 - Every sound. They were chosen and levelled by measurement, not by listening.
-- Fares and car prices. A careful scripted driver takes 1 min 40 s for a 1.3 km fare worth ₹100. At that rate the first loan takes about 20 minutes, and all four cars about three hours. The hours are estimates, not measured play.
+- Car prices, fares and loans: figures are in [career design](career-design.md#money). A careful scripted driver covers 1.3 km in about two minutes, for ₹305.
+- The regulars' stories and the radio host's lines in `people.gd` and `intro.gd`. The Malayalam on boards needs a reader's check.
 
 **Still open**
 - Motorbikes and scooters with riders. None of the models found so far is good enough. Parked scooters are in.
@@ -77,7 +78,7 @@ From the owner's first play-through, all done on 2026-12-26:
 
 ## Candidate cars
 
-Checked on 2026-12-26, by Daniel Zhabotinsky, who also made Kiri. All are CC BY 4.0 with no real brands. Each has a modelled cabin with its own dashboard, and separate steering wheel, wheels, indicators and number plates. They are left-hand drive, so the cabin must be mirrored, as Kiri's is. None is in the game yet.
+Checked on 2026-12-26, by Daniel Zhabotinsky, who also made Kiri. All are CC BY 4.0 with no real brands. Each has a modelled cabin with its own dashboard, and separate steering wheel, wheels, indicators and number plates. They are left-hand drive, so the cabin must be mirrored, as Kiri's is. All five are the player's cars since 2026-12-26.
 
 | Car | Suits | Triangles |
 | --- | --- | ---: |

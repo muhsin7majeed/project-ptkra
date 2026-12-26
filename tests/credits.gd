@@ -2,7 +2,7 @@ extends SceneTree
 
 # Every shipped asset must be named in a SOURCE.md, and every source in CREDITS.md.
 const CHECKED := ["glb", "obj", "png", "jpg", "ogg", "wav", "ttf", "json"]
-const OUR_OWN := ["res://assets/android/preview.png"]
+const OUR_OWN := ["res://assets/android/preview.png", "res://assets/title/icon.png", "res://assets/title/splash.png"]
 const NOT_WORKS := ["creativecommons.org", "openfontlicense.org", "opendatacommons.org", "/license", "/copyright", "api.openstreetmap", "/sites/default/", "sketchfab.com/bhagathartworks", "sketchfab.com/comrade1280", "sketchfab.com/DanielZhabotinsky", "sketchfab.com/nayanpachori19", "sketchfab.com/R3indeer"]
 var failed := false
 var credits := FileAccess.get_file_as_string("res://CREDITS.md")

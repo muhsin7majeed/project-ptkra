@@ -6,16 +6,18 @@ PTKR is a single-player taxi simulator about weighty driving and relaxed explora
 
 ## Playable now
 
-- **Career:** choose one of four used cars on a loan, register it, then pick from four open passenger requests between 18 named stops. Fares follow distance, with more at night and in rain and a tip for a clean ride. Purchase, registration, earnings and repayments are saved. Quitting mid-fare drops that fare without payment.
-- **Menus:** title screen, garage, settings with four graphics levels, and a credits page read from `CREDITS.md`. All work with keyboard, mouse and gamepad. A new career sets the old one aside instead of deleting it.
-- **Garage:** Kiri ’86 and three modern cars, Myna, Heron and Gaur, with a turntable, prices and measured speed, acceleration and braking.
-- **Driving:** chase and right-hand driver's seat views, a turning steering wheel, live gauges, working lights, potholes that can be felt, and crashes with varied sound, sparks and shake. An Android preview has touch controls.
-- **Day and weather:** a saved two-hour day with dusk, streetlights, clouds, rain, puddles, lightning and drying roads.
-- **World:** the 4.9 km loop and 20.7 km of real small streets, planted throughout, with 750 homes, sourced shop streets, boats and parked scooters. Trees, poles and guard stones stop a car. NH66 is a divided highway.
-- **Screen:** a turning map with the route, a big map with every request, speed, wallet, clock, and a pause screen listing the controls.
-- **Sound:** an engine for each car, traffic engines and horns, birds, insects, wind, water, surf, rain, thunder and rough ground.
-- **Traffic:** cars, a farm truck, buses and autorickshaws keep left on the loop, queue behind a stopped taxi and pass when it is safe. A few slow vehicles use the small streets.
-- **Edges:** NH66, the coastal road and four side roads continue past the playable area behind road blocks. See [roads beyond the playable area](alappuzha-world.md#roads-beyond-the-playable-area).
+- **Opening:** a flight along the real coast with a radio host in subtitles, a driving licence to fill in, and a showroom.
+- **Showroom:** five new cars in three versions and nine colours, a price breakdown, a deposit, three loan offers, and free test drives in a fenced yard with cones, a slope and a rough patch.
+- **Money:** the bank collects each morning. Paying on time and good ratings raise the credit score, which raises what the bank lends. A missed payment costs a small fee and some trust, never the car. Petrol is used up and bought at three pumps.
+- **Cars:** Nila Ace, Kiri Zen, Nila Urban, Malabar Eugene, Malabar Carter, and the uncle's Kiri ’86, which isn't obtainable yet. All have modelled cabins, a working mirror, dials, indicators that cancel themselves, Indian plates and a lit roof sign.
+- **Work:** people wait at 18 stops and their card shows only when the taxi is close. Each has a mood: easy, in a hurry, careful, or sightseeing. Knocks, potholes and speed cost stars. Six regulars ring and tell a story over four rides each. The Vazhi ride app opens after 25 rides with a 4.2 rating.
+- **Phone:** bank, people and work, with the next goals.
+- **Driving:** chase and right-hand driver's seat views, potholes that can be felt, and crashes with sound, sparks and shake but no damage. R returns to the nearest road.
+- **Day and weather:** a two-hour day with dusk, streetlights, clouds, rain, puddles, lightning and drying roads.
+- **World:** the 4.9 km loop and 20.7 km of small streets, 740 homes, shop streets, and landmarks near their real places: Kumaranasan memorial, a temple, a church, a mosque, a fish market and a highway restaurant. NH66 is under construction, as it is in real life.
+- **Signs:** boards in Malayalam and English, and speed, school, hospital, bus stop, petrol, bump and bridge signs, all on clear ground.
+- **Hill test:** `scenes/hills/hill_map.tscn` is 2.3 km of real road near Vagamon with 224 m of climb, tea rows and distant hills. It isn't linked to the career.
+- **Menus:** title, settings with four graphics levels, credits, pause and big map. Keyboard, mouse and gamepad.
 
 Quickstep remains in standalone free drive.
 
@@ -25,10 +27,10 @@ Concept images supplied on 2026-12-25 set the direction: a bright, slightly pain
 
 | Area | Target | Current gap |
 | --- | --- | --- |
-| Taxi | Yellow, with a lit TAXI roof sign and plates | Red car with nothing marking it as a taxi. Planned in milestone 3 |
-| Cars | Modern hatchback, sedan, compact SUV and van | All but the van; paint colours are fixed |
-| Cockpit | Clear gauges, centre and side mirrors, visible dashboard | Side mirrors don't reflect; the new cars share one dashboard |
-| Fares | A request card with the passenger's face | Card and map list route, price and distance; no face |
+| Taxi | Yellow, with a lit TAXI roof sign and plates | Done. Paint is the player's choice |
+| Cars | Modern hatchback, sedan, compact SUV and van | All but the van |
+| Cockpit | Clear gauges, centre and side mirrors, visible dashboard | Side mirrors don't reflect, and wipers don't move |
+| Fares | A request card with the passenger's face | Card shows who, where, price and mood; no face |
 | People | Varied passengers waiting at shelters, people in towns | One passenger. Nobody walks in the towns: the first attempt looked wrong and was removed on 2026-12-26 |
 | Traffic | Cars, buses, autorickshaws, motorcycles and cyclists | No two-wheelers with riders |
 | Menu | Logo, garage with car stats, job list | All there; the logo is plain lettering |
@@ -37,17 +39,20 @@ Concept images supplied on 2026-12-25 set the direction: a bright, slightly pain
 
 ### Milestones
 
-Approved on 2026-12-26. Details are in [career design](career-design.md).
+Milestones 1 to 5, approved on 2026-12-26, are built:
 
-1. **Foundations.** The map split into sections, a new save format, and a 2 km hill test road on its own ground with height.
-2. **Career start.** Licence intro, dealer, test yard, bank and registration.
-3. **Cars and taxi look.** The new cars in order, versions, plates, roof sign and indicators.
-4. **Work and people.** Roadside passengers, phone, regulars and fuel.
-5. **Home area finished.** Highway works, name boards, road signs, petrol pumps and landmarks. This could be a first public demo.
+1. **Foundations.** Roads drawn in sections, a new save format that sets old careers aside, and the hill test road.
+2. **Career start.** Intro, licence, dealer, test yard, bank and registration.
+3. **Cars and taxi look.** Five new cars and the uncle's, versions, colours, plates, roof sign and indicators.
+4. **Work and people.** Roadside passengers, phone, regulars, ride app and petrol.
+5. **Home area finished.** Highway works, boards, road signs, petrol pumps and landmarks.
 
-Then decide on the south coast (Thrikkunnappuzha, Pathiyankara, Azheekal) with the taxi stand and hired drivers, and on the hills.
+**Next: the owner's play-through**, then a decision on new areas:
 
-Before a public release: a start on a real Windows machine, timing on the RTX 3060 Ti, an icon and a store page. Wipers, music, more traffic models, people in towns and riders on two-wheelers are wanted but not placed yet.
+- **South coast:** Thrikkunnappuzha, Pathiyankara and Azheekal, with the taxi stand, hired drivers and the Kiri ’86.
+- **Hills:** Vagamon as a second map or an update. The test road showed that the look, the speed and the driving all work. It needs a way to travel there, traffic, fares and weather.
+
+Before a public release: a start on a real Windows machine, timing on the RTX 3060 Ti, and a store page. Wipers, music, more traffic models, more kinds of people, people in towns and riders on two-wheelers are wanted but not placed yet.
 
 **On hold: phones.** The owner chose on 2026-12-25 to finish the desktop game first. Work on the look and content first. The S23 long-drive test, phone quality levels and the mid-range target are written up in the [performance plan](direction.md#performance-plan). Keep the Android build working, but don't spend time on it until the owner asks.
 

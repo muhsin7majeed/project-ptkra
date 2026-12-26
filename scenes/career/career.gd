@@ -177,14 +177,6 @@ func warm_up() -> void:
 	var samples := preload("res://scenes/world/warm_up.gd").new()
 	world.add_child(samples)
 	samples.gather(world)
-	for id: String in Cars.LIST:
-		var car := preload("res://scenes/vehicle/car_builder.gd").build({"id": id, "registered": true})
-		car.freeze = true
-		car.collision_layer = 0
-		car.position.y = -50.0
-		world.add_child(car)
-		samples.gather(car)
-		car.queue_free()
 	var grove: Node3D = world.get_node("Grove")
 	for home: Array in grove.HOMES:
 		var model := (home[0] as PackedScene).instantiate()

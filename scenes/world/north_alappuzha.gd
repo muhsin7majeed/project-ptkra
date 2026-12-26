@@ -46,6 +46,8 @@ var layout := Layout.new()
 var roads: RoadMap
 var career_bays: Array[Transform3D] = []
 var widened: Array[int] = []
+var works: SurfaceTool
+var sign_spots: Array[Transform3D] = [] # Inverse frames; +Z faces the driver.
 var box := BoxMesh.new()
 var random := RandomNumberGenerator.new()
 
@@ -98,6 +100,10 @@ func _ready() -> void:
 		roadside.name = "Roadside"
 		add_child(roadside)
 		roadside.dress(self)
+		var works_yard := preload("res://scenes/world/highway_works.gd").new()
+		works_yard.name = "HighwaySite"
+		add_child(works_yard)
+		works_yard.build(self)
 		await breathe("Growing the trees", 0.46)
 		var grove := preload("res://scenes/world/grove.gd").new()
 		grove.name = "Grove"
@@ -256,7 +262,7 @@ func advance_registration(point: Vector3, speed: float, delta: float) -> void:
 	var metres := roundi(Vector2(local.x, local.z).length())
 	var instruction := "Follow the coastal road" if metres > 25 else "Pull into the marked bay and stop"
 	$HUD/TripStatus.text = "REGISTER YOUR TAXI  ·  %d m\n%s\nPaid fares unlock after registration" % [metres, instruction]
-	var stopped_in_bay := absf(local.x) < Fare.BAY_HALF_WIDTH and absf(local.z) < Fare.BAY_HALF_LENGTH and absf(local.y) < 0.5 and speed <= Fare.STOP_SPEED
+	var stopped_in_bay := absf(local.x) < 1.5 and absf(local.z) < Fare.BAY_HALF_LENGTH and absf(local.y) < 0.5 and speed <= Fare.STOP_SPEED
 	registration_stop_time = registration_stop_time + delta if stopped_in_bay else 0.0
 	if registration_stop_time >= Fare.STOP_SECONDS:
 		registration_stop_time = 0.0
@@ -410,6 +416,9 @@ func build_network() -> void:
 	finish(asphalt, "NetworkRoad", 1.0)
 	finish(shoulders, "Verge", 0.64)
 	finish(markings, "RoadMarkings")
+	if works != null:
+		finish(works, "HighwayWorks", 0.66)
+		works = null
 
 
 func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTool, shoulders: SurfaceTool, markings: SurfaceTool, half_width := Layout.CONNECTOR_HALF_WIDTH) -> void:
@@ -433,8 +442,11 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 		var left_b := b - bi * left_width_b
 		var right_a := a + ai * wi
 		var right_b := b + bi * wj
-		road_quad(asphalt, [left_a, right_a, right_b, left_b], roadside_tint, detail, next_detail,
-			[Vector2(wi + left_width_a, 0.0), Vector2(0.0, wi + left_width_a), Vector2(0.0, wj + left_width_b), Vector2(wj + left_width_b, 0.0)])
+		if closed and career_mode and layout.paved[i] < wi - 0.05 or closed and career_mode and layout.paved[j] < wj - 0.05:
+			lay_works([a, b], [ai, bi], [layout.paved[i], layout.paved[j]], [wi, wj], [left_width_a, left_width_b], asphalt, detail, next_detail)
+		else:
+			road_quad(asphalt, [left_a, right_a, right_b, left_b], roadside_tint, detail, next_detail,
+				[Vector2(wi + left_width_a, 0.0), Vector2(0.0, wi + left_width_a), Vector2(0.0, wj + left_width_b), Vector2(wj + left_width_b, 0.0)])
 		if not junction and maxf(a.y, b.y) < 0.25:
 			var drop := Vector3.UP * 0.24
 			road_quad(shoulders, [left_a - ai * 0.9 - drop, left_a, left_b, left_b - bi * 0.9 - drop], Color.WHITE, detail, next_detail)
@@ -444,12 +456,43 @@ func add_road_strip(points: PackedVector3Array, closed: bool, asphalt: SurfaceTo
 				var edge_a := a + side * ai * (wi - 0.34) + Vector3.UP * 0.013
 				var edge_b := b + side * bi * (wj - 0.34) + Vector3.UP * 0.013
 				quad(markings, edge_a - ai * 0.05, edge_a + ai * 0.05, edge_b + bi * 0.05, edge_b - bi * 0.05)
-		if closed and wi > 7.0:
+		if closed and wi > 7.0 and career_mode:
+			if not junction:
+				mark_old_highway(markings, a, b, ai, bi, layout.paved[i], layout.paved[j], i)
+		elif closed and wi > 7.0:
 			if not junction:
 				mark_highway(markings, a, b, ai, bi, wi, wj, i)
 		elif closed and not junction and (layout.kind[i] != 1 or a.y > 0.8) and i % 5 == 2 or not closed and half_width > 3.0 and i % 5 == 2 and i > 6:
 			var rise := Vector3.UP * 0.013
 			quad(markings, a - ai * 0.06 + rise, a + ai * 0.06 + rise, b + bi * 0.06 + rise, b - bi * 0.06 + rise)
+
+
+# Through the works: old asphalt in the middle, red earth on both sides, and
+# proper asphalt out to the taxi stops.
+func lay_works(at: Array, across: Array, tar: Array, wide: Array, left: Array, asphalt: SurfaceTool, detail: float, next_detail: float) -> void:
+	if works == null:
+		works = branch_surface(preload("res://assets/environment/first_pickup/gravel_road_diff_1k.jpg"), Color("f7c9a0"), 3.2)
+	var ends: Array[Array] = []
+	for k in 2:
+		# A stop's bay is paved, and so is the way in to it.
+		var bay := smoothstep(0.4, 3.0, left[k] - wide[k])
+		var left_tar := lerpf(tar[k], left[k], bay)
+		ends.append([at[k] - across[k] * left[k], at[k] - across[k] * left_tar, at[k] + across[k] * tar[k], at[k] + across[k] * wide[k], left_tar + tar[k]])
+	var a: Array = ends[0]
+	var b: Array = ends[1]
+	road_quad(asphalt, [a[1], a[2], b[2], b[1]], Color.WHITE, detail, next_detail, [Vector2(a[4], 0.0), Vector2(0.0, a[4]), Vector2(0.0, b[4]), Vector2(b[4], 0.0)])
+	quad(works, a[0], a[1], b[1], b[0])
+	quad(works, a[2], a[3], b[3], b[2])
+
+
+func mark_old_highway(markings: SurfaceTool, a: Vector3, b: Vector3, ai: Vector3, bi: Vector3, wi: float, wj: float, index: int) -> void:
+	var rise := Vector3.UP * 0.013
+	for side: float in [-1.0, 1.0]:
+		var p := a + ai * side * (wi - 0.3) + rise
+		var q := b + bi * side * (wj - 0.3) + rise
+		quad(markings, p - ai * 0.06, p + ai * 0.06, q + bi * 0.06, q - bi * 0.06)
+	if index % 5 < 2:
+		quad(markings, a - ai * 0.07 + rise, a + ai * 0.07 + rise, b + bi * 0.07 + rise, b - bi * 0.07 + rise)
 
 
 func mark_highway(markings: SurfaceTool, a: Vector3, b: Vector3, ai: Vector3, bi: Vector3, wi: float, wj: float, index: int) -> void:
@@ -673,7 +716,8 @@ func build_kumarakodi(middle: int, span: int) -> void:
 	batch(box, paint(Color("ffb841"), true), reflectors)
 	add_barrier("KumarakodiBarrier", faces)
 	for direction: int in [-1, 1]:
-		add_sign(middle - direction * (span + 3), "KUMARAKODI BRIDGE\nകുമാരകോടി പാലം", direction)
+		if not career_mode:
+			add_sign(middle - direction * (span + 3), "KUMARAKODI BRIDGE\nകുമാരകോടി പാലം", direction)
 
 
 func build_scenery() -> void:
@@ -941,6 +985,15 @@ func on_exit(site: Vector3, padding: float) -> bool:
 		if Vector2(road.points[i].x - site.x, road.points[i].z - site.z).length() < road.half_width + 1.0 + padding:
 			return true
 	return layout.on_site(site, padding)
+
+
+# Boards need clear ground around them and toward the driver who reads them.
+func in_sight_of_sign(site: Vector3, padding: float) -> bool:
+	for board in sign_spots:
+		var local := board * site
+		if absf(local.x) < 2.6 + padding and local.z > -1.6 - padding and local.z < 30.0:
+			return true
+	return false
 
 
 func reserved_for_branch(site: Vector3, padding: float) -> bool:

@@ -1,6 +1,6 @@
 # Career design
 
-Approved by the owner on 2026-12-26 after discussion. Work through milestones 1 to 5 of the [roadmap](roadmap.md#milestones), then look at new areas. Figures are first drafts to tune by playing.
+Approved by the owner on 2026-12-26 after discussion. Chapters 1 to 3, buying a second car, and the home area are built. Hired drivers, the stand and new areas are not. Figures are first drafts to tune by playing.
 
 ## The idea
 
@@ -30,11 +30,11 @@ No single scale makes both rides and cars look real: a real car costs well over 
 | --- | --- |
 | Savings at the start | ₹75,000 |
 | Cheapest car, on the road | ₹5.2 lakh, including registration, permit and insurance |
-| Paid up front | ₹60,000 |
+| Paid up front | ₹60,000 suggested, ₹26,000 at least |
 | Average ride | About ₹300: ₹150 plus ₹120 a kilometre |
 | A day's work | About ₹13,000 |
 | Loan payment a day | ₹5,000 |
-| Full tank | About ₹1,000, lasting about an hour |
+| Petrol | ₹105 a litre. A full Ace tank costs about ₹3,150 and lasts about three hours |
 
 Clearing a loan is a long-term goal. After about six hours of steady payments the bank should trust the player with a second car.
 

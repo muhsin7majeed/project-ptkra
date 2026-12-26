@@ -30,7 +30,7 @@ func run() -> void:
 	var narrowest := INF
 	for i in layout.ring.size():
 		var across: Vector3 = layout.lateral(layout.ring, i, true)
-		var half: float = layout.widths[i]
+		var half: float = layout.paved[i]
 		var next: Vector3 = layout.ring[(i + 1) % layout.ring.size()]
 		for offset: float in [-half + 0.5, -half * 0.5, half * 0.5, half - 0.5]:
 			var from: Vector3 = layout.ring[i] + across * offset
@@ -47,11 +47,24 @@ func run() -> void:
 		for road: PackedVector3Array in [layout.connector, layout.coastal_pocket, layout.gravel_spur] + (layout.exits + layout.side_roads).map(func(item: Dictionary) -> PackedVector3Array: return item.points):
 			var near: Vector3 = road[layout.closest_index(road, at)]
 			check(not solid.grow(2.6).has_point(shape.to_local(near)), "%s blocks a side road." % shape.get_path())
-	# A divided highway still needs ways across.
+	# The highway works: old road in the middle, room for machines beside it.
 	var middle: int = (layout.junctions[2] + layout.ring.size()) / 2
 	check(layout.widths[middle] > 8.0 and layout.widths[layout.junctions[2]] < 5.0, "NH66 must widen between its junctions.")
-	for i: int in [layout.connector_junctions[1], world.FARE_STOPS[3] - 9, world.FARE_STOPS[3] + 9]:
-		check(side_scene.median_gap(i), "No median opening at %d." % i)
+	check(layout.paved[middle] < 4.2 and world.has_node("HighwayWorks") and world.get_node("HighwaySite").props > 60, "NH66 needs its works.")
+	for i: int in [layout.connector_junctions[1], world.FARE_STOPS[3]]:
+		check(not world.get_node("HighwaySite").open_at(i, 1.0) and not world.get_node("HighwaySite").open_at(i, -1.0), "A wall closes the way in at %d." % i)
+	# Boards and signs can be read from the road.
+	var signs: Node3D = world.get_node("Signs")
+	check(signs.placed > 60 and signs.missed.size() < 8, "%d signs, missing %s." % [signs.placed, signs.missed])
+	for item: Array in signs.BOARDS:
+		check(not item[3] in signs.missed, "No room for the board %s." % item[3])
+	for inverse: Transform3D in world.sign_spots:
+		var foot: Vector3 = inverse.affine_inverse().origin
+		for from: float in [12.0, 24.0]:
+			var i: int = layout.nearest_index(inverse.affine_inverse() * Vector3(0, 0, from))
+			var driver: Vector3 = layout.ring[i] + Vector3.UP * 1.3
+			var seen_sign := space.intersect_ray(PhysicsRayQueryParameters3D.create(driver, foot + Vector3.UP * 2.6, 1, [car]))
+			check(seen_sign.is_empty(), "A sign at %s is hidden behind %s." % [foot, seen_sign.collider.get_path() if not seen_sign.is_empty() else ""])
 	for town: Dictionary in side_scene.TOWNS:
 		var seen := {}
 		for board: Label3D in side_scene.get_node(town.name).find_children("*", "Label3D", true, false):

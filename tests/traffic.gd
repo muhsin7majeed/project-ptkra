@@ -18,13 +18,13 @@ func run() -> void:
 	var layout = world.layout
 	var car: RigidBody3D = world.get_node("Car")
 	# Parked in the lane at Pallana, then on NH66, then in a fare bay.
-	var cases := [["lane", 560, 0.49, 7], ["lane", 560, 0.49, 8], ["highway", 1600, 0.75, 1], ["bay", 742, 0.0, 6]]
+	var cases := [["lane", 560, 0.49, 7], ["lane", 560, 0.49, 8], ["highway", 1600, 0.49, 1], ["bay", 742, 0.0, 6]]
 	for item: Array in cases:
 		var traffic: Node3D = preload("res://scenes/traffic/traffic.gd").new()
 		var i: int = item[1]
 		var across: Vector3 = layout.lateral(layout.ring, i, true)
 		var forward: Vector3 = across.cross(Vector3.UP)
-		var spot: Vector3 = layout.ring[i] + across * layout.widths[i] * item[2]
+		var spot: Vector3 = layout.ring[i] + across * layout.paved[i] * item[2]
 		if item[0] == "bay":
 			spot = world.bay_at(i).origin
 		car.spawn = Transform3D(Basis(Vector3.UP, atan2(forward.x, forward.z)), spot + Vector3.UP * 0.1)
@@ -93,7 +93,7 @@ func run() -> void:
 	car.freeze = true
 	for tick in 600:
 		var lead: Dictionary = convoy.sample(1602.0 + tick * 8.0 / 60.0 / layout.spacing)
-		car.global_position = lead.point + lead.across * 6.1
+		car.global_position = lead.point + lead.across * 1.95
 		PhysicsServer3D.body_set_state(car.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, car.global_transform)
 		car.linear_velocity = lead.across.cross(Vector3.UP).normalized() * 8.0
 		convoy.locate_player()

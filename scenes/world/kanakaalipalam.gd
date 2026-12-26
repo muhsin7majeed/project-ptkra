@@ -215,7 +215,7 @@ func is_clear(world: Node3D, site: Vector3, padding: float) -> bool:
 		var i: int = layout.closest_index(road.points, site)
 		if point.distance_to(Vector2(road.points[i].x, road.points[i].z)) < road.half_width + 1.1 + padding:
 			return false
-	if layout.on_site(site, padding) or world.reserved_for_branch(site, padding) or on_driveway(site) or in_any(ponds, site):
+	if layout.on_site(site, padding) or world.in_sight_of_sign(site, padding) or world.reserved_for_branch(site, padding) or on_driveway(site) or in_any(ponds, site):
 		return false
 	if Geometry2D.is_point_in_polygon(point, paddy) or layout.is_wet(point):
 		return false

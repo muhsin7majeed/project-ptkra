@@ -2,7 +2,11 @@ config_version=5
 
 [application]
 config/name="PTKR — Coast Road"
-config/version="0.4.0"
+config/version="0.5.0"
+config/icon="res://assets/title/icon.png"
+boot_splash/bg_color=Color(0.04, 0.08, 0.09, 1)
+boot_splash/image="res://assets/title/splash.png"
+boot_splash/minimum_display_time=600
 run/main_scene="res://scenes/career/career.tscn"
 run/main_scene.benchmark="res://scenes/test/benchmark.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
