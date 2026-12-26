@@ -32,6 +32,8 @@ func run() -> void:
 	stage.add_child(camera)
 	camera.look_at_from_position(Vector3(0, 0.5, 4), Vector3(0, 0.5, 0))
 	for kind: String in Kit.KINDS:
+		# Trees also throw their shadows from this picture, so they get more detail.
+		stage.size = Vector2i.ONE * (512 if Kit.KINDS[kind].get("far", false) else 256)
 		var span := Kit.picture_span(kind)
 		camera.size = span
 		camera.position.y = span * 0.5

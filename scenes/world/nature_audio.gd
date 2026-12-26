@@ -64,11 +64,11 @@ func targets() -> Dictionary:
 		"rain": shower,
 		"rain_roof": shower * (1.0 if inside else 0.12),
 		# Dry asphalt stays quiet: a constant tyre hiss was tiring.
-		"rough_road": maxf(rough, weather.wet * 0.22) * smoothstep(1.5, 16.0, speed),
+		"rough_road": (rough if car.engine_id == "" else 0.0) * 1.0 + weather.wet * 0.22 * smoothstep(1.5, 16.0, speed),
 	}
 
 
-const MIX := {"birds": -9.0, "insects": -13.0, "wind": -21.0, "stream": -10.0, "rain": -7.0, "rain_roof": -14.0, "rough_road": -13.0}
+const MIX := {"birds": -15.0, "insects": -18.0, "wind": -21.0, "stream": -10.0, "rain": -7.0, "rain_roof": -14.0, "rough_road": -13.0}
 
 
 func _process(delta: float) -> void:

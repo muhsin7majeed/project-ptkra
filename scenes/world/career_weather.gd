@@ -64,6 +64,9 @@ func _init(world: Node3D) -> void:
 	apply_time(17.0 * 3600.0)
 
 
+const SUN_STEP := 0.0026 # Radians.
+
+
 func apply_time(seconds: float) -> void:
 	var phase := fposmod(seconds / 3600.0 - 17.0, 6.0)
 	cloud = smoothstep(0.9, 2.4, phase) * (1.0 - smoothstep(4.2, 5.8, phase))
@@ -93,7 +96,10 @@ func apply_time(seconds: float) -> void:
 		for board in boards:
 			board.emission_energy_multiplier = 0.9 if lights_on else 0.0
 	sun.visible = elevation > 0.0
-	sun.basis = Basis.looking_at(-direction)
+	# Every move of the light redraws all shadow edges, which looks like flicker, so
+	# it goes in steps too small to see: about one every three seconds.
+	var held := snappedf(angle, SUN_STEP)
+	sun.basis = Basis.looking_at(-Vector3(-sin(held), maxf(0.94 * cos(held) + 0.12, 0.01), 0.34 * cos(held) + 0.12).normalized())
 	# A low sun is the best light for this place, so golden warmth starts early.
 	var golden := (1.0 - smoothstep(0.12, 0.72, elevation)) * daylight
 	sun.light_energy = lerpf(1.3, 1.55, golden) * smoothstep(0.0, 0.2, elevation) * (1.0 - cloud * 0.88)

@@ -5,18 +5,28 @@ signal closed
 
 const Hud := preload("res://scenes/career/driving_hud.gd")
 const Settings := preload("res://scenes/career/settings.gd")
-const ROWS := [
-	["Graphics", "quality", "choice"],
-	["Fullscreen", "fullscreen", "switch"],
-	["Wait for the screen (VSync)", "vsync", "switch"],
-	["Overall volume", "master", "slider"],
-	["Cars and traffic", "vehicles", "slider"],
-	["Nature and weather", "world", "slider"],
-	["Mouse look speed", "look", "speed"],
-	["Camera shake", "shake", "switch"],
-	["Lightning flashes", "flashes", "switch"],
-]
+const PAGES := {
+	"Picture": [
+		["Graphics", "quality", "choice"],
+		["Fullscreen", "fullscreen", "switch"],
+		["Wait for the screen (VSync)", "vsync", "switch"],
+		["Lightning flashes", "flashes", "switch"],
+	],
+	"Sound": [
+		["Overall volume", "master", "slider"],
+		["My car", "vehicles", "slider"],
+		["Traffic", "traffic", "slider"],
+		["Nature and weather", "world", "slider"],
+		["Menus", "menu", "slider"],
+	],
+	"Driving": [
+		["Mouse look speed", "look", "speed"],
+		["Camera shake", "shake", "switch"],
+	],
+}
 
+var tabs := {}
+var pages := {}
 var controls := {}
 var back := Button.new()
 
@@ -25,19 +35,37 @@ func _ready() -> void:
 	name = "Settings"
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var column := frame(self, "Settings")
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 46)
-	grid.add_theme_constant_override("v_separation", 10)
-	column.add_child(grid)
-	for row: Array in ROWS:
-		var label: Label = Hud.label(18, Hud.INK)
-		label.text = row[0]
-		grid.add_child(label)
-		var control := make(row[1], row[2])
-		control.custom_minimum_size = Vector2(270, 38)
-		grid.add_child(control)
-		controls[row[1]] = control
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 10)
+	column.add_child(bar)
+	var group := ButtonGroup.new()
+	# Every page keeps the height of the tallest, so nothing jumps.
+	var stack := MarginContainer.new()
+	stack.custom_minimum_size = Vector2(620, 236)
+	column.add_child(stack)
+	for title: String in PAGES:
+		var tab := Button.new()
+		tab.toggle_mode = true
+		tab.button_group = group
+		button(bar, tab, title, turn_to.bind(title))
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.add_theme_stylebox_override("pressed", Hud.panel_style(Color("c98a2b"), 9.0))
+		tabs[title] = tab
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 46)
+		grid.add_theme_constant_override("v_separation", 10)
+		stack.add_child(grid)
+		pages[title] = grid
+		for row: Array in PAGES[title]:
+			var label: Label = Hud.label(18, Hud.INK)
+			label.text = row[0]
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			grid.add_child(label)
+			var control := make(row[1], row[2])
+			control.custom_minimum_size = Vector2(270, 38)
+			grid.add_child(control)
+			controls[row[1]] = control
 	button(column, back, "Back", close)
 	hide()
 
@@ -74,6 +102,12 @@ static func button(column: Container, item: Button, text: String, action: Callab
 	column.add_child(item)
 
 
+func turn_to(title: String) -> void:
+	for each: String in pages:
+		pages[each].visible = each == title
+		tabs[each].set_pressed_no_signal(each == title)
+
+
 func make(key: String, kind: String) -> Control:
 	if kind == "choice":
 		var pick := OptionButton.new()
@@ -103,7 +137,8 @@ func open() -> void:
 		else:
 			control.set_value_no_signal(Settings.values[key])
 	show()
-	controls.quality.grab_focus()
+	turn_to("Picture")
+	tabs.Picture.grab_focus()
 
 
 func close() -> void:

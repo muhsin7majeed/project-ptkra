@@ -104,5 +104,9 @@ static func far_mesh(kind: String, shadow := false) -> ArrayMesh:
 	info.cutoff = 0.4
 	result.surface_set_material(0, material(info, load(FOLDER + kind + "_far.png"), 0 if shadow else 2))
 	result.surface_get_material(0).set_shader_parameter("vanish", FAR_RANGE if info.get("far", false) else LOW_RANGE)
+	if shadow:
+		# A swaying shadow moves by less than one of its own dots each frame, which
+		# makes every edge flicker. The leaves above move; the shadow rests.
+		result.surface_get_material(0).set_shader_parameter("sway", 0.0)
 	meshes[key] = result
 	return result

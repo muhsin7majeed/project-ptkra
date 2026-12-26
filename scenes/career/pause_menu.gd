@@ -8,7 +8,7 @@ const CONTROLS := [
 	["Steer", "A  D   or arrows", "Left stick"],
 	["Handbrake", "Space", "X / Square"],
 	["Horn", "G", "Left stick click"],
-	["Reverse", "Stop, release, then brake", "Same with LT"],
+	["Reverse", "Stop, then brake", "Same with LT"],
 	["Accept, fill up, go in", "E", "A / Cross"],
 	["Decline, cancel, end test", "X", "B / Circle"],
 	["Phone: bank, people, work", "Tab", "D-pad up"],
@@ -85,6 +85,7 @@ func _input(event: InputEvent) -> void:
 func toggle() -> void:
 	visible = not visible
 	get_tree().paused = visible
+	preload("res://scenes/career/menu_sounds.gd").tell("open" if visible else "back")
 	if visible:
 		resume.grab_focus()
 

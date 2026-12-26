@@ -52,6 +52,7 @@ func key(action: String, title: String, anchor: LayoutPreset, rect: Rect2) -> vo
 	button.name = action
 	button.text = title
 	button.mouse_filter = MOUSE_FILTER_IGNORE
+	button.set_meta(&"silent", true)
 	button.focus_mode = FOCUS_NONE
 	button.toggle_mode = true
 	button.add_theme_font_size_override("font_size", 30 if action in ["drive_left", "drive_right"] else 23)

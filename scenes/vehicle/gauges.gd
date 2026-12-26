@@ -6,7 +6,7 @@ const SWEEP := deg_to_rad(240.0)
 const FACE := Color("0d1115")
 const INK := Color("e8edf0")
 const RED := Color("ff5a36")
-const FULL := {"speed": 180.0, "rpm": 7.0, "fuel": 1.0}
+const FULL := {"speed": 180.0, "rpm": 8.0, "fuel": 1.0}
 # Kind, sideways place (+ is the driver's left), height and radius.
 const USUAL := [["speed", -0.062, 0.0, 0.052], ["rpm", 0.062, 0.0, 0.052]]
 
@@ -48,11 +48,11 @@ func dial(kind: String, at: Vector2, radius: float) -> Node3D:
 	face.material_override = flat(FACE)
 	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(face)
-	var marks: int = {"speed": 9, "rpm": 7, "fuel": 4}[kind]
+	var marks: int = {"speed": 9, "rpm": 8, "fuel": 4}[kind]
 	for k in marks + 1:
 		var angle := sweep_angle(float(k) / marks)
 		var way := Vector3(sin(angle), cos(angle), 0)
-		var hot := kind == "rpm" and k >= 6 or kind == "fuel" and k == 0
+		var hot := kind == "rpm" and k >= 7 or kind == "fuel" and k == 0
 		var tick := bar(Vector3(radius * 0.045, radius * 0.16, 0.001), RED if hot else INK)
 		tick.position = Vector3(at.x, at.y, -0.003) + way * radius * 0.86
 		tick.rotation.z = -angle
@@ -60,7 +60,7 @@ func dial(kind: String, at: Vector2, radius: float) -> Node3D:
 		var text := ""
 		match kind:
 			"speed": text = str(k * 20) if k % 2 == 0 else ""
-			"rpm": text = str(k)
+			"rpm": text = str(k) if k % 2 == 0 else ""
 			"fuel": text = {0: "E", 4: "F"}.get(k, "")
 		if text:
 			var number := Label3D.new()
@@ -116,6 +116,6 @@ func _process(_delta: float) -> void:
 	if not is_visible_in_tree():
 		return
 	turn("speed", car.linear_velocity.length() * 3.6)
-	turn("rpm", car.engine_rpm / 1000.0)
+	turn("rpm", car.shown_rpm() / 1000.0)
 	turn("fuel", 0.6 if not is_finite(car.fuel) else car.fuel / car.get_meta(&"tank", 40.0))
 	gear.text = "R" if car.reversing else str(car.gear)

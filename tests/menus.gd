@@ -24,7 +24,10 @@ func run() -> void:
 	# Settings by gamepad and keyboard, remembered in their own file.
 	title.adjust.grab_focus()
 	button(JOY_BUTTON_A)
-	check(title.settings.visible and title.settings.controls.quality.has_focus(), "Gamepad must open the settings.")
+	check(title.settings.visible and title.settings.tabs.Picture.has_focus(), "Gamepad must open the settings.")
+	title.settings.tabs.Sound.pressed.emit()
+	check(title.settings.pages.Sound.visible and not title.settings.pages.Picture.visible and title.settings.tabs.Sound.button_pressed and not title.settings.tabs.Picture.button_pressed, "One settings page must show at a time.")
+	check("confirm" in preload("res://scenes/career/menu_sounds.gd").only.said, "Menus must answer with a sound.")
 	title.settings.controls.quality.item_selected.emit(0)
 	check(root.scaling_3d_scale < 0.8, "Low graphics must render fewer pixels.")
 	title.settings.controls.world.value = 0.0
@@ -55,7 +58,7 @@ func run() -> void:
 	press(KEY_ESCAPE)
 	career.hud.pause.settings.open()
 	career.hud.pause.settings.controls.quality.item_selected.emit(2)
-	check(career.world.weather.sun.directional_shadow_max_distance == 80.0, "Graphics must change during a drive.")
+	check(career.world.weather.sun.directional_shadow_max_distance == 58.0, "Graphics must change during a drive.")
 	press(KEY_ESCAPE)
 	check(paused and career.hud.pause.visible and not career.hud.pause.settings.visible, "Escape must return to the pause menu.")
 	press(KEY_ESCAPE)

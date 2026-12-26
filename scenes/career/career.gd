@@ -57,6 +57,7 @@ func _ready() -> void:
 
 func load_profile() -> void:
 	profile = Profile.new(save_path)
+	add_child(preload("res://scenes/career/menu_sounds.gd").new())
 	var error := profile.restore()
 	if profile.set_aside:
 		title.say("Your earlier career used the old rules, so it was set aside as career.cfg.old.")

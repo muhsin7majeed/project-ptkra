@@ -89,6 +89,7 @@ func _input(event: InputEvent) -> void:
 func toggle() -> void:
 	visible = not visible
 	get_tree().paused = visible
+	preload("res://scenes/career/menu_sounds.gd").tell("open" if visible else "back")
 	if visible:
 		zoom = 1.0
 		pan = Vector2.ZERO

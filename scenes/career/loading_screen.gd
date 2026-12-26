@@ -24,8 +24,15 @@ func _init() -> void:
 	back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(back)
-	var shade := ColorRect.new()
-	shade.color = Color(0.04, 0.09, 0.1, 0.5)
+	# Dark only at the bottom, behind the words.
+	var shade := TextureRect.new()
+	var ramp := GradientTexture2D.new()
+	ramp.gradient = Gradient.new()
+	ramp.gradient.offsets = PackedFloat32Array([0.55, 0.85])
+	ramp.gradient.colors = PackedColorArray([Color(0.03, 0.07, 0.07, 0.0), Color(0.03, 0.07, 0.07, 0.82)])
+	ramp.fill_to = Vector2(0, 1)
+	shade.texture = ramp
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	back.add_child(shade)
 	var box := VBoxContainer.new()

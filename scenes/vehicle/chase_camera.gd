@@ -221,7 +221,8 @@ func update_chase(pose: Transform3D, delta: float) -> void:
 	# Reverse for a moment, not just a twitch, and the view goes round.
 	if car.reversing and forward < -0.5:
 		backing = minf(backing + delta, 0.5)
-	elif forward > 0.3 or not car.reversing:
+	elif forward > 0.6 or car.throttle > 0.15:
+		# Letting go of the pedal keeps the view; only driving off turns it back.
 		backing = maxf(backing - delta * 2.0, 0.0)
 	swing = lerpf(swing, 1.0 if backing > 0.25 else 0.0, 1.0 - exp(-3.4 * delta))
 	var push := clampf((forward - speed_before) / delta * 0.07, -0.45, 0.6)

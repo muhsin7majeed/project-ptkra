@@ -34,13 +34,16 @@ const SOURCED := [
 const AMBER := Color("ff9a1f")
 const HEAD := Color("fff0cc")
 const TAIL := Color("ff2a1c")
-const ENGINES := [preload("res://assets/audio/car/engine_small.ogg"), preload("res://assets/audio/car/engine_smooth.ogg"), preload("res://assets/audio/car/engine_deep.ogg")]
+# Small, medium and large, each a loop of a real engine near 2,000 rpm.
+const ENGINES := [preload("res://assets/audio/engines/ace_on_2165.wav"), preload("res://assets/audio/engines/kiri_on_1932.wav"), preload("res://assets/audio/engines/eugene_on_2025.wav")]
+const SHIFTS := [0.0, 4.5, 8.5, 13.0, 40.0] # Metres a second at which traffic changes up.
 const Shade := preload("res://scenes/vehicle/contact_shadow.gd")
 const HORN := preload("res://assets/audio/car/horn_held.ogg")
 const TINTS := [Color.WHITE, Color(0.75, 0.75, 0.8), Color(0.55, 0.6, 0.72), Color(0.9, 0.72, 0.6)]
 
 
 class Vehicle:
+	var last_speed := 0.0
 	var body := AnimatableBody3D.new()
 	var at := 0.0 # Ring sample, as a fraction.
 	var heading := 1
@@ -82,8 +85,8 @@ class Vehicle:
 	var voice := 1.0
 
 	func _init() -> void:
-		engine.bus = &"Vehicles"
-		horn.bus = &"Vehicles"
+		engine.bus = &"Traffic"
+		horn.bus = &"Traffic"
 
 
 var world: Node3D
@@ -171,7 +174,15 @@ func sound(vehicle: Vehicle, delta: float) -> void:
 			vehicle.beeps.pop_front()
 		# An odd number left means the horn is held down.
 		press_horn(vehicle, vehicle.beeps.size() % 2 == 1)
-	vehicle.engine.pitch_scale = vehicle.voice * (0.55 + vehicle.speed * 0.075)
+	# Revs climb through each gear and fall back at the change.
+	var gear := 1
+	while vehicle.speed > SHIFTS[gear] and gear < SHIFTS.size() - 1:
+		gear += 1
+	var revs := 0.42 if vehicle.speed < 0.3 else lerpf(0.6, 1.25, minf(1.0, vehicle.speed / minf(SHIFTS[gear], 19.0)))
+	vehicle.engine.pitch_scale = lerpf(vehicle.engine.pitch_scale, vehicle.voice * revs, 1.0 - exp(-7.0 * delta))
+	var working: bool = vehicle.speed > vehicle.last_speed + 0.2 * delta
+	vehicle.last_speed = vehicle.speed
+	vehicle.engine.volume_db = lerpf(vehicle.engine.volume_db, -10.0 if working else (-19.0 if vehicle.speed < 0.3 else -14.5), 1.0 - exp(-4.0 * delta))
 
 
 # Polite taps at first, longer and more often the longer the driver waits.
@@ -587,8 +598,9 @@ func build(roll := -1.0) -> Vehicle:
 	# Bigger vehicles sound deeper.
 	var size := clampf(inverse_lerp(2.6, 9.0, vehicle.length), 0.0, 1.0)
 	vehicle.voice = lerpf(1.35, 0.72, size) * rng.randf_range(0.93, 1.07)
-	var recording: AudioStreamOggVorbis = ENGINES[2 if size > 0.6 else (0 if size < 0.1 else rng.randi() % 3)]
-	recording.loop = true
+	var recording: AudioStreamWAV = ENGINES[2 if size > 0.6 else (0 if size < 0.1 else rng.randi() % 3)]
+	recording.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	recording.loop_end = roundi(recording.get_length() * recording.mix_rate)
 	for player_node: AudioStreamPlayer3D in [vehicle.engine, vehicle.horn]:
 		player_node.max_distance = 55.0 if player_node == vehicle.engine else 110.0
 		player_node.unit_size = 4.0 if player_node == vehicle.engine else 9.0

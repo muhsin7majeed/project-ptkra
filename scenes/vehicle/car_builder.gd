@@ -26,9 +26,11 @@ static func build(choice: Dictionary) -> RigidBody3D:
 	car.torque_scale = spec.torque * version.torque
 	car.rough_road = spec.rough
 	car.eased = true
-	if spec.sound:
-		car.engine_sound = load("res://assets/audio/car/engine_%s.ogg" % spec.sound)
-	car.engine_reference = spec.reference
+	car.engine_id = id
+	car.idle_rpm = spec.engine.idle
+	car.red_rpm = spec.engine.red
+	car.has_turbo = spec.engine.get("turbo", false)
+	car.crackles = spec.engine.get("crackles", false)
 	var model := (load("res://assets/vehicles/%s.glb" % spec.model) as PackedScene).instantiate() as Node3D
 	model.name = "Model"
 	model.rotation.y = -PI * 0.5

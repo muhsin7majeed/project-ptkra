@@ -142,6 +142,12 @@ func _ready() -> void:
 			add_child(marks)
 			marks.setup($Car)
 			marks.layout = layout
+			var motor := preload("res://scenes/vehicle/engine_sound.gd").new()
+			add_child(motor)
+			motor.setup($Car, $Camera)
+			var tyres := preload("res://scenes/vehicle/road_sound.gd").new()
+			add_child(tyres)
+			tyres.setup($Car, $Camera)
 		var nature := preload("res://scenes/world/nature_audio.gd").new()
 		add_child(nature)
 		nature.setup(self)

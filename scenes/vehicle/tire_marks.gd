@@ -6,7 +6,7 @@ extends MultiMeshInstance3D
 const MOST := 1600
 const STEP := 0.3 # Metres of travel for each piece.
 const WIDTH := 0.19
-const SLIDING := 1.7 # Metres a second before asphalt is marked.
+const SLIDING := 2.4 # Metres a second before asphalt is marked.
 const RUBBER := Color(0.03, 0.03, 0.035)
 const EARTH := Color(0.2, 0.135, 0.08)
 
@@ -17,7 +17,6 @@ var layout: RefCounted # The world's roads, to know asphalt from the red shoulde
 var near := -1 # The road sample the car is beside.
 var laid := 0
 var skids := 0
-var squeal := AudioStreamPlayer3D.new()
 var lever := AudioStreamPlayer.new()
 var pulled := false
 
@@ -43,20 +42,13 @@ func setup(owner_car: RigidBody3D) -> void:
 	multimesh.custom_aabb = AABB(Vector3.ONE * -9000.0, Vector3.ONE * 18000.0)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	squeal.stream = preload("res://assets/audio/car/squeal.ogg")
-	(squeal.stream as AudioStreamOggVorbis).loop = true
-	squeal.bus = &"Vehicles"
-	squeal.unit_size = 7.0
-	squeal.volume_db = -60.0
-	add_child(squeal)
 	lever.stream = preload("res://assets/audio/car/handbrake.ogg")
 	lever.bus = &"Vehicles"
 	lever.volume_db = -14.0
 	add_child(lever)
 
 
-func _physics_process(delta: float) -> void:
-	var worst := 0.0
+func _physics_process(_delta: float) -> void:
 	follow_road()
 	for i in 4:
 		var here: Vector3 = car.touching[i]
@@ -68,7 +60,6 @@ func _physics_process(delta: float) -> void:
 				dark = 0.4 + clampf(sliding * 0.12, 0.0, 0.35)
 			else:
 				dark = clampf((sliding - SLIDING) * 0.22, 0.0, 0.75)
-				worst = maxf(worst, sliding)
 		if dark <= 0.02 or here.distance_to(last[i]) > 3.0:
 			last[i] = here
 			continue
@@ -79,7 +70,6 @@ func _physics_process(delta: float) -> void:
 		if not earth:
 			skids += 1
 		last[i] = here
-	cry(worst, delta)
 
 
 # Keeps the nearest road sample by looking a few either side of the last one.
@@ -120,19 +110,8 @@ func lay(from: Vector3, to: Vector3, colour: Color) -> void:
 	laid += 1
 
 
-# Tyres cry on asphalt, in proportion to how fast they slide.
-func cry(sliding: float, delta: float) -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	squeal.global_position = car.global_position
+func _process(_delta: float) -> void:
 	if (car.handbrake > 0.5) != pulled:
 		pulled = not pulled
-		if pulled:
+		if pulled and DisplayServer.get_name() != "headless":
 			lever.play()
-	var loud := smoothstep(2.2, 7.0, sliding)
-	squeal.volume_db = lerpf(squeal.volume_db, linear_to_db(maxf(loud, 0.001)) - 11.0, 1.0 - exp(-14.0 * delta))
-	squeal.pitch_scale = lerpf(0.86, 1.08, smoothstep(2.0, 12.0, sliding))
-	if loud > 0.0 and not squeal.playing:
-		squeal.play()
-	elif squeal.playing and squeal.volume_db < -50.0:
-		squeal.stop()

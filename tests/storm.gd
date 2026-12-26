@@ -71,7 +71,8 @@ func run() -> void:
 	car.loose_wheels = 0
 	check(nature.targets().rough_road == 0.0, "Dry asphalt must stay quiet.")
 	car.loose_wheels = 4
-	check(nature.targets().rough_road > 0.5, "Rough ground should be heard.")
+	var tyres: GDScript = preload("res://scenes/vehicle/road_sound.gd")
+	check(world.has_node("RoadSound") and tyres.gravel_level(15.0, 1.0) > tyres.gravel_level(3.0, 0.25) + 8.0, "Rough ground should be heard, more at speed.")
 	var bridge: Vector3 = world.layout.ring[490]
 	car.global_position = bridge
 	check(nature.nearness_to_water() > 0.3, "The river should be heard from the bridge.")

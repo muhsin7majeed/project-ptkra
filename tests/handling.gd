@@ -48,6 +48,36 @@ func run() -> void:
 		Input.action_release("drive_left")
 		await wait(40)
 		check(absf(car.steering) < 0.02, "%s does not straighten up." % id)
+		# Full brakes in a straight line, and a normal bend, leave no marks: ABS.
+		await settle(car, 22.0)
+		marks.skids = 0
+		Input.action_press("drive_brake")
+		await wait(45)
+		check(marks.skids == 0 and car.linear_velocity.length() < 17.5, "%s skids under braking: %d marks, %.1f m/s." % [id, marks.skids, car.linear_velocity.length()])
+		Input.action_release("drive_brake")
+		await settle(car, 11.0)
+		marks.skids = 0
+		Input.action_press("drive_left")
+		await wait(60)
+		var worst: float = car.slip.max()
+		check(marks.skids == 0 and car.angular_velocity.y > 0.45, "%s slides in a normal bend: %.1f m/s, turning %.2f." % [id, worst, car.angular_velocity.y])
+		Input.action_release("drive_left")
+		# Brake to a stop, keep holding, and it backs up; press again while rolling
+		# back and it goes on backwards instead of braking.
+		await settle(car, 4.0)
+		Input.action_press("drive_brake")
+		await wait(45)
+		check(car.linear_velocity.z > -0.3 and not car.reversing, "%s must stop before it reverses." % id)
+		await wait(90)
+		check(car.reversing and car.linear_velocity.z < -1.0, "%s must back up once stopped: %.1f m/s." % [id, car.linear_velocity.z])
+		Input.action_release("drive_brake")
+		await wait(12)
+		var back := car.linear_velocity.z
+		Input.action_press("drive_brake")
+		await wait(30)
+		check(car.linear_velocity.z < back - 0.4, "%s must speed up backwards, not brake: %.1f then %.1f." % [id, back, car.linear_velocity.z])
+		check(car.engine_rpm > 1000.0 and car.engine_load > 0.5, "The engine must work in reverse.")
+		Input.action_release("drive_brake")
 		# The handbrake stops the car, and swings the tail in a bend.
 		await settle(car, 14.0)
 		Input.action_press("handbrake")

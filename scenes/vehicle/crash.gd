@@ -83,7 +83,7 @@ func _physics_process(delta: float) -> void:
 	hit(state.get_contact_local_position(0), state.get_contact_local_normal(0), strength, state.get_contact_collider_object(0))
 
 
-# A pothole gives a dull thump and a small shake, and isn't a crash.
+# A pothole gives a small shake and isn't a crash. road_sound.gd makes the thump.
 func bump(delta: float) -> void:
 	since_bump += delta
 	var depth: float = car.jolt
@@ -93,8 +93,6 @@ func bump(delta: float) -> void:
 	since_bump = 0.0
 	bumps += 1
 	jolts += depth
-	var used: Array[String] = []
-	play(pick("knock", used), car.global_position, lerpf(-24.0, -12.0, depth), randf_range(0.42, 0.6))
 	if camera and camera.has_method("shake"):
 		camera.shake(0.16 + 0.2 * depth, randf_range(16.0, 24.0))
 

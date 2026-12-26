@@ -198,3 +198,15 @@ The 60 fps budget is 16.7 ms a frame and the 30 fps budget is 33.3 ms. Aim for 1
 5. **Lighter building blocks for phones.** Smaller compressed textures, merged small objects to cut the 500 to 1,000 draw calls, and the cheapest shadows that still look good.
 
 A mid-range phone is needed to check the 30 fps target. None has been tested.
+
+## Car sound
+
+Driving is the core of the game, so engines get the most care. Agreed 2026-12-26 after looking at how racing games do it.
+
+- **How others do it:** older games blend several loops recorded at fixed revs, with separate sets for throttle on and off. A loop only sounds right within a small range of pitch. Forza Horizon 5 cuts recordings of an engine sweeping its revs into single cycles and joins them again.
+- **What we do:** the same idea, worked out ahead of time so phones only play loops. `tools/engine_audio/build_loops.py` follows the revs through a real recording and makes a loop about every 20%, for pulling and for coasting. The game keeps neighbouring loops in step, cycle for cycle, so the blend sounds like one engine. The script scores each loop by how alike its cycles are, next to the original.
+- **Whose engines:** Ace is a Renault 19, Zen a Renault Duster, Urban a Mini Cooper S, Eugene a Mercedes Sprinter diesel, Carter a Subaru WRX and the ’86 a Scion FR-S, which is a Toyota 86. All CC0.
+- **Small things:** a sigh from turbos on lifting off, crackle from the Carter and the ’86 at high revs, a click of the gear lever, a muffled engine inside the cabin.
+- **Tyres:** squeal follows how fast a tyre really slides beyond its grip, never the pedal or the steering key.
+- **Loudness order:** engine, then traffic, then nature.
+- **Not done:** gear whine in reverse, a starter motor, and echoes between buildings.

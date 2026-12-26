@@ -21,7 +21,7 @@ Sunset is around **18:30**. Streetlights and shop signs switch on then. Press **
 
 ### Driving
 
-Steer with **A/D**, the **arrow keys**, or the **left stick**. Accelerate with **W / Up / right trigger**, and brake with **S / Down / left trigger**. Once stopped, release and press the brake again for reverse. Press **R** or the gamepad's **top face button (Y / Triangle)** to reset.
+Steer with **A/D**, the **arrow keys**, or the **left stick**. Accelerate with **W / Up / right trigger**, and brake with **S / Down / left trigger**. Once stopped, press the brake again for reverse, or keep holding it for a moment. Press **R** or the gamepad's **top face button (Y / Triangle)** to reset.
 
 Hold **Space** or the gamepad's **left face button (X / Square)** for the handbrake, and **G** or **click the left stick** for the horn. Each career car has its own. Side roads have a low hump just before the main road. Tyres leave black marks when they slide on asphalt and brown tracks on earth.
 

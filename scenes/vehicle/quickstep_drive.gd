@@ -6,6 +6,8 @@ const SPRING_RATE := 30_000.0
 const DAMPING := 3850.0
 const TIRE_CORNERING := 5200.0
 const BRAKE_FORCE := 4150.0
+const REVERSE_WAIT := 0.6 # Seconds.
+const WHEELBASE := 2.55
 const HANDBRAKE_FORCE := 5200.0
 const FINAL_DRIVE := 3.9
 const GEARS: Array[float] = [3.45, 2.06, 1.46, 1.12, 0.86]
@@ -16,8 +18,8 @@ const WHEEL_INERTIA := 1.1 # kg m²
 
 @export var wheel_names: Array[String] = ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]
 @export var torque_scale := 1.0
+# For the plain test scenes, which play one recording.
 @export var engine_sound: AudioStream
-# Engine speed at which the recording plays unchanged.
 @export var engine_reference := 1500.0
 # How well the car copes with bad roads, 0 to 1: shallower potholes, more grip on dirt.
 @export var rough_road := 0.0
@@ -52,6 +54,14 @@ var touching: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.I
 var loose := [false, false, false, false]
 var holes_were := [0.0, 0.0, 0.0, 0.0]
 var brake_was_down := false
+var standing := 0.0 # Seconds stopped with the brake still held.
+# How hard the engine works, 0 to 1, and which one it is.
+var engine_load := 0.0
+var engine_id := ""
+var has_turbo := false
+var crackles := false
+var idle_rpm := 900.0
+var red_rpm := 5050.0
 var brake_applied := false
 var reversing := false
 var reset_pending := false
@@ -126,7 +136,7 @@ func refit(choice: Dictionary) -> void:
 			continue
 		remove_child(child)
 		child.queue_free()
-	for key in ["mass", "center_of_mass", "torque_scale", "rough_road", "eased", "engine_sound", "engine_reference", "wheel_names"]:
+	for key in ["mass", "center_of_mass", "torque_scale", "rough_road", "eased", "engine_id", "idle_rpm", "red_rpm", "has_turbo", "crackles", "wheel_names"]:
 		set(key, fresh.get(key))
 	set_meta(&"choice", choice)
 	set_meta(&"tank", fresh.get_meta(&"tank"))
@@ -164,6 +174,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		shift_delay = 0.0
 		shift_engagement = 1.0
 		brake_was_down = false
+		standing = 0.0
 		brake_applied = false
 		reversing = false
 		wheel_rates.fill(0.0)
@@ -177,15 +188,18 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var throttle_input := Input.get_action_strength(&"drive_accelerate")
 	var brake := Input.get_action_strength(&"drive_brake")
 	var brake_down := brake > 0.0
-	if brake_down and not brake_was_down:
-		reversing = absf(speed) < 0.4 and throttle_input == 0.0
+	# The pedal brakes while rolling forward. Pressed at a standstill, or while
+	# already rolling back, it reverses. Held after a stop, it waits a moment first.
+	standing = standing + step if brake_down and absf(speed) < 0.4 else 0.0
 	if not brake_down or throttle_input > 0.0:
 		reversing = false
+	elif speed < (-0.4 if brake_was_down else 0.4) or standing > REVERSE_WAIT:
+		reversing = true
 	brake_was_down = brake_down
 	throttle = move_toward(throttle, throttle_input, step * 4.0)
 
 	var steering_input := Input.get_axis(&"drive_right", &"drive_left")
-	var max_angle := deg_to_rad(lerpf(32.0, 7.0, smoothstep(3.0, 28.0, absf(speed))))
+	var max_angle := steering_room(state, speed, signf(steering_input)) if eased else deg_to_rad(lerpf(32.0, 7.0, smoothstep(3.0, 28.0, absf(speed))))
 	if eased:
 		ease_steering(steering_input, max_angle, absf(speed), step)
 	else:
@@ -195,7 +209,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var ground_velocity := state.linear_velocity.slide(Vector3.UP)
 	state.apply_central_force(-WIND_DRAG * ground_velocity.length() * ground_velocity)
 
-	var drive_force := drivetrain_force(speed, throttle, step)
+	var drive_force := drivetrain_force(speed, brake if reversing else throttle, step)
+	engine_load = (brake if reversing else throttle) * shift_engagement
 	if reversing:
 		drive_force = -3900.0 * brake * (1.0 - smoothstep(3.0, 7.0, -speed))
 		brake = 0.0
@@ -240,18 +255,23 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 			# A locked wheel drags along instead of rolling, and no longer steers.
 			brake_force += clampf(-rolling_speed * mass / (2.0 * step), -locked * HANDBRAKE_FORCE, locked * HANDBRAKE_FORCE)
 			brake_force -= signf(rolling_speed) * climb * normal_load * 0.32
-			var tire := wheel_forward * (push + brake_force - rolling_drag) - sideways * side_speed * TIRE_CORNERING * (1.0 - 0.72 * locked)
+			var corner := side_speed * TIRE_CORNERING * (1.0 - 0.72 * locked)
 			var grip: float = contact.collider.get_parent().get_meta(&"grip", 0.62)
 			if grip < 0.8:
 				loose_wheels += 1
 				grip = lerpf(grip, 0.8, rough_road * 0.6)
 			var most := grip * normal_load * (1.0 - 0.22 * locked)
+			if eased and locked < 0.1:
+				# ABS: the brakes only take the grip that cornering leaves over.
+				var left := sqrt(maxf(0.0, pow(0.98 * most, 2.0) - pow(minf(absf(corner), 0.9 * most), 2.0)))
+				brake_force = clampf(brake_force, -left, left)
+			var tire := wheel_forward * (push + brake_force - rolling_drag) - sideways * corner
 			state.apply_force(normal * normal_load + tire.limit_length(most), offset)
 			touching[index] = contact.position
 			loose[index] = grip < 0.8
-			slip[index] = maxf(absf(side_speed), absf(rolling_speed) * locked)
-			if tire.length() > most * 1.25 and normal_load > 0.0:
-				slip[index] = maxf(slip[index], minf(6.0, absf(rolling_speed) * 0.25))
+			# A tyre only slides once it is asked for more than it can hold.
+			var asked := tire.length() / maxf(most, 1.0)
+			slip[index] = maxf(absf(side_speed) * smoothstep(1.0, 1.5, asked), absf(rolling_speed) * locked)
 			wheel_rates[index] = rolling_speed / radius * (1.0 - locked)
 		else:
 			spin_free(index, drive_force, brake, radius, step)
@@ -261,6 +281,24 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var visual_offset := Vector3.UP * (ANCHOR_LIFT - travel)
 		var turned := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, wheel_spin[index])
 		wheels[index].transform = wheel_parent_inverses[index] * Transform3D(turned * wheel_bases[index], wheel_position + turned * wheel_offsets[index] + visual_offset)
+
+
+# How far the front wheels may turn: about as much as the tyres can use at this
+# speed, a little more so that too fast is still too fast, and further to catch
+# a slide.
+func steering_room(state: PhysicsDirectBodyState3D, speed: float, side: float) -> float:
+	var usable := atan(WHEELBASE * 9.8 / maxf(speed * speed, 1.0))
+	var flat := state.linear_velocity.slide(state.transform.basis.y)
+	var sliding := 0.0
+	if speed > 4.0:
+		sliding = maxf(0.0, side * state.transform.basis.z.signed_angle_to(flat, state.transform.basis.y))
+	return minf(deg_to_rad(32.0), usable + deg_to_rad(1.2 + 3.4 * smoothstep(15.0, 26.0, speed)) + sliding)
+
+
+# Engine speed as the driver sees and hears it. Every engine shares one gearbox
+# underneath, stretched between its own idle and red line.
+func shown_rpm() -> float:
+	return idle_rpm + (engine_rpm - 900.0) * (red_rpm - idle_rpm) / (5050.0 - 900.0)
 
 
 # A wheel off the ground keeps turning. The engine speeds up the front ones, the

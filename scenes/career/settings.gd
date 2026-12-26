@@ -2,17 +2,17 @@ extends RefCounted
 
 # Player settings: kept apart from the career save and shared by every screen.
 const QUALITY := {
-	"low": {"name": "Low", "scale": 0.7, "msaa": Viewport.MSAA_DISABLED, "plants": 0.62, "shadow": 45.0, "atlas": 1024, "rain": 0.45},
-	"medium": {"name": "Medium", "scale": 0.85, "msaa": Viewport.MSAA_DISABLED, "plants": 0.82, "shadow": 62.0, "atlas": 2048, "rain": 0.75},
-	"high": {"name": "High", "scale": 1.0, "msaa": Viewport.MSAA_DISABLED, "plants": 1.0, "shadow": 80.0, "atlas": 4096, "rain": 1.0},
-	"ultra": {"name": "Ultra", "scale": 1.0, "msaa": Viewport.MSAA_4X, "plants": 1.0, "shadow": 110.0, "atlas": 4096, "rain": 1.0},
+	"low": {"name": "Low", "scale": 0.7, "msaa": Viewport.MSAA_DISABLED, "plants": 0.62, "shadow": 45.0, "atlas": 1024, "soft": 1, "rain": 0.45},
+	"medium": {"name": "Medium", "scale": 0.85, "msaa": Viewport.MSAA_DISABLED, "plants": 0.82, "shadow": 62.0, "atlas": 2048, "soft": 2, "rain": 0.75},
+	"high": {"name": "High", "scale": 1.0, "msaa": Viewport.MSAA_DISABLED, "plants": 1.0, "shadow": 58.0, "atlas": 4096, "soft": 2, "rain": 1.0},
+	"ultra": {"name": "Ultra", "scale": 1.0, "msaa": Viewport.MSAA_4X, "plants": 1.0, "shadow": 110.0, "atlas": 4096, "soft": 5, "rain": 1.0},
 }
 const DEFAULTS := {
 	"quality": "high", "fullscreen": true, "vsync": true,
-	"master": 1.0, "vehicles": 1.0, "world": 1.0,
+	"master": 1.0, "vehicles": 1.0, "traffic": 1.0, "world": 1.0, "menu": 1.0,
 	"look": 1.0, "shake": true, "flashes": true,
 }
-const BUSES := {"master": &"Master", "vehicles": &"Vehicles", "world": &"World"}
+const BUSES := {"master": &"Master", "vehicles": &"Vehicles", "traffic": &"Traffic", "world": &"World", "menu": &"Menu"}
 const FILE := "user://settings.cfg"
 
 static var path := FILE
@@ -82,6 +82,7 @@ static func apply(tree: SceneTree) -> void:
 	RenderingServer.global_shader_parameter_set(&"plant_reach", level.plants)
 	preload("res://scenes/world/grove.gd").shade_reach = level.shadow
 	RenderingServer.directional_shadow_atlas_set_size(level.atlas, true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(level.soft)
 	if OS.has_feature("android"):
 		# Phones have far more pixels than detail needs; the HUD stays sharp.
 		tree.root.scaling_3d_scale = level.scale * 0.86
@@ -101,6 +102,7 @@ static func apply(tree: SceneTree) -> void:
 static func apply_world(world: Node3D) -> void:
 	var level: Dictionary = QUALITY[values.quality]
 	world.weather.sun.directional_shadow_max_distance = level.shadow
-	# One shadow picture instead of two on the lighter levels.
-	world.weather.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if values.quality in ["low", "medium"] else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	# One shadow picture stays still while the camera moves. Two are sharper, but
+	# their edges shimmer, so only the highest level uses them.
+	world.weather.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if values.quality != "ultra" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	world.weather.rain.thin(level.rain)

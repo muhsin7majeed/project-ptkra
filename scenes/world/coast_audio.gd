@@ -19,13 +19,15 @@ func _ready() -> void:
 		set_process(false)
 		return
 	for player: AudioStreamPlayer in [engine, surf]:
-		if player == null:
+		if player == null or player == engine and car.engine_id != "":
 			continue
 		(player.stream as AudioStreamOggVorbis).loop = true
 		player.play()
 
 
 func tune(usual: AudioStream) -> void:
+	if car.engine_id != "":
+		return # This car has a real engine; see engine_sound.gd.
 	engine.stream = car.engine_sound if car.engine_sound else usual
 	(engine.stream as AudioStreamOggVorbis).loop = true
 	if DisplayServer.get_name() != "headless" and is_node_ready():
@@ -40,14 +42,18 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	var blend := 1.0 - exp(-8.0 * delta)
-	engine.pitch_scale = lerpf(engine.pitch_scale, clampf(car.engine_rpm / car.engine_reference, 0.45, 4.25), blend)
-	var shift_dip: float = (1.0 - car.shift_engagement) * 5.0
-	# Before the player has a car, its empty body waits unseen and must stay quiet.
-	engine.volume_db = lerpf(engine.volume_db, -17.0 + car.throttle * 8.0 - shift_dip, blend) if car.visible else -80.0
+	if car.engine_id == "":
+		plain_engine(blend)
 	if surf != null:
 		var distance_from_surf: float = car.position.x - road.shoreline(car.position.z)
 		var wave_gain := 1.0 - smoothstep(11.0, 56.0, distance_from_surf)
-		surf.volume_db = mix_gain(surf.volume_db, wave_gain * 0.30, blend)
+		surf.volume_db = mix_gain(surf.volume_db, wave_gain * 0.17, blend)
+
+
+func plain_engine(blend: float) -> void:
+	engine.pitch_scale = lerpf(engine.pitch_scale, clampf(car.engine_rpm / car.engine_reference, 0.45, 4.25), blend)
+	var shift_dip: float = (1.0 - car.shift_engagement) * 5.0
+	engine.volume_db = lerpf(engine.volume_db, -17.0 + car.throttle * 8.0 - shift_dip, blend)
 
 
 func mix_gain(current_db: float, target: float, blend: float) -> float:

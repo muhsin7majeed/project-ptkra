@@ -103,7 +103,6 @@ Hill heights: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/),
 | Work | Creator | Licence |
 | --- | --- | --- |
 | [Car Engine Loop 96kHz, 4s](https://opengameart.org/content/car-engine-loop-96khz-4s) | [qubodup](https://opengameart.org/users/qubodup) | CC BY 3.0 |
-| [Racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops) | domasx2 | CC0 |
 | [Car sound effects pack](https://opengameart.org/content/car-sound-effects-pack-low-quality) | GGBotNet | CC0 |
 | [Car horn, very long](https://freesound.org/s/436587/) | Julien Matthey | CC0 |
 | [beep beep car](https://freesound.org/s/254907/) | tsidilin | CC0 |
@@ -111,8 +110,25 @@ Hill heights: [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/),
 | [powerfull horn](https://freesound.org/s/546528/) | trezz77 | CC0 |
 | [G37-12-Assorted Car Horns](https://freesound.org/s/438617/) | craigsmith | CC0 |
 | [R18-31-Old Car Ahooga Horn](https://freesound.org/s/480002/) | craigsmith | CC0 |
-| [Nissan Maxima handbrake turn (04-25-2009)](https://freesound.org/s/71741/) | audible-edge | CC0 |
 | [handbrake on](https://freesound.org/s/629323/) | greatsoundstube | CC0 |
+| [Renault 19 underhood acceleration](https://freesound.org/s/141240/) | lovretta | CC0 |
+| [00_Renault_duster_Exaust_3times_outdoor](https://freesound.org/s/380719/) | semenov_nick | CC0 |
+| [Car Engine Contact Recording-Mini Cooper S 2019_Gunning_it](https://freesound.org/s/669622/) | TheLittleCrow | CC0 |
+| [Mercedes Sprinter Van Revving](https://freesound.org/s/873236/) | Robo9418 | CC0 |
+| [WRX - Exhaust sounds](https://freesound.org/s/273334/) | ulose2piranha | CC0 |
+| [DynoJet Scion FR-S](https://freesound.org/s/183654/) | dezoris | CC0 |
+| [Turbo Spooling and Blow Off](https://freesound.org/s/659544/) | EwanPenman11 | CC0 |
+| [Heavy Impacts](https://freesound.org/s/397596/) | Nightflame | CC0 |
+| [gear select](https://freesound.org/s/629324/) | greatsoundstube | CC0 |
+| [Car Antilag (No cleanup, 32float)](https://freesound.org/s/797835/) | modusmogulus | CC0 |
+| [Tires on Gravel Road 1](https://freesound.org/s/251661/) | OBXJohn | CC0 |
+| [Highway drive interior](https://freesound.org/s/521766/) | gecop | CC0 |
+| [tire-squeal](https://freesound.org/s/850041/) | JeffPearson | CC0 |
+| [Punching rubber tire](https://freesound.org/s/445781/) | DDT197 | CC0 |
+| [Warm_UI_Click_6](https://freesound.org/s/883407/) | SignatureSoundsOrg | CC0 |
+| [UI Buttons](https://freesound.org/s/762132/) | IENBA | CC0 |
+| [UI Button Sound (Cancel / Back / Exit)](https://freesound.org/s/833628/) | Nomagician | CC0 |
+| [UI Modal Open Chime](https://freesound.org/s/878249/) | Qvantor | CC0 |
 | [Phone Ringtone](https://freesound.org/s/539661/) | jhyland | CC0 |
 | [Metal Impact Sounds](https://opengameart.org/content/metal-impact-sounds) | BMacZero | CC0 |
 | [75 CC0 breaking / falling / hit sfx](https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx) | rubberduck | CC0 |
