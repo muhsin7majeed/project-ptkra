@@ -11,6 +11,9 @@ const FLOOR := 0.05 # Paving above the ground.
 const YARD_FRONT := -41.0
 const YARD_BACK := -114.0
 const YARD_HALF := 23.0
+const RAMP_X := Vector2(11.0, 17.0)
+const RAMP_HEIGHT := 1.3
+const RAMP_STEPS := 28
 
 var world: Node3D
 var layout: RefCounted
@@ -19,6 +22,8 @@ var pumps: Array[Transform3D] = [] # Bays where a car can fill up.
 var showroom_bay: Transform3D # Stop here to go in.
 var delivery: Transform3D # Where a new car waits.
 var yard_start: Transform3D
+var cones: Array[RigidBody3D] = []
+var cone_homes: Array[Transform3D] = []
 
 
 func build(owner_world: Node3D, worn: Node3D) -> void:
@@ -45,7 +50,13 @@ func pave(site: Dictionary, half: float, depth: float, from_x := 0.0) -> void:
 	for k in 2:
 		var a := rows[k]
 		var b := rows[k + 1]
-		world.quad(paving, frame * Vector3(from_x + half, a.y, a.x), frame * Vector3(from_x + half, b.y, b.x), frame * Vector3(from_x - half, b.y, b.x), frame * Vector3(from_x - half, a.y, a.x))
+		slab(paving, frame, from_x - half, from_x + half, a, b)
+
+
+# A strip between two rows, each a depth and a height. Its corners run so that
+# it faces up: a surface facing down can be seen but not driven on.
+func slab(mesh: SurfaceTool, frame: Transform3D, x0: float, x1: float, a: Vector2, b: Vector2) -> void:
+	world.quad(mesh, frame * Vector3(x0, a.y, a.x), frame * Vector3(x0, b.y, b.x), frame * Vector3(x1, b.y, b.x), frame * Vector3(x1, a.y, a.x))
 
 
 func put(plot: Node3D, file: String, at: Vector3, turn := 0.0, size := 1.0, solid := true, reach := 260.0) -> Node3D:
@@ -147,19 +158,30 @@ func build_yard(plot: Node3D, site: Dictionary, worn: Node3D) -> void:
 	var frame: Transform3D = site.frame
 	var tar: SurfaceTool = world.branch_surface(preload("res://assets/environment/first_pickup/asphalt_02_diff_1k.jpg"), Color("b5b0a8"), 3.0)
 	var dirt: SurfaceTool = world.branch_surface(preload("res://assets/environment/first_pickup/gravel_road_diff_1k.jpg"), Color.WHITE, 2.0)
-	var flat := func(mesh: SurfaceTool, x0: float, x1: float, z0: float, z1: float, y: float) -> void:
-		world.quad(mesh, frame * Vector3(x1, y, z0), frame * Vector3(x1, y, z1), frame * Vector3(x0, y, z1), frame * Vector3(x0, y, z0))
-	flat.call(tar, -YARD_HALF, YARD_HALF, YARD_FRONT, -92.0, FLOOR)
-	flat.call(tar, -YARD_HALF, 0.0, -92.0, YARD_BACK, FLOOR)
-	flat.call(dirt, 0.0, YARD_HALF, -92.0, YARD_BACK, FLOOR)
-	# The slope: up, a flat top and down again.
-	var steps: Array[Vector2] = [Vector2(-52.0, FLOOR), Vector2(-62.0, 1.35), Vector2(-67.0, 1.35), Vector2(-77.0, FLOOR)]
-	for k in 3:
-		var a := steps[k]
-		var b := steps[k + 1]
-		world.quad(tar, frame * Vector3(17.0, a.y, a.x), frame * Vector3(17.0, b.y, b.x), frame * Vector3(11.0, b.y, b.x), frame * Vector3(11.0, a.y, a.x))
-		for x: float in [11.0, 17.0]:
-			world.quad(tar, frame * Vector3(x, 0.0, a.x), frame * Vector3(x, a.y, a.x), frame * Vector3(x, b.y, b.x), frame * Vector3(x, 0.0, b.x))
+	slab(tar, frame, -YARD_HALF, YARD_HALF, Vector2(YARD_FRONT, FLOOR), Vector2(-92.0, FLOOR))
+	slab(tar, frame, -YARD_HALF, 0.0, Vector2(-92.0, FLOOR), Vector2(YARD_BACK, FLOOR))
+	slab(dirt, frame, 0.0, YARD_HALF, Vector2(-92.0, FLOOR), Vector2(YARD_BACK, FLOOR))
+	# The slope: up, a flat top and down again, eased where they meet.
+	for k in RAMP_STEPS:
+		var a := ramp_row(k)
+		var b := ramp_row(k + 1)
+		slab(tar, frame, RAMP_X.x, RAMP_X.y, a, b)
+		# Sides face outward.
+		world.quad(tar, frame * Vector3(RAMP_X.x, 0.0, a.x), frame * Vector3(RAMP_X.x, 0.0, b.x), frame * Vector3(RAMP_X.x, b.y, b.x), frame * Vector3(RAMP_X.x, a.y, a.x))
+		world.quad(tar, frame * Vector3(RAMP_X.y, 0.0, b.x), frame * Vector3(RAMP_X.y, 0.0, a.x), frame * Vector3(RAMP_X.y, a.y, a.x), frame * Vector3(RAMP_X.y, b.y, b.x))
+	# White edges and yellow bars, so the slope stands out from the yard.
+	var white_paint: SurfaceTool = world.surface(world.paint(Color("ece8dc"), true))
+	var yellow_paint: SurfaceTool = world.surface(world.paint(Color("e8b32a"), true))
+	var rise := Vector2(0.0, 0.012)
+	for k in RAMP_STEPS:
+		var a := ramp_row(k) + rise
+		var b := ramp_row(k + 1) + rise
+		slab(white_paint, frame, RAMP_X.x, RAMP_X.x + 0.18, a, b)
+		slab(white_paint, frame, RAMP_X.y - 0.18, RAMP_X.y, a, b)
+		if k in [1, 3, 5, RAMP_STEPS - 2, RAMP_STEPS - 4, RAMP_STEPS - 6]:
+			slab(yellow_paint, frame, RAMP_X.x + 0.5, RAMP_X.y - 0.5, a, a.lerp(b, 0.4))
+	world.finish(white_paint, "SlopeEdges")
+	world.finish(yellow_paint, "SlopeBars")
 	world.finish(tar, "YardAsphalt", 0.98)
 	world.finish(dirt, "YardDirt", 0.62)
 	var holes: Array[Transform3D] = []
@@ -173,7 +195,7 @@ func build_yard(plot: Node3D, site: Dictionary, worn: Node3D) -> void:
 	broken.shader = preload("res://scenes/world/potholes.gdshader")
 	world.batch_groves("YardHoles", plane, broken, holes)
 	for k in 6:
-		put(plot, "works/cone", Vector3(-12.0, FLOOR, -54.0 - k * 9.0), 0.0, 1.0, false, 120.0)
+		add_cone(plot, Vector3(-12.0, FLOOR, -54.0 - k * 9.0))
 	var white: StandardMaterial3D = world.paint(Color("ece8dc"))
 	for x: float in [-1.6, 1.6]:
 		world.local_box(plot, Vector3(x, FLOOR + 0.006, -86.0), Vector3(0.1, 0.012, 5.4), white)
@@ -204,15 +226,57 @@ func marks() -> Array[Array]:
 	return result
 
 
+# Depth and height along the slope.
+static func ramp_row(k: int) -> Vector2:
+	var z := lerpf(-52.0, -80.0, float(k) / RAMP_STEPS)
+	return Vector2(z, FLOOR + RAMP_HEIGHT * smoothstep(-52.0, -63.0, z) * (1.0 - smoothstep(-69.0, -80.0, z)))
+
+
 func in_yard(point: Vector3) -> bool:
 	var local: Vector3 = layout.sites[0].inverse * point
 	return absf(local.x) < YARD_HALF + 1.0 and local.z < YARD_FRONT and local.z > YARD_BACK - 1.0
 
 
+# Light enough to be knocked over. They share the poles' layer, so wheels and
+# the chase camera don't react to them.
+func add_cone(plot: Node3D, at: Vector3) -> void:
+	var cone := RigidBody3D.new()
+	cone.mass = 3.0
+	cone.collision_layer = 2
+	cone.collision_mask = 3
+	cone.position = at + Vector3.UP * 0.02
+	cone.sleeping = true
+	var shape := CollisionShape3D.new()
+	var body := CylinderShape3D.new()
+	body.radius = 0.2
+	body.height = 0.7
+	shape.shape = body
+	shape.position.y = 0.35
+	cone.add_child(shape)
+	plot.add_child(cone)
+	put(cone, "works/cone", Vector3.ZERO, 0.0, 1.0, false, 120.0)
+	cones.append(cone)
+	cone_homes.append(cone.transform)
+
+
+func stand_cones() -> void:
+	for k in cones.size():
+		cones[k].linear_velocity = Vector3.ZERO
+		cones[k].angular_velocity = Vector3.ZERO
+		cones[k].transform = cone_homes[k]
+		cones[k].reset_physics_interpolation()
+
+
+# Solid in its real shape, so cars pass between pillars but not through them.
+func solidify(model: Node3D) -> void:
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		mesh.set_meta(&"grip", 0.9)
+		mesh.create_trimesh_collision()
+
+
 func build_pump(plot: Node3D, site: Dictionary) -> void:
 	pave(site, 13.5, site.depth - 1.0)
-	# The canopy only has pillars and pumps at its feet, so cars drive through.
-	put(plot, "places/petrol_station", Vector3(0, FLOOR, -11.0), 0.0, 1.0, false)
+	solidify(put(plot, "places/petrol_station", Vector3(0, FLOOR, -11.0), 0.0, 1.0, false))
 	board(plot, "THEERAM PETROL\nതീരം", Vector3(10.6, 3.4, -1.2), Vector2(3.6, 1.6), Color("1f6b3c"))
 	posts(plot, [Vector3(9.2, 0, -1.3), Vector3(12.0, 0, -1.3)], 3.4)
 	var bay: Transform3D = site.frame * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(4.6, FLOOR + 0.02, -4.4))
@@ -231,10 +295,7 @@ func build_landmark(plot: Node3D, site: Dictionary) -> void:
 	pave(site, 4.0, 5.0)
 	match site.id:
 		"memorial":
-			put(plot, "places/pavilion", Vector3(0, FLOOR, -12.0), 0.0, 1.0, false)
-			for x: float in [-2.4, 2.4]:
-				for z: float in [-14.4, -9.6]:
-					wall(plot, Vector3(x, 1.5, z), Vector3(0.6, 3.0, 0.6))
+			solidify(put(plot, "places/pavilion", Vector3(0, FLOOR, -12.0), 0.0, 1.0, false))
 			board(plot, "കുമാരനാശാൻ സ്മാരകം\nKumaranasan Memorial", Vector3(-6.6, 1.7, -2.4), Vector2(5.2, 1.4), Color("7a3b1e"))
 			posts(plot, [Vector3(-8.6, 0, -2.5), Vector3(-4.6, 0, -2.5)], 1.6)
 		"church":

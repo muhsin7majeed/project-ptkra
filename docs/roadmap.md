@@ -53,7 +53,7 @@ Agreed direction, 2026-12-26: v1 is an Android release on Google Play. The app I
 
 | Step | What | Cause found | Done when |
 | --- | --- | --- | --- |
-| 1. Solid ground | Test yard, ramp, forecourts and landmark paving | Built facing down, so cars sink through and drive on the grass below | Wheels touch the paving everywhere, the ramp can be driven, and a check looks at what is touched, not only that something is |
+| 1. Solid ground (built 2026-12-26, owner to try) | Test yard, ramp, forecourts and landmark paving | Built facing down, so cars sink through and drive on the grass below | Wheels touch the paving everywhere, the ramp can be driven, and a check looks at what is touched, not only that something is |
 | 2. Traffic that steers | Cars, buses and lane traffic follow their front wheels, lean a little and turn their front wheels | Vehicles pivot about their middle along straight 2.2 m pieces. Rear wheels slide sideways at up to 1.6 m/s, and front wheels never turn | Rear wheels slide under 0.1 m/s, no sudden turns |
 | 3. Camera and steering feel | Chase camera with a little lag, look-ahead into bends, wider view with speed and slight body movement. Smoother keyboard and touch steering | The camera is fixed exactly 6.56 m behind and copies every turn. Roads are perfectly flat, so nothing moves on its springs | The owner likes it. Offer near, far and fixed cameras |
 | 4. Pop-in and the intro | Fade plants, homes and shadows in. Rebuild the intro as five still or slowly drifting shots with wind, waves and birds | Plants swap models in one frame at 18 to 54 m. The intro camera flies at 100 to 140 km/h, and up to 20% of its frames are uneven, because it is moved outside the smoothing | No visible swaps at 60 km/h, even motion in every shot |
@@ -61,7 +61,7 @@ Agreed direction, 2026-12-26: v1 is an Android release on Google Play. The app I
 | 6. Interface | One new style for buttons, cards, the phone, showroom and touch keys, with icons and larger text. Player portraits to choose from on the licence. Steering by buttons, wheel or tilt | Default engine buttons, small text on phones, initials instead of a face | The owner approves a sample screen before the rest is built |
 | 7. First drive | Short prompts for driving, pickup, petrol, phone and payments | Nothing explains them | A new player finishes a ride without help |
 | 8. Music and radio | Sourced tracks with clear rights, on a radio that can be switched off | Silent apart from effects | Every track is credited |
-| 9. An ending for v1 | The uncle's story needs a satisfying stop on the home map | It ends with "a later version" | Owner to choose: earn the Kiri ’86 at home, or open a small stand at Thottappally |
+| 9. An ending for v1 | The uncle's story needs a satisfying stop on the home map | It ends with "a later version" | Decided 2026-12-26: the story ends when the player earns the Kiri ’86. They can then keep taking fares, buy the other cars, or just drive |
 | 10. Beta | Store file (AAB), signing key, privacy policy, age rating, store text and pictures. Cheaper phones, long drives, heat | Only an S23 has been tested | 12 testers for 14 days, if Google requires it for the account |
 | 11. v1 | Fix what the beta finds, then release | | |
 

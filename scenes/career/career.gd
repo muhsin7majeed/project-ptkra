@@ -286,6 +286,7 @@ func start_test(choice: Dictionary) -> void:
 		keep_fuel()
 	car.refit(testing)
 	car.fuel = INF
+	world.get_node("Places").stand_cones()
 	set_down(world.get_node("Places").yard_start)
 	return_to_car()
 	hud.testing = Cars.full_name(testing.id, testing.version)
