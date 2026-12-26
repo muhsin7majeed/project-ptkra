@@ -10,6 +10,8 @@ var environment: Environment
 var sky := ShaderMaterial.new()
 var water: Array[ShaderMaterial] = []
 var road: ShaderMaterial
+var sun_angle := INF
+var turned_at := 0
 var potholes: Array[ShaderMaterial] = []
 var lane: StandardMaterial3D
 var dry_color: Color
@@ -44,6 +46,8 @@ func _init(world: Node3D) -> void:
 	environment.glow_hdr_threshold = 0.95
 	sun.directional_shadow_max_distance = 80.0
 	sun.shadow_blur = 1.6
+	# Shadows thin out over half their range; a short fade shows as a line.
+	sun.directional_shadow_fade_start = 0.45
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sky.shader = preload("res://scenes/world/career_sky.gdshader")
 	environment.sky = Sky.new()
@@ -64,7 +68,21 @@ func _init(world: Node3D) -> void:
 	apply_time(17.0 * 3600.0)
 
 
-const SUN_STEP := 0.0026 # Radians.
+# A moving sun redraws every shadow edge a little differently each frame, which
+# shimmers. So shadows rest while the car does, and the sun catches up on the move.
+func turn_sun(angle: float) -> void:
+	var now := Time.get_ticks_msec()
+	var passed := minf(0.1, (now - turned_at) / 1000.0)
+	turned_at = now
+	var behind := angle_difference(sun_angle, angle)
+	if not is_finite(sun_angle) or absf(behind) > 0.35:
+		sun_angle = angle
+	else:
+		var pace := 0.03 * smoothstep(1.5, 6.0, car.linear_velocity.length()) if car != null else 1.0
+		if absf(behind) > 0.17:
+			pace = maxf(pace, 0.001)
+		sun_angle += clampf(behind, -pace * passed, pace * passed)
+	sun.basis = Basis.looking_at(-Vector3(-sin(sun_angle), maxf(0.94 * cos(sun_angle) + 0.12, 0.02), 0.34 * cos(sun_angle) + 0.12).normalized())
 
 
 func apply_time(seconds: float) -> void:
@@ -96,10 +114,7 @@ func apply_time(seconds: float) -> void:
 		for board in boards:
 			board.emission_energy_multiplier = 0.9 if lights_on else 0.0
 	sun.visible = elevation > 0.0
-	# Every move of the light redraws all shadow edges, which looks like flicker, so
-	# it goes in steps too small to see: about one every three seconds.
-	var held := snappedf(angle, SUN_STEP)
-	sun.basis = Basis.looking_at(-Vector3(-sin(held), maxf(0.94 * cos(held) + 0.12, 0.01), 0.34 * cos(held) + 0.12).normalized())
+	turn_sun(angle)
 	# A low sun is the best light for this place, so golden warmth starts early.
 	var golden := (1.0 - smoothstep(0.12, 0.72, elevation)) * daylight
 	sun.light_energy = lerpf(1.3, 1.55, golden) * smoothstep(0.0, 0.2, elevation) * (1.0 - cloud * 0.88)

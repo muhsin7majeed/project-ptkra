@@ -11,10 +11,14 @@ var world: Node3D
 var layout: RefCounted
 var roadside: Node3D
 var props := 0
+var loose := preload("res://scenes/world/loose_cones.gd").new()
 var known := {}
 
 
 func build(owner_world: Node3D) -> void:
+	loose.name = "Cones"
+	loose.car = owner_world.get_node("Car")
+	add_child(loose)
 	world = owner_world
 	layout = world.layout
 	roadside = world.get_node("Roadside")
@@ -140,7 +144,8 @@ func machine(file: String, i: int, side: float, rng: RandomNumberGenerator) -> v
 
 func cones(i: int, side: float) -> void:
 	for k in range(-4, 5):
-		put("cone", strip(i + k, side, 0.06), 0.0, 1.0, Vector3.ZERO, 110.0)
+		loose.add(strip(i + k, side, 0.06))
+		props += 1
 
 
 func blocks(i: int, side: float) -> void:

@@ -6,7 +6,7 @@ PTKR is a single-player taxi simulator about weighty driving and relaxed explora
 
 ## Playable now
 
-- **Opening:** a flight along the real coast with a radio host in subtitles, a driving licence to fill in, and a showroom.
+- **Opening:** five slow views of the real map with a radio host in subtitles, a driving licence to fill in, and a showroom.
 - **Showroom:** five new cars in three versions and nine colours, a price breakdown, a deposit, three loan offers, and free test drives in a fenced yard with cones, a slope and a rough patch.
 - **Money:** the bank collects each morning. Paying on time and good ratings raise the credit score, which raises what the bank lends. A missed payment costs a small fee and some trust, never the car. Petrol is used up and bought at three pumps.
 - **Cars:** Nila Ace, Kiri Zen, Nila Urban, Malabar Eugene, Malabar Carter, and the uncle's Kiri ’86, which isn't obtainable yet. All have modelled cabins, a working mirror, dials, indicators that cancel themselves, Indian plates and a lit roof sign.
@@ -37,76 +37,76 @@ Concept images supplied on 2026-12-25 set the direction: a bright, slightly pain
 
 ## Development order
 
-### Milestones
+### Done
 
-Milestones 1 to 5, approved on 2026-12-26, are built:
-
-1. **Foundations.** Roads drawn in sections, a new save format that sets old careers aside, and the hill test road.
-2. **Career start.** Intro, licence, dealer, test yard, bank and registration.
-3. **Cars and taxi look.** Five new cars and the uncle's, versions, colours, plates, roof sign and indicators.
-4. **Work and people.** Roadside passengers, phone, regulars, ride app and petrol.
-5. **Home area finished.** Highway works, boards, road signs, petrol pumps and landmarks.
+- **Milestones 1 to 5** (2026-12-26): foundations, career start, cars and taxi look, work and people, and the home area.
+- **Steps 1 to 5 of the road to v1** (2026-12-26): solid ground; traffic that steers; camera, handbrake, horns, tyre marks and potholes; clean road joins, speed humps and a calm opening; real engine sounds, ABS, reverse, menu sounds and settings pages.
+- **Smoothness** (2026-12-26): the game sat right at its limit of 16.7 ms a frame, and laptops slow to a third of their speed when hot, so turning stuttered. The small map is now one shape, distant plants share one draw, heavy plants are simplified, and the 3D resolution drops a step by itself when frames come late. While turning on a hot laptop, late frames went from 2 to 7% down to 0.2% or less.
 
 ### Road to v1
 
-Agreed direction, 2026-12-26: v1 is an Android release on Google Play. The app ID is `com.ptkra.drive`. Work through these one at a time, with the owner playing after each. The causes were measured on 2026-12-26 from the owner's second play-through.
+v1 is an Android release on Google Play, with the app ID `com.ptkra.drive`. Work through these one at a time, with the owner playing after each.
 
-| Step | What | Cause found | Done when |
-| --- | --- | --- | --- |
-| 1. Solid ground (built 2026-12-26, owner to try) | Test yard, ramp, forecourts and landmark paving | Built facing down, so cars sink through and drive on the grass below | Wheels touch the paving everywhere, the ramp can be driven, and a check looks at what is touched, not only that something is |
-| 2. Traffic that steers (built 2026-12-26, owner to try) | Cars, buses and lane traffic follow their front wheels, lean a little and turn their front wheels | Vehicles pivot about their middle along straight 2.2 m pieces. Rear wheels slide sideways at up to 1.6 m/s, and front wheels never turn | Rear wheels slide under 0.1 m/s, no sudden turns |
-| 3. Camera and steering feel (built 2026-12-26, owner to try) | Chase camera with a little lag, look-ahead into bends, wider view with speed and slight body movement. Smoother keyboard and touch steering. Handbrake, horns, tyre marks, bigger potholes and dials fitted to each panel | The camera is fixed exactly 6.56 m behind and copies every turn. Roads are perfectly flat, so nothing moves on its springs | The owner likes it. The view key goes through near, driver, far and bonnet |
-| 4. Pop-in and the intro (built 2026-12-26, owner to try) | Fade plants, homes and shadows in. Rebuild the intro as five still or slowly drifting shots with wind, waves and birds | Plants swap models in one frame at 18 to 54 m. The intro camera flies at 100 to 140 km/h, and up to 20% of its frames are uneven, because it is moved outside the smoothing | No visible swaps at 60 km/h, even motion in every shot |
-| 5. Sound (built 2026-12-26, owner to judge by ear) | One loudness plan: engine first, then traffic, then nature. Separate sliders for each | At a standstill birds are as loud as the engine. Near the sea the surf is about 10 dB louder | Measured levels follow the plan, and the owner approves by ear |
-| 6. Interface | One new style for buttons, cards, the phone, showroom and touch keys, with icons and larger text. Player portraits to choose from on the licence. Steering by buttons, wheel or tilt | Default engine buttons, small text on phones, initials instead of a face | The owner approves a sample screen before the rest is built |
-| 7. First drive | Short prompts for driving, pickup, petrol, phone and payments | Nothing explains them | A new player finishes a ride without help |
-| 8. Music and radio | Sourced tracks with clear rights, on a radio that can be switched off | Silent apart from effects | Every track is credited |
-| 9. An ending for v1 | The uncle's story needs a satisfying stop on the home map | It ends with "a later version" | Decided 2026-12-26: the story ends when the player earns the Kiri ’86. They can then keep taking fares, buy the other cars, or just drive |
-| 10. Beta | Store file (AAB), signing key, privacy policy, age rating, store text and pictures. Cheaper phones, long drives, heat | Only an S23 has been tested | 12 testers for 14 days, if Google requires it for the account |
-| 11. v1 | Fix what the beta finds, then release | | |
+| Step | What | Done when |
+| --- | --- | --- |
+| 6. Interface (next) | One new style for buttons, cards, the phone, showroom and touch keys, with icons and larger text. Player portraits on the licence. Steering by buttons, wheel or tilt. Choose the car first, then version and colour, then the loan. Nothing goes off a phone's screen | The owner approves a sample screen, then the rest is built |
+| 7. Light and sky | Warm yellow lamps everywhere, no white ones. Sunrise and sunset that colour the sky, clouds, water, fog and land. Research first | Evening and night drives are worth taking for their own sake |
+| 8. Rain | Research how to draw rain artistically, and why it looks wrong in headlights at night. Wet roads that reflect, puddles that splash, drops on the car and the glass, working wipers, longer braking and less grip | The owner enjoys driving in it, by day and by night |
+| 9. World and effects | The owner's assets below. Light tyre smoke, dust and exhaust, never overdone. Beach sand that drags and slides | Towns look like Kerala, still at 60 fps |
+| 10. First drive | Short prompts for driving, pickup, petrol, phone and payments | A new player finishes a ride without help |
+| 11. Music and radio | Sourced tracks with clear rights, on a radio that can be switched off | Every track is credited |
+| 12. An ending for v1 | The story ends when the player earns the Kiri ’86. They can then keep taking fares, buy the other cars, or just drive | Playable from start to end |
+| 13. Beta | Store file (AAB), signing key, privacy policy, age rating, store text and pictures. Cheaper phones, long drives, heat | 12 testers for 14 days, if Google requires it for the account |
+| 14. v1 | Fix what the beta finds, then release | |
 
-Steps 1 to 5 come first because they affect every minute of play, and testers would report nothing else.
+Light and rain moved ahead of the first-drive prompts on 2026-12-26, because the owner wants drives to be beautiful and testers will judge the first evening. Every step must keep 60 fps on the hot laptop; `tools/run_checks.sh` can't see that, so measure it.
 
-**Owner's notes from 2026-12-26**, placed with the step that touches the same thing:
+### Open notes from the owner
 
-| Note | Step |
+Fixed notes are removed from here once the owner is happy with them.
+
+| Note | Where |
 | --- | --- |
-| Front wheels turn slightly out of place when steering | Fixed in 2 |
-| A wheel in the air stops turning at once | Fixed in 2 |
-| R during a test drive takes the car out of the yard | Fixed in 2 |
-| Handbrake on Space, with its own touch button | Fixed in 3 |
-| Player horns, a different one for each car | Built in 3, levels in 5 |
-| First-person dials look out of place. Plan: keep each model's own dashboard and fit the working dials into its panel, car by car. The model's printed dials can't be used as they are: they don't move, and mirroring the cabin for right-hand drive reverses their numbers | Built in 3. The Kiri and Urban models have no panel, so they get a small screen |
-| Leave the camera where the player turns it until the car moves. Show the way back when reversing | Fixed in 3 |
-| Tyre tracks on earth and skid marks on asphalt | Built in 3 |
-| Bigger, more varied potholes that rock the car one wheel at a time | Built in 3, with photographed holes |
-| The map opens underneath the touch controls | Fixed in 3 |
-| Arrows on place boards can't be seen | Fixed in 3: large painted arrows, one row for each place |
-| One old truck looks see-through | Fixed in 3 |
-| Roads crash into each other and flicker where they meet | Fixed in 4. Every road stops at the edge of the one it joins, with a painted speed hump on side roads |
-| Plants and buildings pop in and flicker | Built in 4 |
-| Engine and driving sounds must satisfy people who love cars. Research how games do it; no basic loops | Built in 5. See [car sound](direction.md#car-sound) |
-| Skid marks and squeal come too early, in normal turns and braking. Compare with ABS and other games | Fixed in 5: the brakes have ABS, steering asks only for the grip there is, and a tyre must really slide to squeal |
-| Pothole sounds of their own, changing with speed and depth | Built in 5, one for each wheel |
-| Menu sounds, in the spirit of a PlayStation menu | Built in 5 |
-| Brake and reverse get in each other's way | Fixed in 5 |
-| After reversing, the camera should keep looking back until the player drives off or moves it | Fixed in 5 |
-| Turning in a slow full circle looks jerky, though the frame rate is steady | Open. The drawn turn was measured as even on the laptop; shadow shimmer was fixed. Ask the owner where they still see it |
-| Shadows flicker and look coarse | Fixed in 5: tree shadows no longer sway, the sun moves in small steps, and High uses one steady shadow map |
-| The loading screen picture is old and dim | Fixed in 5 |
-| Group the settings into sections | Built in 5: Picture, Sound and Driving |
-| Offer a steering wheel, tilt or buttons on phones | 6 |
-| Review the touch controls | 6 |
+| Turning looks like stop motion, and the game stutters | Fixed 2026-12-26, owner to confirm. See Smoothness above |
+| Shadows move tick by tick when parked | Fixed 2026-12-26, owner to confirm. They rest while the car does, and the sun catches up on the move |
+| A line across the screen divides shadow quality | Fixed 2026-12-26, owner to confirm. It was the end of the shadows' range; they now thin out over half of it |
+| Signs, posts, plants and boats without shadows | Fixed 2026-12-26, owner to confirm |
+| Traffic cones have no physics | Fixed 2026-12-26 on the highway too. They stand up again once the player is far away |
+| Engines, horns and loudness | Owner to judge by ear |
+| Steering wheel, tilt or buttons on phones; review the touch controls | 6 |
 | Some settings go off the screen on phones | 6 |
-| The car selection screen is cluttered. Plan: choose the car first, then its version and colour, then the loan, one page at a time | 6 |
+| The car selection screen is cluttered | 6 |
+| White lights should become warm; better sunrises and sunsets | 7 |
+| Rain feels basic and looks odd at night | 8 |
+| Smoke from tyres and exhaust, without overdoing it | 9 |
+| Beach sand should feel like a beach | 9 |
+| Water should not reset the car. Let the wheels dip in, then stop the car at some depth or set it down on the nearest land. Waves where it drives | After v1, not a priority |
 
-**After v1:** the south coast (Thrikkunnappuzha, Pathiyankara, Azheekal) with the stand and hired drivers, then Vagamon. Wipers, more traffic models, more kinds of people, riders on two-wheelers and people in towns are wanted but not placed. The Windows and Linux builds stay working, but Android comes first.
+### Assets the owner suggested
 
-**Phones are no longer on hold.** Targets: a steady 60 fps on phones like the S23 and at least 30 on mid-range ones. Notes are in [saving time on phones](direction.md#saving-time-on-phones) and the [performance plan](direction.md#performance-plan).
+Checked 2026-12-26. Everything we use must be free to redistribute in a paid or advertised app, and most need fewer triangles first.
+
+| Asset | Verdict |
+| --- | --- |
+| [Old water tank](https://sketchfab.com/3d-models/old-water-tank-of-an-indian-village-38fe175574ec49c98feb0d7844fa7d1b) | Use. CC BY, 872 triangles |
+| [Post box](https://sketchfab.com/3d-models/indian-post-box-59fba50057104b9c9322e4827813ab05), [letterbox](https://sketchfab.com/3d-models/old-indian-letterbox-6e03e2d626f94355acb20fd0885f306d) | Use. CC BY, about 2,000 each |
+| [Modern home](https://sketchfab.com/3d-models/modern-home-elevation-2-b60667f5569d438b856582cd3fa8396d), [single storey home](https://sketchfab.com/3d-models/single-storey-building-model-3415cc62e5b64302b2c5be86e8b9981f) | Use. CC BY, 7,600 and 22,800; simplify the second |
+| [Police station](https://sketchfab.com/3d-models/indian-bike-driving-3d-police-station-a309e8f1860944f495a18b1ce837bd8e) | Use once. CC BY, 10,700 |
+| [Very old house](https://sketchfab.com/3d-models/indian-house-old-3beb064c1ae841c5beb556b5aa267036) | Already in the game. Make it rarer and keep it to the outskirts |
+| [Electricity pole](https://sketchfab.com/3d-models/electricity-pole-7cb81ca1f1f045889cf5917b9ead7817) | Maybe. CC BY, but 42,000 triangles, and Kerala's poles are concrete |
+| [High voltage line](https://sketchfab.com/3d-models/power-lines-high-voltage-electricity-1e59aeb1068144d1baba87d7cc97023b) | Maybe, far off. CC BY, 171,000 triangles, so it needs a much simpler copy |
+| [Mango trees](https://sketchfab.com/3d-models/tropical-mango-trees-6997814540f14929bf13cf3828b5dc90), [rally trees](https://sketchfab.com/3d-models/gravel-rally-tree-pack-27-trees-3-seasons-65da19fc1a4449a988f8dbaf2513ae59) | Try one mango tree simplified to about 1,000. The rally trees are European |
+| [Golf GTI](https://sketchfab.com/3d-models/1992-volkswagen-golf-gti-mk2-1fb8f26b105445fbaa98ca2577f7067e) | Can't use: non-commercial licence, and a real brand |
+| Jeep Wrangler, three petrol stations, police car, ambulance, temple, stylised palms, two mobile towers, second electricity pole | Can't use: not offered as free downloads. Look for free ones like them |
+| Collections: [modular](https://sketchfab.com/agung.ihackstuff/collections/best-ever-free-modular-49dede611b674a66998c55b73ffcb562), [plants](https://sketchfab.com/william.sayin/collections/plants-vegetation-and-flora-b957b3c8d829477ebbc63aa73450a314) | Mostly desert, Viking, pine and birch. The bamboo (18,800) and hanging plants (CC BY) could suit us. Only the first 24 of each were checked |
+
+**After v1:** the south coast (Thrikkunnappuzha, Pathiyankara, Azheekal) with the stand and hired drivers, then Vagamon. Water that behaves like water, more traffic models, more kinds of people, riders on two-wheelers and people in towns are wanted but not placed. The Windows and Linux builds stay working, but Android comes first.
+
+**Phone targets:** a steady 60 fps on phones like the S23 and at least 30 on mid-range ones. Notes are in [saving time on phones](direction.md#saving-time-on-phones) and the [performance plan](direction.md#performance-plan).
 
 ## V1 acceptance
 
-- The laptop holds a steady 60 fps on representative drives. Phone targets apply when phone work resumes.
+- The laptop holds a steady 60 fps on representative drives. Phone targets are above.
 - Every asset's creator is credited inside the game.
 - From a fresh save, the player can choose a used car, register it, complete or cancel repeatable jobs, repay a loan, quit, and continue in a standalone Windows build. A trip can use an alternate route without losing pay, and at least one fare uses a pocket road. No duplicate payment or blocked future jobs after quitting mid-fare.
 - Chase and first-person cameras are usable for a full trip. Keyboard and physical gamepad both work, including menus, slow manoeuvres and reversing. Registration and repayment don't stop someone from taking a free drive.
@@ -118,4 +118,4 @@ Steps 1 to 5 come first because they affect every minute of play, and testers wo
 
 ## Later
 
-Expand the district when fares or free drives outgrow the existing map, moving the road blocks outward along the roads already laid. Consider Panoor and Thrikkunnappuzha first, then Arattupuzha, Karthikappally, Haripad, and Kayamkulam. Fictional ride-hailing, calls from repeat customers, and ad hoc roadside requests can all feed the same trip system. Buyable infotainment and reversing cameras improve convenience; basic navigation can't depend on equipment. Yellow taxi paint with a roof sign is also later work. Fuel use, houseboat traffic, more cars, complex seasons, live weather, Android, iOS and web are later work.
+Expand the district when fares or free drives outgrow the existing map, moving the road blocks outward along the roads already laid. Consider Panoor and Thrikkunnappuzha first, then Arattupuzha, Karthikappally, Haripad, and Kayamkulam. Fictional ride-hailing, calls from repeat customers, and ad hoc roadside requests can all feed the same trip system. Buyable infotainment and reversing cameras improve convenience; basic navigation can't depend on equipment. Houseboat traffic, more cars, seasons, live weather, iOS and web are later work.

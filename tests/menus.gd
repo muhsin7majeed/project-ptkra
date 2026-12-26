@@ -58,7 +58,7 @@ func run() -> void:
 	press(KEY_ESCAPE)
 	career.hud.pause.settings.open()
 	career.hud.pause.settings.controls.quality.item_selected.emit(2)
-	check(career.world.weather.sun.directional_shadow_max_distance == 58.0, "Graphics must change during a drive.")
+	check(career.world.weather.sun.directional_shadow_max_distance == 74.0, "Graphics must change during a drive.")
 	press(KEY_ESCAPE)
 	check(paused and career.hud.pause.visible and not career.hud.pause.settings.visible, "Escape must return to the pause menu.")
 	press(KEY_ESCAPE)

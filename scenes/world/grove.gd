@@ -62,7 +62,7 @@ func dress(owner_world: Node3D) -> void:
 # Anything that changes where plants or homes go.
 static func stamp() -> String:
 	var parts := ""
-	for file in ["res://assets/maps/north_alappuzha/lanes.json", "res://scenes/world/grove.gd", "res://scenes/world/plant_kit.gd", "res://scenes/world/career_stops.gd", "res://scenes/world/site_plan.gd", "res://scenes/world/signs.gd", "res://scenes/world/north_layout.gd", "res://scenes/world/roadside.gd", "res://scenes/world/north_pickup_detail.gd", "res://scenes/world/kanakaalipalam.gd"]:
+	for file in ["res://assets/maps/north_alappuzha/lanes.json", "res://scenes/world/grove.gd", "res://scenes/world/plant_kit.gd", "res://scenes/world/grove_data.gd", "res://scenes/world/career_stops.gd", "res://scenes/world/site_plan.gd", "res://scenes/world/signs.gd", "res://scenes/world/north_layout.gd", "res://scenes/world/roadside.gd", "res://scenes/world/north_pickup_detail.gd", "res://scenes/world/kanakaalipalam.gd"]:
 		parts += FileAccess.get_md5(file)
 	return parts.md5_text()
 
@@ -113,7 +113,10 @@ func plan() -> Data:
 			var row := PackedFloat32Array([pose.basis.x.x, pose.basis.y.x, pose.basis.z.x, pose.origin.x, pose.basis.x.y, pose.basis.y.y, pose.basis.z.y, pose.origin.y, pose.basis.x.z, pose.basis.y.z, pose.basis.z.z, pose.origin.z])
 			file_under(result.near, CELL, kind, pose.origin, row)
 			if Kit.KINDS[kind].get("far", false):
-				file_under(result.far, FAR_CELL, kind, pose.origin, row)
+				crowd_under(result.far, FAR_CELL, kind, pose)
+			else:
+				crowd_under(result.low, CELL, kind, pose)
+			crowd_under(result.shade, CELL, kind, pose)
 	return result
 
 
@@ -126,13 +129,23 @@ func file_under(store: Dictionary, size: float, kind: String, at: Vector3, row: 
 	store[cell][kind].append_array(row)
 
 
+# Every kind of plant in an area shares one row list, so it is drawn in one go.
+func crowd_under(store: Dictionary, size: float, kind: String, pose: Transform3D) -> void:
+	var cell := Vector2i(floori(pose.origin.x / size), floori(pose.origin.z / size))
+	var span := Kit.picture_span(kind)
+	var basis := pose.basis.scaled_local(Vector3.ONE * span)
+	var facts := Kit.crowd_facts(kind)
+	if not store.has(cell):
+		store[cell] = PackedFloat32Array()
+	store[cell].append_array(PackedFloat32Array([basis.x.x, basis.y.x, basis.z.x, pose.origin.x, basis.x.y, basis.y.y, basis.z.y, pose.origin.y, basis.x.z, basis.y.z, basis.z.z, pose.origin.z, facts.r, facts.g, facts.b, facts.a]))
+
+
 # Distant trees for the whole map stay loaded; each is four triangles.
 func place_far() -> void:
 	for cell: Vector2i in data.far:
-		for kind: String in data.far[cell]:
-			var group := patch(self, Kit.far_mesh(kind), data.far[cell][kind])
-			group.visibility_range_end = Kit.FAR_RANGE + FAR_CELL * 0.5
-			group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var group := patch(self, Kit.crowd_mesh(), data.far[cell], true)
+		group.visibility_range_end = Kit.FAR_RANGE + FAR_CELL * 0.5
+		group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _process(_delta: float) -> void:
@@ -171,7 +184,7 @@ func stream_plants(here: Vector3, budget: int) -> void:
 		return
 	wanted.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return middle.distance_squared_to((Vector2(a) + Vector2(0.5, 0.5)) * CELL) < middle.distance_squared_to((Vector2(b) + Vector2(0.5, 0.5)) * CELL))
 	for cell in wanted.slice(0, budget):
-		chunks[cell] = grow_chunk(data.near[cell])
+		chunks[cell] = grow_chunk(cell)
 
 
 func stream_trunks(here: Vector3) -> void:
@@ -208,7 +221,8 @@ func harden(kinds: Dictionary) -> StaticBody3D:
 	return body
 
 
-func grow_chunk(kinds: Dictionary) -> Node3D:
+func grow_chunk(cell: Vector2i) -> Node3D:
+	var kinds: Dictionary = data.near[cell]
 	var chunk := Node3D.new()
 	add_child(chunk)
 	for kind: String in kinds:
@@ -216,17 +230,17 @@ func grow_chunk(kinds: Dictionary) -> Node3D:
 		var close := patch(chunk, Kit.mesh(kind), kinds[kind])
 		close.visibility_range_end = info.near + CELL * 0.75 + 6.0
 		close.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if not info.get("far", false):
-			# Low plants turn into flat pictures of themselves, then sink away.
-			var flat := patch(chunk, Kit.far_mesh(kind), kinds[kind])
-			flat.visibility_range_end = Kit.LOW_RANGE + CELL * 0.75
-			flat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		else:
-			# The flat picture throws the tree's shadow, at a fraction of the cost.
-			var shade := patch(chunk, Kit.far_mesh(kind, true), kinds[kind])
-			# As far as the sun's shadows reach, so they fade instead of ending.
-			shade.visibility_range_end = shade_reach + CELL * 0.75
-			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	if data.low.has(cell):
+		# Low plants turn into flat pictures of themselves, then sink away.
+		var flat := patch(chunk, Kit.crowd_mesh(), data.low[cell], true)
+		flat.visibility_range_end = Kit.LOW_RANGE + CELL * 0.75
+		flat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if data.shade.has(cell):
+		# Pictures throw every plant's shadow, at a fraction of the cost, as far as the
+		# sun's shadows reach, so they fade instead of ending.
+		var shade := patch(chunk, Kit.crowd_mesh(true), data.shade[cell], true)
+		shade.visibility_range_end = shade_reach + CELL * 0.75
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	return chunk
 
 
@@ -427,11 +441,12 @@ func add(kind: String, site: Vector3, size: float, rng: RandomNumberGenerator) -
 	plants[kind].append(Transform3D(basis.scaled_local(Vector3(spread, tall, spread)), site))
 
 
-func patch(parent: Node3D, mesh: Mesh, rows: PackedFloat32Array) -> MultiMeshInstance3D:
+func patch(parent: Node3D, mesh: Mesh, rows: PackedFloat32Array, crowd := false) -> MultiMeshInstance3D:
 	var parts := MultiMesh.new()
 	parts.transform_format = MultiMesh.TRANSFORM_3D
+	parts.use_custom_data = crowd
 	parts.mesh = mesh
-	parts.instance_count = rows.size() / 12
+	parts.instance_count = rows.size() / (16 if crowd else 12)
 	parts.buffer = rows
 	var group := MultiMeshInstance3D.new()
 	group.multimesh = parts

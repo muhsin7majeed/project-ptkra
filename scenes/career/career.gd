@@ -58,6 +58,7 @@ func _ready() -> void:
 func load_profile() -> void:
 	profile = Profile.new(save_path)
 	add_child(preload("res://scenes/career/menu_sounds.gd").new())
+	add_child(preload("res://scenes/career/frame_keeper.gd").new())
 	var error := profile.restore()
 	if profile.set_aside:
 		title.say("Your earlier career used the old rules, so it was set aside as career.cfg.old.")
@@ -185,7 +186,6 @@ func warm_up() -> void:
 		model.free()
 	for plant: String in grove.Kit.KINDS:
 		samples.gather_mesh(grove.Kit.mesh(plant))
-		samples.gather_mesh(grove.Kit.far_mesh(plant))
 	world.visible = true
 	await samples.draw(func(share: float) -> void: loading.show_step("Getting everything ready", 0.66 + 0.32 * share))
 	world.get_node("Camera").make_current()

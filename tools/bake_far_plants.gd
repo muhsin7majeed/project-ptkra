@@ -48,4 +48,14 @@ func run() -> void:
 		picture.save_png(Kit.FOLDER + kind + "_far.png")
 		print(kind, " ", plant.get_aabb())
 		plant.free()
+	# One sheet with every picture, four across, for the crowds of distant plants.
+	var sheet := Image.create_empty(2048, 1024, false, Image.FORMAT_RGBA8)
+	var place := 0
+	for kind: String in Kit.KINDS:
+		var picture := Image.load_from_file(Kit.FOLDER + kind + "_far.png")
+		picture.convert(Image.FORMAT_RGBA8)
+		picture.resize(512, 512, Image.INTERPOLATE_CUBIC)
+		sheet.blit_rect(picture, Rect2i(0, 0, 512, 512), Vector2i(place % 4, place / 4) * 512)
+		place += 1
+	sheet.save_png(Kit.FOLDER + "sheet_far.png")
 	quit()

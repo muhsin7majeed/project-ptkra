@@ -4,7 +4,7 @@ extends RefCounted
 const QUALITY := {
 	"low": {"name": "Low", "scale": 0.7, "msaa": Viewport.MSAA_DISABLED, "plants": 0.62, "shadow": 45.0, "atlas": 1024, "soft": 1, "rain": 0.45},
 	"medium": {"name": "Medium", "scale": 0.85, "msaa": Viewport.MSAA_DISABLED, "plants": 0.82, "shadow": 62.0, "atlas": 2048, "soft": 2, "rain": 0.75},
-	"high": {"name": "High", "scale": 1.0, "msaa": Viewport.MSAA_DISABLED, "plants": 1.0, "shadow": 58.0, "atlas": 4096, "soft": 2, "rain": 1.0},
+	"high": {"name": "High", "scale": 1.0, "msaa": Viewport.MSAA_DISABLED, "plants": 1.0, "shadow": 74.0, "atlas": 4096, "soft": 2, "rain": 1.0},
 	"ultra": {"name": "Ultra", "scale": 1.0, "msaa": Viewport.MSAA_4X, "plants": 1.0, "shadow": 110.0, "atlas": 4096, "soft": 5, "rain": 1.0},
 }
 const DEFAULTS := {
@@ -83,11 +83,8 @@ static func apply(tree: SceneTree) -> void:
 	preload("res://scenes/world/grove.gd").shade_reach = level.shadow
 	RenderingServer.directional_shadow_atlas_set_size(level.atlas, true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(level.soft)
-	if OS.has_feature("android"):
-		# Phones have far more pixels than detail needs; the HUD stays sharp.
-		tree.root.scaling_3d_scale = level.scale * 0.86
-	else:
-		tree.root.scaling_3d_scale = level.scale
+	apply_scale(tree)
+	if not OS.has_feature("android"):
 		tree.root.msaa_3d = level.msaa
 	if DisplayServer.get_name() != "headless" and not OS.has_feature("android"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if values.vsync else DisplayServer.VSYNC_DISABLED)
@@ -97,6 +94,12 @@ static func apply(tree: SceneTree) -> void:
 			DisplayServer.window_set_mode(wanted)
 	for world in tree.get_nodes_in_group(&"career_world"):
 		apply_world(world)
+
+
+static func apply_scale(tree: SceneTree) -> void:
+	# Phones have far more pixels than detail needs; the HUD stays sharp.
+	var least := 0.86 if OS.has_feature("android") else 1.0
+	tree.root.scaling_3d_scale = QUALITY[values.quality].scale * least * preload("res://scenes/career/frame_keeper.gd").share
 
 
 static func apply_world(world: Node3D) -> void:

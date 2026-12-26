@@ -25,6 +25,9 @@ const GRAIN := preload("res://scenes/world/coast_grain.gdshader")
 const LAND_Y := -0.18
 const SECTION := 120.0
 const SPLIT_ABOVE := 3000
+# Streetlights shine on these, so they need small pieces. The rest is drawn in
+# large ones, which costs less.
+const LIT := ["NetworkRoad", "LaneRoads", "HighwayWorks"]
 const SIGN_FONT := preload("res://assets/fonts/NotoSansMalayalam-Bold.ttf")
 const WATER_Y := -0.07
 
@@ -955,7 +958,7 @@ func batch_groves(label: String, mesh: Mesh, material: Material, transforms: Arr
 		var section := batch(mesh, material, cells[cell])
 		section.name = "%s%d_%d" % [label, cell.x, cell.y]
 		var palms := label in ["PickupPalms", "InlandPalms", "InlandCanopy"]
-		section.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if palms else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		section.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if palms or mesh is BoxMesh or label.begins_with("Coastal") or label.begins_with("Inland") and not "Rice" in label else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# Plain posts and stones cost almost nothing, so they start far away.
 		var plain := mesh is BoxMesh
 		section.visibility_range_end = 280.0 if plain else (200.0 if palms else (75.0 if label.ends_with("Grass") else (90.0 if label == "InlandShrubs" else 135.0)))
@@ -1201,12 +1204,12 @@ func finish(mesh: SurfaceTool, part_name: String, grip: float = -1.0) -> void:
 		part.set_meta(&"grip", grip)
 		part.create_trimesh_collision()
 	if career_mode:
-		split(part)
+		split(part, SECTION if part_name in LIT else SECTION * 3.0)
 
 
 # Long meshes are drawn as squares, so the ones out of view cost nothing and
 # each gets its own eight lamps. The whole mesh stays for collision and lookups.
-func split(part: MeshInstance3D) -> void:
+func split(part: MeshInstance3D, size: float) -> void:
 	var arrays := part.mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	if points.size() < SPLIT_ABOVE or arrays[Mesh.ARRAY_INDEX] != null:
@@ -1214,7 +1217,7 @@ func split(part: MeshInstance3D) -> void:
 	var cells := {}
 	for i in range(0, points.size(), 3):
 		var middle := (points[i] + points[i + 1] + points[i + 2]) / 3.0
-		cells.get_or_add(Vector2i(floori(middle.x / SECTION), floori(middle.z / SECTION)), PackedInt32Array()).append(i)
+		cells.get_or_add(Vector2i(floori(middle.x / size), floori(middle.z / size)), PackedInt32Array()).append(i)
 	for cell: Vector2i in cells:
 		var piece := []
 		piece.resize(Mesh.ARRAY_MAX)

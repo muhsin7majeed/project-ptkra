@@ -300,6 +300,9 @@ func build_waterfront() -> void:
 		boat.transform = pose.scaled_local(Vector3.ONE * 1.35)
 		boat.position.y = world.WATER_Y + 0.42
 		add_child(boat)
+		# The water takes no light, so it needs a shadow of its own.
+		preload("res://scenes/vehicle/contact_shadow.gd").add(boat, 1.5, 4.4)
+		boat.get_node("ContactShadow").position.y = -0.4 / 1.35
 		for part: MeshInstance3D in boat.find_children("*", "MeshInstance3D", true, false):
 			part.visibility_range_end = 170.0
 
